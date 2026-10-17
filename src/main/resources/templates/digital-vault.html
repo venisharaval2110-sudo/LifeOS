@@ -2832,14 +2832,22 @@ async function saveTelemetrySeedDirect(event) {
       setTimeout(()=>m.style.display = 'none', 300);
   }
   
+  function escapeHtml(str) {
+      if (!str) return '';
+      let p = document.createElement('p');
+      p.textContent = str;
+      return p.innerHTML;
+  }
+
   function sendVaultQuery() {
       let input = document.getElementById('vaultChatInput');
       let query = input.value.trim();
       if (!query) return;
       
+      let safeQuery = escapeHtml(query);
       let history = document.getElementById('vaultChatHistory');
       
-      history.innerHTML += `<div style="align-self: flex-end; background: rgba(255,255,255,0.05); padding: 12px 16px; border-radius: 12px; color: var(--txt); max-width: 80%; border: 1px solid var(--stroke);">${query}</div>`;
+      history.innerHTML += `<div style="align-self: flex-end; background: rgba(255,255,255,0.05); padding: 12px 16px; border-radius: 12px; color: var(--txt); max-width: 80%; border: 1px solid var(--stroke);">${safeQuery}</div>`;
       input.value = '';
       
       const shimmerOutput = createShimmerText("Scanning encrypted databanks...");
@@ -4001,7 +4009,21 @@ async function saveTelemetrySeedDirect(event) {
           m.style.display = 'none';
       }
       const confirmed = await requestConfirmation("Are you sure you want to permanently erase this asset? This action cannot be undone.");
-      if (confirmed) { window.location.href = '/deleteDoc/' + id; }
+      if (confirmed) {
+          const form = document.createElement('form');
+          form.method = 'POST';
+          form.action = '/deleteDoc/' + id;
+          const csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute('content') || (document.cookie.match(/(^|;\s*)XSRF-TOKEN=([^;]*)/) || [])[2];
+          if (csrfToken) {
+              const input = document.createElement('input');
+              input.type = 'hidden';
+              input.name = '_csrf';
+              input.value = decodeURIComponent(csrfToken);
+              form.appendChild(input);
+          }
+          document.body.appendChild(form);
+          form.submit();
+      }
   }
 
   const VaultCrypto = {

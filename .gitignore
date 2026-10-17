@@ -31,3 +31,14 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Secrets and Local Config ###
+.env
+.env.*
+*.local
+
+### Upload Directories ###
+uploads/
+**/static/uploads/
+
+

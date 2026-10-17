@@ -22,7 +22,14 @@ public class OpenAIService {
     @Value("${openai.api.key}")
     private String apiKey;
 
-        private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
+
+    public OpenAIService() {
+        org.springframework.http.client.SimpleClientHttpRequestFactory factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(30000);
+        this.restTemplate = new RestTemplate(factory);
+    }
     @Autowired private DocumentRepository documentRepository;
     @Autowired private SubscriptionRepository subscriptionRepository;
     @Autowired private IdentityCardRepository identityCardRepository;

@@ -18,8 +18,11 @@ public class LegacyProtocolService {
     @Autowired
     private JavaMailSender mailSender;
 
-    @org.springframework.beans.factory.annotation.Value("${spring.mail.username:venisharaval2110@gmail.com}")
+    @org.springframework.beans.factory.annotation.Value("${spring.mail.username:noreply@lifeos.local}")
     private String senderEmail;
+
+    @org.springframework.beans.factory.annotation.Value("${app.base-url:http://localhost:8080}")
+    private String appBaseUrl;
 
     // This runs automatically every night at Midnight
     @Scheduled(cron = "0 0 0 * * ?")
@@ -76,7 +79,7 @@ public class LegacyProtocolService {
             "Account Holder: " + deceasedUser.getFullName() + "\n" +
             "Login Email: " + deceasedUser.getEmail() + "\n" +
             "Digital Vault Password: " + vaultPassword + "\n" +
-            "System Login URL: http://localhost:8080/ \n\n" +
+            "System Login URL: " + appBaseUrl + "/ \n\n" +
             "Please log in immediately to secure the inherited assets."
         );
         
@@ -99,7 +102,7 @@ public class LegacyProtocolService {
 
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(targetEmail);
-        message.setFrom(senderEmail != null ? senderEmail : "venisharaval2110@gmail.com"); 
+        message.setFrom(senderEmail != null ? senderEmail : "noreply@lifeos.local"); 
         message.setSubject("[SIMULATION TEST] URGENT: LifeOS Digital Vault Access Granted");
         
         String testVaultPassword = user.getVaultPassword();
@@ -117,7 +120,7 @@ public class LegacyProtocolService {
             "Account Holder: " + user.getFullName() + "\n" +
             "Login Email: " + user.getEmail() + "\n" +
             "Digital Vault Password: " + testVaultPassword + "\n" +
-            "System Login URL: http://localhost:8080/ \n\n" +
+            "System Login URL: " + appBaseUrl + "/ \n\n" +
             "Verification Status: SIMULATION COMPLETED SUCCESSFULLY."
         );
         

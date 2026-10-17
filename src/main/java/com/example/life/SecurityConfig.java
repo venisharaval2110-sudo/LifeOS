@@ -45,7 +45,10 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(csrf -> csrf.disable()) // Prevents POST requests from being blocked
+            .csrf(csrf -> csrf
+                .csrfTokenRepository(org.springframework.security.web.csrf.CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .ignoringRequestMatchers("/api/auth/**")
+            )
             
             // === SECURITY HEADERS: Frame Options (PDF Viewer) + Content Type Sniffing Defense + Referrer Policy ===
             .headers(headers -> headers
@@ -57,7 +60,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/admin/broadcast/current").permitAll()
                 .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN") 
-                .requestMatchers("/", "/landing", "/login", "/register", "/api/auth/**", "/css/**", "/js/**", "/images/**", "/assets/**", "/uploads/**", "/downloads/**", "/api/vault/download/**", "/api/nexus/download/**", "/api/vault/lock", "/error").permitAll()
+                .requestMatchers("/", "/landing", "/login", "/register", "/api/auth/**", "/css/**", "/js/**", "/images/**", "/assets/**", "/uploads/profiles/**", "/api/vault/lock", "/error").permitAll()
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form

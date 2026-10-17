@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
 <meta charset="UTF-8" />
@@ -1022,14 +1022,14 @@ a{text-decoration:none;color:inherit}
               <div class="card-owner" th:text="${#strings.toUpperCase(card.cardHolder)}">HOLDER</div>
               <div class="card-exp"><div><small>SECURE ID STORAGE</small></div><div style="text-align:right"><small>VALID THRU</small><b th:text="${card.expiryDate}">DATE</b></div></div>
               <div class="card-btns"><button class="card-btn" type="button" th:data-type="${card.cardName}" th:data-holder="${card.cardHolder}" th:data-expiry="${card.expiryDate}" th:data-number="${card.cardNumber}" th:data-theme="${card.colorTheme}" onclick="event.stopPropagation(); viewCard(this)"><i data-lucide="eye" style="width:13px"></i></button>
-              <a th:href="@{/deleteCard/{id}(id=${card.id})}" class="card-btn danger" style="display:flex;align-items:center;justify-content:center;text-decoration:none;" onclick="deleteCard(event, this);"><i data-lucide="trash-2" style="width:13px"></i></a></div>
+              <form th:action="@{/deleteCard/{id}(id=${card.id})}" method="post" style="display:inline;" onclick="event.stopPropagation();" onsubmit="return confirm('Permanently remove this ID matrix?');"><button type="submit" class="card-btn danger" style="display:flex;align-items:center;justify-content:center;background:none;border:none;cursor:pointer;padding:0 8px;height:100%;"><i data-lucide="trash-2" style="width:13px"></i></button></form></div>
             </div>
             <div class="flip-face flip-back">
               <div class="back-label">SECURE REVEAL</div>
               <div class="back-num" th:text="${card.cardNumber}">NUM</div>
               <div class="back-grid"><div><small>HOLDER</small><b th:text="${#strings.toUpperCase(card.cardHolder)}">HOLDER</b></div><div><small>VALID THRU</small><b th:text="${card.expiryDate}">DATE</b></div></div>
               <div class="card-btns"><button class="card-btn" type="button" th:data-copy="${card.cardNumber}" onclick="event.stopPropagation();copyText(this.getAttribute('data-copy'))">COPY</button>
-              <a th:href="@{/deleteCard/{id}(id=${card.id})}" class="card-btn danger" style="display:flex;align-items:center;justify-content:center;text-decoration:none;" onclick="deleteCard(event, this);">DESTROY</a></div>
+              <form th:action="@{/deleteCard/{id}(id=${card.id})}" method="post" style="display:inline;" onclick="event.stopPropagation();" onsubmit="return confirm('Permanently destroy this ID matrix?');"><button type="submit" class="card-btn danger" style="display:flex;align-items:center;justify-content:center;background:none;border:none;cursor:pointer;padding:0 8px;height:100%;">DESTROY</button></form></div>
             </div>
           </div>
         </div>

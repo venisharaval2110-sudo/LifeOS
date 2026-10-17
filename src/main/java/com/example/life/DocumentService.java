@@ -15,7 +15,7 @@ public class DocumentService {
     @Autowired private DocumentRepository docRepo;
     @Autowired private SecurityLogRepository logRepo;
 
-    private final Path rootLocation = Paths.get("src/main/resources/static/uploads/vault");
+    private final Path rootLocation = Paths.get("uploads/vault");
 
     public DocumentService() {
         try { Files.createDirectories(rootLocation); } catch (Exception e) { e.printStackTrace(); }

@@ -60,7 +60,7 @@ public class NexusAiController {
     }
 
     @GetMapping({"/download/{fileName:.+}", "/api/vault/download/{fileName:.+}"})
-    public ResponseEntity<byte[]> downloadVaultFileNexus(@PathVariable("fileName") String fileName, HttpSession session) {
+    public ResponseEntity<?> downloadVaultFileNexus(@PathVariable("fileName") String fileName, HttpSession session) {
         User sessionUser = getAuthenticatedUser(session);
         if (sessionUser == null) {
             return ResponseEntity.notFound().build();
@@ -113,6 +113,7 @@ public class NexusAiController {
             String targetFileName = (document != null && document.getFileName() != null) ? document.getFileName() : decodedName;
             java.util.List<java.nio.file.Path> searchCandidates = new java.util.ArrayList<>();
             searchCandidates.add(java.nio.file.Paths.get("uploads", targetFileName));
+            searchCandidates.add(java.nio.file.Paths.get("uploads/vault", targetFileName));
             searchCandidates.add(java.nio.file.Paths.get("uploads", decodedName));
             searchCandidates.add(java.nio.file.Paths.get("src/main/resources/static/uploads/vault", targetFileName));
             searchCandidates.add(java.nio.file.Paths.get("src/main/resources/static/uploads/vault", decodedName));
@@ -132,7 +133,8 @@ public class NexusAiController {
                 return ResponseEntity.notFound().build();
             }
 
-            byte[] fileBytes = java.nio.file.Files.readAllBytes(targetPath);
+            long fileLength = java.nio.file.Files.size(targetPath);
+            Resource fileResource = new UrlResource(targetPath.toUri());
             String downloadFileName = (document != null && document.getFileName() != null) ? document.getFileName() : targetPath.getFileName().toString();
 
             MediaType mediaType = MediaType.APPLICATION_OCTET_STREAM;
@@ -155,8 +157,8 @@ public class NexusAiController {
             return ResponseEntity.ok()
                     .contentType(mediaType)
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + downloadFileName + "\"")
-                    .contentLength(fileBytes.length)
-                    .body(fileBytes);
+                    .contentLength(fileLength)
+                    .body(fileResource);
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.notFound().build();
@@ -164,7 +166,14 @@ public class NexusAiController {
     }
 
     @PostMapping("/realtime/session")
-    public ResponseEntity<Map<String, Object>> realtimeSession() {
+    public ResponseEntity<Map<String, Object>> realtimeSession(HttpSession session) {
+        User user = getAuthenticatedUser(session);
+        if (user == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Authentication required."));
+        }
+        if (!featureAccessService.hasProAccess(user)) {
+            return ResponseEntity.status(403).body(Map.of("error", "UPGRADE_REQUIRED", "message", "Realtime AI voice sessions require Pro Commander plan."));
+        }
         Map<String, Object> sessionData = openAIService.createRealtimeSession();
         if (sessionData != null) {
             return ResponseEntity.ok(sessionData);
@@ -370,15 +379,29 @@ public class NexusAiController {
     }
 
     @PostMapping("/vision")
-    public ResponseEntity<Map<String, String>> vision(@RequestBody Map<String, String> request) {
+    public ResponseEntity<Map<String, ?>> vision(@RequestBody Map<String, String> request, HttpSession session) {
+        User user = getAuthenticatedUser(session);
+        if (user == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Authentication required."));
+        }
+        if (!featureAccessService.hasCommanderAccess(user)) {
+            return ResponseEntity.status(403).body(Map.of("error", "UPGRADE_REQUIRED", "message", "GPT-4o Vision analysis requires Commander or Pro Commander tier."));
+        }
         String prompt = request.get("prompt");
         String imageBase64 = request.get("image");
         String response = openAIService.analyzeImage(prompt, imageBase64);
-        return ResponseEntity.ok(Map.of("response", response));
+        return ResponseEntity.ok(Map.of("response", response != null ? response : "No response generated."));
     }
 
     @PostMapping("/imagine")
-    public ResponseEntity<Map<String, String>> imagine(@RequestBody Map<String, String> request) {
+    public ResponseEntity<Map<String, ?>> imagine(@RequestBody Map<String, String> request, HttpSession session) {
+        User user = getAuthenticatedUser(session);
+        if (user == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Authentication required."));
+        }
+        if (!featureAccessService.hasProAccess(user)) {
+            return ResponseEntity.status(403).body(Map.of("error", "UPGRADE_REQUIRED", "message", "DALL-E 3 Image Generation requires Pro Commander tier."));
+        }
         String prompt = request.get("prompt");
         String imageUrl = openAIService.generateImage(prompt);
         
@@ -389,8 +412,15 @@ public class NexusAiController {
         }
     }
 
-        @PostMapping(value = "/voice", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<Map<String, Object>> voice(@RequestParam("audio") MultipartFile audioFile) {
+    @PostMapping(value = "/voice", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, Object>> voice(@RequestParam("audio") MultipartFile audioFile, HttpSession session) {
+        User user = getAuthenticatedUser(session);
+        if (user == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Authentication required."));
+        }
+        if (!featureAccessService.hasCommanderAccess(user)) {
+            return ResponseEntity.status(403).body(Map.of("error", "UPGRADE_REQUIRED", "message", "Voice processing requires Commander or Pro Commander tier."));
+        }
         try {
             byte[] audioBytes = audioFile.getBytes();
             String filename = audioFile.getOriginalFilename() != null ? audioFile.getOriginalFilename() : "voice.webm";

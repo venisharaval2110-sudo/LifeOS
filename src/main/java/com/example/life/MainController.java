@@ -297,7 +297,7 @@ public class MainController {
 
     @GetMapping({"/api/vault/download/{fileName:.+}", "/api/vault/download/{fileName}"})
     @ResponseBody
-    public ResponseEntity<byte[]> downloadVaultFile(@PathVariable("fileName") String fileName, HttpSession session, Authentication authentication) {
+    public ResponseEntity<?> downloadVaultFile(@PathVariable("fileName") String fileName, HttpSession session, Authentication authentication) {
         User sessionUser = (User) session.getAttribute("loggedInUser");
         if (sessionUser == null && authentication != null && authentication.isAuthenticated()) {
             String email = null;
@@ -443,8 +443,9 @@ public class MainController {
                 return ResponseEntity.notFound().build();
             }
 
-            // Step 2: Extract binary data (byte[]) and return with dynamic headers
-            byte[] fileBytes = Files.readAllBytes(targetPath);
+            // Step 2: Stream binary data via UrlResource to avoid heap exhaustion
+            long fileLength = Files.size(targetPath);
+            Resource fileResource = new UrlResource(targetPath.toUri());
 
             String downloadFileName = (document != null && document.getFileName() != null) ? document.getFileName() : targetPath.getFileName().toString();
 
@@ -478,8 +479,8 @@ public class MainController {
             return ResponseEntity.ok()
                     .contentType(mediaType)
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + downloadFileName + "\"")
-                    .contentLength(fileBytes.length)
-                    .body(fileBytes);
+                    .contentLength(fileLength)
+                    .body(fileResource);
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -981,21 +982,26 @@ public class MainController {
         return "redirect:/digital";
     }
 
-    @GetMapping("/deleteDoc/{id}") public String dd(@PathVariable Long id, HttpSession s) { User u = (User) s.getAttribute("loggedInUser"); if(u!=null) docService.delete(id, u); return "redirect:/digital"; }
+    @PostMapping("/deleteDoc/{id}") public String dd(@PathVariable Long id, HttpSession s) { User u = (User) s.getAttribute("loggedInUser"); if(u!=null) docService.delete(id, u); return "redirect:/digital"; }
+    @GetMapping("/deleteDoc/{id}") public String deleteDocSafeRedirect() { return "redirect:/digital"; }
     @PostMapping("/renameDoc") public String renameDoc(@RequestParam("id") Long id, @RequestParam("newName") String newName, HttpSession s) { User u = (User) s.getAttribute("loggedInUser"); if(u!=null) docService.rename(id, newName, u); return "redirect:/digital"; }
     @GetMapping("/exportBills") public void exportBills(HttpServletResponse response, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if (user != null) { if (!featureAccessService.hasCommanderAccess(user)) { try { response.sendRedirect("/subscription?error=upgrade_required&feature=scanner"); } catch (Exception ignored) {} return; } try { List<Document> bills = docRepo.findByUserIdAndCategory(user.getId(), "BILL"); response.setContentType("text/csv"); response.setHeader("Content-Disposition", "attachment; filename=\"My_Bills.csv\""); PrintWriter writer = response.getWriter(); writer.println("Bill Name,Amount,Status,Due Date"); for (Document bill : bills) { writer.printf("%s,%s,%s,%s%n", bill.getFileName(), bill.getAmount(), bill.getStatus(), bill.getDueDate()); } } catch (Exception e) { e.printStackTrace(); } } }
     @GetMapping("/digital/identity") public String identityPage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; if (!Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) return "redirect:/digital-vault?redirect=/digital/identity"; Boolean isFake = (Boolean) session.getAttribute("isFakeVault"); if (isFake != null && isFake) { model.addAttribute("cards", Collections.emptyList()); return "identity"; } model.addAttribute("cards", cardRepo.findByUserId(user.getId())); return "identity"; }
     @PostMapping("/addCard") public String addCard(@RequestParam String cardName, @RequestParam String cardHolder, @RequestParam String cardNumber, @RequestParam String expiryDate, @RequestParam String colorTheme, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if (user != null) { IdentityCard card = new IdentityCard(); card.setCardName(cardName); card.setCardHolder(cardHolder); card.setCardNumber(cardNumber); card.setExpiryDate(expiryDate); card.setColorTheme(colorTheme); card.setUser(user); cardRepo.save(card); } return "redirect:/digital/identity"; }
-    @GetMapping("/deleteCard/{id}") public String deleteCard(@PathVariable Long id, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if(user != null) { cardRepo.findById(id).ifPresent(card -> { if(card.getUser() != null && card.getUser().getId().equals(user.getId())) cardRepo.delete(card); }); } return "redirect:/digital/identity"; }
+    @PostMapping("/deleteCard/{id}") public String deleteCard(@PathVariable Long id, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if(user != null) { cardRepo.findById(id).ifPresent(card -> { if(card.getUser() != null && card.getUser().getId().equals(user.getId())) cardRepo.delete(card); }); } return "redirect:/digital/identity"; }
+    @GetMapping("/deleteCard/{id}") public String deleteCardSafeRedirect() { return "redirect:/digital/identity"; }
     @GetMapping("/digital/secrets") public String secretsPage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; if (!Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) return "redirect:/digital-vault?redirect=/digital/secrets"; Boolean isFake = (Boolean) session.getAttribute("isFakeVault"); if (isFake != null && isFake) { model.addAttribute("secrets", Collections.emptyList()); return "secrets"; } model.addAttribute("secrets", credRepo.findByUserId(user.getId())); return "secrets"; }
     @PostMapping("/addSecret") public String addSecret(@RequestParam String title, @RequestParam(required=false) String username, @RequestParam String secretValue, @RequestParam String category, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if (user != null) { Credential c = new Credential(); c.setTitle(title); c.setUsername(username); c.setSecretValue(secretValue); c.setCategory(category); c.setUser(user); credRepo.save(c); } return "redirect:/digital/secrets"; }
-    @GetMapping("/deleteSecret/{id}") public String deleteSecret(@PathVariable Long id, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if(user != null) { credRepo.findById(id).ifPresent(c -> { if(c.getUser() != null && c.getUser().getId().equals(user.getId())) credRepo.delete(c); }); } return "redirect:/digital/secrets"; }
+    @PostMapping("/deleteSecret/{id}") public String deleteSecret(@PathVariable Long id, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if(user != null) { credRepo.findById(id).ifPresent(c -> { if(c.getUser() != null && c.getUser().getId().equals(user.getId())) credRepo.delete(c); }); } return "redirect:/digital/secrets"; }
+    @GetMapping("/deleteSecret/{id}") public String deleteSecretSafeRedirect() { return "redirect:/digital/secrets"; }
     @GetMapping("/digital/subs") public String subsPage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; if (!Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) return "redirect:/digital-vault?redirect=/digital/subs"; Boolean isFake = (Boolean) session.getAttribute("isFakeVault"); if (isFake != null && isFake) { model.addAttribute("subscriptions", Collections.emptyList()); model.addAttribute("totalMonthly", 0.0); return "subs"; } List<Subscription> subs = subRepo.findByUserId(user.getId()); double totalMonthly = financialService.selectMonthlySubscriptionBurn(subs); model.addAttribute("subscriptions", subs); model.addAttribute("totalMonthly", totalMonthly); return "subs"; }
     @PostMapping("/addSub") public String addSub(@RequestParam String serviceName, @RequestParam Double cost, @RequestParam String nextBillingDate, @RequestParam String cycle, @RequestParam String icon, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if (user != null) { Subscription s = new Subscription(); s.setServiceName(serviceName); s.setCost(cost); s.setNextBillingDate(LocalDate.parse(nextBillingDate)); s.setCycle(cycle); s.setIcon(icon); s.setUser(user); subRepo.save(s); } return "redirect:/digital/subs"; }
-    @GetMapping("/deleteSub/{id}") public String deleteSub(@PathVariable Long id, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if(user != null) { subRepo.findById(id).ifPresent(s -> { if(s.getUser() != null && s.getUser().getId().equals(user.getId())) subRepo.delete(s); }); } return "redirect:/digital/subs"; }
+    @PostMapping("/deleteSub/{id}") public String deleteSub(@PathVariable Long id, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if(user != null) { subRepo.findById(id).ifPresent(s -> { if(s.getUser() != null && s.getUser().getId().equals(user.getId())) subRepo.delete(s); }); } return "redirect:/digital/subs"; }
+    @GetMapping("/deleteSub/{id}") public String deleteSubSafeRedirect() { return "redirect:/digital/subs"; }
     @GetMapping("/digital/assets") public String assetsPage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; if (!Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) return "redirect:/digital-vault?redirect=/digital/assets"; Boolean isFake = (Boolean) session.getAttribute("isFakeVault"); if (isFake != null && isFake) { model.addAttribute("assets", Collections.emptyList()); model.addAttribute("totalValue", 0.0); return "assets"; } List<PhysicalAsset> assets = assetRepo.findByUserId(user.getId()); double totalValue = financialService.selectTotalAssetValue(assets); model.addAttribute("assets", assets); model.addAttribute("totalValue", totalValue); return "assets"; }
     @PostMapping("/addAsset") public String addAsset(@RequestParam String name, @RequestParam String category, @RequestParam String serialNumber, @RequestParam Double purchasePrice, @RequestParam String purchaseDate, @RequestParam String warrantyExpiry, @RequestParam String icon, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if (user != null) { PhysicalAsset asset = new PhysicalAsset(); asset.setName(name); asset.setCategory(category); asset.setSerialNumber(serialNumber); asset.setPurchasePrice(purchasePrice); asset.setPurchaseDate(LocalDate.parse(purchaseDate)); asset.setWarrantyExpiry(LocalDate.parse(warrantyExpiry)); asset.setIcon(icon); asset.setUser(user); assetRepo.save(asset); } return "redirect:/digital/assets"; }
-    @GetMapping("/deleteAsset/{id}") public String deleteAsset(@PathVariable Long id, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if(user != null) { assetRepo.findById(id).ifPresent(a -> { if(a.getUser() != null && a.getUser().getId().equals(user.getId())) assetRepo.delete(a); }); } return "redirect:/digital/assets"; }
+    @PostMapping("/deleteAsset/{id}") public String deleteAsset(@PathVariable Long id, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if(user != null) { assetRepo.findById(id).ifPresent(a -> { if(a.getUser() != null && a.getUser().getId().equals(user.getId())) assetRepo.delete(a); }); } return "redirect:/digital/assets"; }
+    @GetMapping("/deleteAsset/{id}") public String deleteAssetSafeRedirect() { return "redirect:/digital/assets"; }
 
     @PostMapping("/updateProfile")
     public String updateProfile(
@@ -1034,7 +1040,11 @@ public class MainController {
             try {
                 String fileName = StringUtils.cleanPath(profileImage.getOriginalFilename());
                 String ext = getFileExtension(fileName).toLowerCase();
-                if (List.of("jpg", "jpeg", "png", "webp", "gif", "svg").contains(ext)) {
+                String contentType = profileImage.getContentType();
+                // Security Hardening: Block SVG, GIF and other scripts/active content to prevent stored XSS attacks
+                if (List.of("jpg", "jpeg", "png", "webp").contains(ext) &&
+                        contentType != null &&
+                        (contentType.equalsIgnoreCase("image/jpeg") || contentType.equalsIgnoreCase("image/png") || contentType.equalsIgnoreCase("image/webp"))) {
                     String uniqueFileName = "profile_" + currentUser.getId() + "_" + System.currentTimeMillis() + "." + ext;
                     String uploadDir = "uploads/profiles/"; Path uploadPath = Paths.get(uploadDir);
                     if (!Files.exists(uploadPath)) Files.createDirectories(uploadPath);

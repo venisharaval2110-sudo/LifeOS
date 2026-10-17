@@ -1844,6 +1844,7 @@ if (document.readyState === 'loading') {
 
             const formData = new URLSearchParams();
             formData.append('amount', amountInRupees);
+            formData.append('tier', tierName);
 
             try {
                 const response = await fetch('/api/checkout/create-order', {

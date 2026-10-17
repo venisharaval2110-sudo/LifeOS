@@ -62,8 +62,9 @@ public class AuthApiController {
         User user = userRepo.findByEmail(email);
 
         if (user == null) {
-            response.put("success", false);
-            response.put("message", "Operator identity not found in databanks.");
+            // Anti-Enumeration: Return generic success response without exposing whether user exists
+            response.put("success", true);
+            response.put("message", "If an account with this email exists, a reset request has been queued.");
             return ResponseEntity.ok(response);
         }
 
@@ -92,8 +93,17 @@ public class AuthApiController {
      * - "NONE"     -> "No active reset request found for this operator."
      */
     @GetMapping("/api/auth/reset-status")
-    public ResponseEntity<Map<String, Object>> checkResetStatus(@RequestParam(value = "email", required = false) String rawEmail) {
+    public ResponseEntity<Map<String, Object>> checkResetStatus(
+            @RequestParam(value = "email", required = false) String rawEmail,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
         Map<String, Object> response = new HashMap<>();
+
+        String clientIp = RateLimitingService.getClientIp(httpRequest);
+        if (rateLimiter != null && !rateLimiter.tryAcquire("reset-status:" + clientIp, 30, 60)) {
+            response.put("status", "BLOCKED");
+            response.put("message", "Rate limit exceeded. Please wait a moment before trying again.");
+            return ResponseEntity.status(429).body(response);
+        }
 
         if (rawEmail == null || rawEmail.trim().isEmpty()) {
             response.put("status", "NONE");

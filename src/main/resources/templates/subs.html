@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
 <meta charset="UTF-8" />
@@ -603,9 +603,11 @@
   <section class="subs" id="subs">
     <div th:each="sub : ${subscriptions}" class="sub-card" th:classappend="${sub.daysUntilDue <= 3 ? 'urgent' : ''}">
       <div class="sub-inner">
-        <a th:href="@{'/deleteSub/' + ${sub.id}}" class="sub-close" title="Cancel Tracking" onclick="return confirm('Remove this subscription?')">
-          <i class="fa-solid fa-xmark"></i>
-        </a>
+        <form th:action="@{'/deleteSub/' + ${sub.id}}" method="post" style="display:inline;" onsubmit="return confirm('Remove this subscription?')">
+          <button type="submit" class="sub-close" title="Cancel Tracking" style="background:none;border:none;cursor:pointer;color:inherit;padding:0;">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </form>
 
         <div class="sub-top">
           <div class="sub-logo"><i th:class="${sub.icon}" style="font-size: 2rem;"></i></div>
@@ -687,12 +689,19 @@
   function closeVaultChat() {
     document.getElementById('vaultChatModal').style.display = 'none';
   }
+  function escapeHtml(str) {
+    if (!str) return '';
+    let p = document.createElement('p');
+    p.textContent = str;
+    return p.innerHTML;
+  }
   function sendVaultQuery() {
     let input = document.getElementById('vaultChatInput');
     let query = input.value.trim();
     if (!query) return;
+    let safeQuery = escapeHtml(query);
     let history = document.getElementById('vaultChatHistory');
-    history.innerHTML += `<div style="align-self: flex-end; background: rgba(255,255,255,0.05); padding: 10px 15px; border-radius: 8px; color: white; max-width: 80%; border: 1px solid rgba(255,255,255,0.1);">${query}</div>`;
+    history.innerHTML += `<div style="align-self: flex-end; background: rgba(255,255,255,0.05); padding: 10px 15px; border-radius: 8px; color: white; max-width: 80%; border: 1px solid rgba(255,255,255,0.1);">${safeQuery}</div>`;
     input.value = '';
     history.innerHTML += `<div id="typingIndicator" style="background: rgba(139,92,246,0.1); border-left: 3px solid #8b5cf6; padding: 10px 15px; border-radius: 4px; color: #8b5cf6;"><strong>Nexus:</strong> Scanning... <i class="fa-solid fa-spinner fa-spin"></i></div>`;
     history.scrollTop = history.scrollHeight;

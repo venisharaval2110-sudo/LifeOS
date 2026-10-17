@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
 <meta charset="UTF-8" />
@@ -816,8 +816,11 @@
         <div class="flip-card-back">
           <div>
             <div class="back-header">
-              <h4>Details</h4>
-              <a th:href="@{'/deleteAsset/' + ${asset.id}}" class="delete-btn" title="Remove Asset" onclick="return confirm('Remove this asset?')"><i class="fa-solid fa-trash"></i></a>
+              <form th:action="@{'/deleteAsset/' + ${asset.id}}" method="post" style="display:inline;" onsubmit="return confirm('Remove this asset?')">
+                <button type="submit" class="delete-btn" title="Remove Asset" style="background:none;border:none;cursor:pointer;color:inherit;padding:0;">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </form>
             </div>
             <div class="detail-row">
               <span class="lbl">Purchased:</span>
@@ -948,12 +951,19 @@
   function closeVaultChat() {
     document.getElementById('vaultChatModal').style.display = 'none';
   }
+  function escapeHtml(str) {
+    if (!str) return '';
+    let p = document.createElement('p');
+    p.textContent = str;
+    return p.innerHTML;
+  }
   function sendVaultQuery() {
     let input = document.getElementById('vaultChatInput');
     let query = input.value.trim();
     if (!query) return;
+    let safeQuery = escapeHtml(query);
     let history = document.getElementById('vaultChatHistory');
-    history.innerHTML += `<div style="align-self: flex-end; background: rgba(255,255,255,0.05); padding: 10px 15px; border-radius: 8px; color: white; max-width: 80%; border: 1px solid rgba(255,255,255,0.1);">${query}</div>`;
+    history.innerHTML += `<div style="align-self: flex-end; background: rgba(255,255,255,0.05); padding: 10px 15px; border-radius: 8px; color: white; max-width: 80%; border: 1px solid rgba(255,255,255,0.1);">${safeQuery}</div>`;
     input.value = '';
     history.innerHTML += `<div id="typingIndicator" style="background: rgba(139,92,246,0.1); border-left: 3px solid #8b5cf6; padding: 10px 15px; border-radius: 4px; color: #8b5cf6;"><strong>Nexus:</strong> Scanning... <i class="fa-solid fa-spinner fa-spin"></i></div>`;
     history.scrollTop = history.scrollHeight;

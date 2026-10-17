@@ -21,25 +21,14 @@ public class WebConfig implements WebMvcConfigurer {
     // ========================================================
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        Path rootUploadDir = Paths.get("uploads").toAbsolutePath().normalize();
         Path rootProfilesDir = Paths.get("uploads/profiles").toAbsolutePath().normalize();
-        Path staticUploadDir = Paths.get("src/main/resources/static/uploads").toAbsolutePath().normalize();
-        Path downloadDir = Paths.get("src/main/resources/static/downloads").toAbsolutePath().normalize();
-
-        String rootUri = rootUploadDir.toUri().toString();
-        if (!rootUri.endsWith("/")) rootUri += "/";
         String rootProfilesUri = rootProfilesDir.toUri().toString();
         if (!rootProfilesUri.endsWith("/")) rootProfilesUri += "/";
-        String staticUri = staticUploadDir.toUri().toString();
-        if (!staticUri.endsWith("/")) staticUri += "/";
-        String downloadUri = downloadDir.toUri().toString();
-        if (!downloadUri.endsWith("/")) downloadUri += "/";
 
-        registry.addResourceHandler("/uploads/**")
-                .addResourceLocations(rootUri, rootProfilesUri, staticUri, "file:./uploads/", "file:./uploads/profiles/");
-
-        registry.addResourceHandler("/downloads/**")
-                .addResourceLocations(downloadUri, "file:./src/main/resources/static/downloads/");
+        // Security Hardening: Only allow access to user profile images.
+        // Private vault documents and downloads are strictly served via authenticated controller endpoints.
+        registry.addResourceHandler("/uploads/profiles/**")
+                .addResourceLocations(rootProfilesUri, "file:./uploads/profiles/");
     }
 
     // ========================================================
