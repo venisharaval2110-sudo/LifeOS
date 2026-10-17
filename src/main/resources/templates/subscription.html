@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeOS // Subscription & Billing</title>
+    
+    <!-- MASTER CSS LINKED HERE FOR PROPER SIDEBAR STYLING -->
+    <link rel="stylesheet" th:href="@{/css/master.css}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Razorpay SDK -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    
+    <!-- GSAP for Smooth Entrance -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    
+    <!-- Safe CSRF Tokens for Spring Security Handshake -->
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}"/>
+    
+    <style>
+        :root {
+            --bg-base: #030712;
+            --surface-card: rgba(9, 14, 26, 0.94);
+            --border-card: rgba(255, 255, 255, 0.08);
+            --accent-cyan: #00d2ff;
+            --accent-purple: #c084fc;
+            --accent-blue: #0091ff;
+            --accent-green: #10b981;
+            --text-white: #ffffff;
+            --text-sub: #94a3b8;
+            --text-muted: #64748b;
+            --tier-border-free: rgba(59, 130, 246, 0.45);
+            --tier-border-free-hover: rgba(59, 130, 246, 0.75);
+            --tier-border-commander: #00d2ff;
+            --tier-border-pro: #a855f7;
+        }
+
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+        }
+        
+        body { 
+            background-color: #030712; 
+            color: #ffffff; 
+            display: flex; 
+            height: 100vh; 
+            overflow: hidden; 
+            width: 100vw; 
+        }
+
+        body::before { 
+            content: ""; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background-image: 
+                radial-gradient(circle at 38% 42%, rgba(59, 130, 246, 0.08), transparent 45%),
+                radial-gradient(circle at 62% 40%, rgba(0, 210, 255, 0.08), transparent 45%),
+                radial-gradient(circle at 86% 45%, rgba(168, 85, 247, 0.08), transparent 50%);
+            pointer-events: none; 
+            z-index: 0; 
+        }
+
+        .main-content { 
+            flex: 1; 
+            padding: 2.5rem 3.5rem; 
+            overflow-y: auto; 
+            overflow-x: hidden; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            position: relative; 
+            z-index: 10; 
+        }
+
+        /* --- HEADER ROW WITH TITLE & TOGGLE --- */
+        .pricing-header-wrap {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 1220px;
+            margin-bottom: 2rem;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .pricing-main-title {
+            font-size: 2.35rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin: 0;
+            line-height: 1.2;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .pricing-main-title .text-cyan {
+            color: var(--accent-cyan);
+        }
+
+        .pricing-main-title .text-purple {
+            color: var(--accent-purple);
+        }
+
+        .pricing-subtitle {
+            color: #94a3b8;
+            font-size: 0.95rem;
+            margin-top: 8px;
+            font-weight: 400;
+        }
+
+        /* --- BILLING CYCLE PILL TOGGLE --- */
+        .pricing-toggle-pill {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+            padding: 4px;
+            gap: 4px;
+        }
+
+        .toggle-pill-btn {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #94a3b8;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 6px 18px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .toggle-pill-btn.active {
+            background: #0084ff;
+            color: #ffffff;
+            box-shadow: 0 0 14px rgba(0, 132, 255, 0.45);
+        }
+
+        .save-badge {
+            border: 1px solid #00f2fe;
+            color: #00f2fe;
+            background: rgba(0, 242, 254, 0.08);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            letter-spacing: 0.5px;
+            margin-left: 4px;
+            margin-right: 2px;
+        }
+
+        /* --- TRIAL NOTIFICATION BANNERS --- */
+        .trial-banner {
+            width: 100%;
+            max-width: 1220px;
+            margin-bottom: 1.5rem;
+            padding: 14px 20px;
+            border-radius: 14px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .trial-banner-active {
+            background: rgba(0, 210, 255, 0.06);
+            border: 1px solid rgba(0, 210, 255, 0.35);
+        }
+
+        .trial-banner-expired {
+            background: rgba(239, 68, 68, 0.06);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+        }
+
+        .trial-banner-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .icon-cyan {
+            background: rgba(0, 210, 255, 0.15);
+            color: #00d2ff;
+        }
+
+        .icon-red {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+        }
+
+        .trial-pill {
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            font-family: monospace;
+            white-space: nowrap;
+        }
+
+        .pill-cyan {
+            background: rgba(0, 210, 255, 0.15);
+            color: #00d2ff;
+            border: 1px solid rgba(0, 210, 255, 0.4);
+        }
+
+        .pill-red {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+
+        /* --- PRICING GRID --- */
+        .pricing-grid { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 24px; 
+            width: 100%; 
+            max-width: 1220px; 
+            align-items: stretch;
+            align-content: start;
+        }
+
+        .pricing-card {
+            background: rgba(9, 14, 26, 0.94);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-radius: 16px;
+            padding: 32px 26px 28px 26px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            margin: 0 !important;
+            box-sizing: border-box;
+            align-self: stretch;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+
+        .pricing-card:hover {
+            transform: translateY(-4px);
+        }
+
+        /* Card 1: Free Operator */
+        .card-free {
+            border: 2px solid var(--tier-border-free, rgba(59, 130, 246, 0.45));
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3), 0 0 20px rgba(59, 130, 246, 0.12);
+            position: relative;
+        }
+
+        .card-free:hover {
+            border-color: var(--tier-border-free-hover, rgba(59, 130, 246, 0.75));
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4), 0 0 28px rgba(59, 130, 246, 0.22);
+        }
+
+        /* Card 2: Commander */
+        .card-commander {
+            border: 2px solid var(--tier-border-commander, #00d2ff);
+            box-shadow: 0 0 35px rgba(0, 210, 255, 0.22), inset 0 0 15px rgba(0, 210, 255, 0.03);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-commander:hover {
+            border-color: #38e1ff;
+            box-shadow: 0 0 45px rgba(0, 210, 255, 0.35), inset 0 0 20px rgba(0, 210, 255, 0.06);
+        }
+
+        /* Card 3: Pro Commander */
+        .card-pro {
+            border: 2px solid var(--tier-border-pro, #a855f7);
+            box-shadow: 0 0 35px rgba(168, 85, 247, 0.18), inset 0 0 15px rgba(168, 85, 247, 0.03);
+            position: relative;
+        }
+
+        .card-pro:hover {
+            border-color: #c084fc;
+            box-shadow: 0 0 45px rgba(168, 85, 247, 0.3), inset 0 0 20px rgba(168, 85, 247, 0.06);
+        }
+
+        /* Corner Ribbon for Commander */
+        .corner-ribbon {
+            position: absolute;
+            top: 20px;
+            right: -36px;
+            transform: rotate(45deg);
+            background: #00d2ff;
+            color: #04101e;
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            padding: 5px 42px;
+            box-shadow: 0 2px 10px rgba(0, 210, 255, 0.4);
+            text-transform: uppercase;
+            z-index: 5;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        /* Icon Boxes */
+        .tier-icon-box {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            flex-shrink: 0;
+        }
+
+        .box-blue {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            color: #38bdf8;
+        }
+
+        .box-cyan {
+            background: rgba(0, 210, 255, 0.08);
+            border: 1px solid rgba(0, 210, 255, 0.35);
+            color: #00d2ff;
+        }
+
+        .box-purple {
+            background: rgba(168, 85, 247, 0.08);
+            border: 1px solid rgba(168, 85, 247, 0.35);
+            color: #c084fc;
+        }
+
+        /* Card Inner Structure for 1:1 Horizontal Alignment */
+        .card-inner-top {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .card-inner-bottom {
+            margin-top: auto;
+            width: 100%;
+        }
+
+        /* Card Header Layouts */
+        .card-header-row-space {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 44px;
+            margin-bottom: 14px;
+        }
+
+        .tier-card-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin: 0 0 6px 0;
+            height: 24px;
+            line-height: 24px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .text-blue { color: #38bdf8; }
+        .text-white { color: #ffffff; }
+        .text-cyan { color: #00d2ff; }
+        .text-purple { color: #c084fc; }
+
+        .tier-card-subtitle {
+            color: #94a3b8;
+            font-size: 0.85rem;
+            line-height: 1.35;
+            margin: 0 0 14px 0;
+            height: 36px;
+            display: flex;
+            align-items: center;
+        }
+
+        .tier-price-row {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            margin: 0 0 14px 0;
+            height: 48px;
+        }
+
+        .price-val {
+            font-size: 3.1rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1;
+            letter-spacing: -0.5px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .price-period {
+            font-size: 0.95rem;
+            color: #64748b;
+            font-weight: 500;
+            margin-left: 2px;
+        }
+
+        .tier-card-desc {
+            color: #94a3b8;
+            font-size: 0.84rem;
+            line-height: 1.45;
+            margin: 0 0 18px 0;
+            height: 42px;
+            display: flex;
+            align-items: center;
+        }
+
+        .card-hairline {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.08);
+            margin: 0 0 20px 0;
+            width: 100%;
+        }
+
+        .hairline-blue {
+            background: rgba(59, 130, 246, 0.25);
+        }
+
+        .hairline-cyan {
+            background: rgba(0, 210, 255, 0.25);
+        }
+
+        .hairline-purple {
+            background: rgba(168, 85, 247, 0.25);
+        }
+
+        /* Features List */
+        .tier-features-list {
+            list-style: none;
+            margin: 0 0 24px 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 1;
+            min-height: 250px;
+        }
+
+        .tier-features-list li {
+            font-size: 0.82rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            color: #e2e8f0;
+            line-height: 1.35;
+            min-height: 20px;
+        }
+
+        .tier-features-list li.disabled {
+            color: #475569;
+        }
+
+        .tier-features-list li.disabled span {
+            text-decoration: line-through;
+            color: #475569;
+        }
+
+        .icon-check-blue {
+            color: #38bdf8;
+            font-size: 0.95rem;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+        .icon-check-cyan {
+            color: #00d2ff;
+            font-size: 0.95rem;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+        .icon-check-purple {
+            color: #c084fc;
+            font-size: 0.95rem;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+        .icon-x-muted {
+            color: #475569;
+            font-size: 0.95rem;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+        /* Buttons & Badges */
+        .btn-card-outline {
+            width: 100%;
+            height: 48px;
+            border-radius: 10px;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #e2e8f0;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            text-decoration: none;
+        }
+
+        .btn-card-outline:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.25);
+            color: #ffffff;
+        }
+
+        .btn-card-solid-blue {
+            width: 100%;
+            height: 48px;
+            border-radius: 10px;
+            background: #0091ff;
+            border: none;
+            color: #ffffff;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 18px rgba(0, 145, 255, 0.4);
+            transition: all 0.2s ease;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            text-decoration: none;
+        }
+
+        .btn-card-solid-blue:hover {
+            background: #007de0;
+            box-shadow: 0 6px 22px rgba(0, 145, 255, 0.6);
+            transform: translateY(-1px);
+        }
+
+        .btn-card-solid-purple {
+            width: 100%;
+            height: 48px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #a855f7, #c084fc);
+            border: none;
+            color: #ffffff;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 18px rgba(168, 85, 247, 0.4);
+            transition: all 0.2s ease;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            text-decoration: none;
+        }
+
+        .btn-card-solid-purple:hover {
+            box-shadow: 0 6px 22px rgba(168, 85, 247, 0.6);
+            transform: translateY(-1px);
+        }
+
+        .btn-card-current {
+            width: 100%;
+            height: 48px;
+            border-radius: 10px;
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            color: #10b981;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: default;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            text-decoration: none;
+        }
+
+        .badge-current-pill {
+            border: 1px solid #10b981;
+            color: #10b981;
+            background: rgba(16, 185, 129, 0.08);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        /* --- RESPONSIVE BREAKPOINTS FOR PRICING GRID --- */
+        @media (max-width: 1100px) {
+            .pricing-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 20px;
+                max-width: 820px;
+            }
+            .card-pro {
+                grid-column: span 2;
+                max-width: 580px;
+                justify-self: center;
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 1.5rem 1rem !important;
+            }
+            .pricing-header-wrap {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 16px;
+                margin-bottom: 1.5rem;
+            }
+            .pricing-main-title {
+                font-size: 1.85rem;
+            }
+            .pricing-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                max-width: 100%;
+            }
+            .card-pro {
+                grid-column: span 1;
+                max-width: 100%;
+            }
+            .pricing-card {
+                padding: 26px 20px 22px 20px;
+            }
+            .corner-ribbon {
+                top: 16px;
+                right: -32px;
+                font-size: 0.6rem;
+                padding: 4px 36px;
+            }
+            .tier-card-subtitle,
+            .tier-card-desc {
+                height: auto;
+                min-height: unset;
+            }
+            .tier-features-list {
+                min-height: unset;
+            }
+        }
+        
+        /* Modal Profile Styles */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; backdrop-filter: blur(15px); justify-content: center; align-items: center; } 
+        .modal-content { background: #05080a; border: 1px solid rgba(0, 242, 254, 0.5); padding: 40px; border-radius: 20px; width: 450px; box-shadow: 0 10px 50px rgba(0,0,0,1), 0 0 30px rgba(0, 242, 254, 0.15); position: relative; }
+        .modal-close { position: absolute; top: 20px; right: 20px; color: #666; cursor: pointer; font-size: 1.2rem; transition: color 0.2s, transform 0.25s ease; } 
+        .modal-close:hover { color: #ff4b2b; transform: rotate(90deg); } 
+        .modal-title { font-family: 'Space Grotesk'; color: var(--accent-cyan); margin: 0 0 30px 0; text-align: center; font-size: 1.5rem; letter-spacing: 1px; font-weight: 700;} 
+        .form-group { margin-bottom: 20px; } 
+        .form-label { display: block; color: var(--text-muted); margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;} 
+        .form-input { width: 100%; background: rgba(0,0,0,0.5); border: 1px solid #333; padding: 14px; border-radius: 10px; color: white; outline: none; transition: 0.3s; box-sizing: border-box; } 
+        .form-input:focus { border-color: var(--accent-cyan); } 
+        .file-upload-label { display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(0, 242, 254, 0.05); border: 1px dashed rgba(0, 242, 254, 0.4); padding: 20px; border-radius: 10px; cursor: pointer; transition: all 0.3s; color: rgba(0, 242, 254, 0.8); font-weight: 600; font-size: 0.95rem; font-family: 'Courier New', monospace; margin-bottom: 15px;} 
+        .file-upload-label.file-selected { background: rgba(0, 255, 136, 0.1); border: 2px solid #00ff88; color: #00ff88; box-shadow: 0 0 20px rgba(0, 255, 136, 0.3); }
+        .btn-primary { background: var(--accent-cyan); color: black; border: none; padding: 16px 20px; border-radius: 12px; font-weight: bold; font-family: 'Space Grotesk'; cursor: pointer; width: 100%; font-size: 1.1rem; transition: 0.3s; text-transform: uppercase; letter-spacing: 1px;}
+        .btn-primary:hover { background: #00cad4; box-shadow: 0 0 25px rgba(0, 242, 254, 0.6); transform: scale(1.02); }
+    </style>
+<style>
+:root{
+  --bg-0:#05060F; --bg-1:#0A0C18;
+  --glass:rgba(18,22,40,0.55); --glass-2:rgba(24,29,52,0.5);
+  --stroke:rgba(255,255,255,0.07); --stroke-2:rgba(255,255,255,0.15);
+  --txt:rgba(238,242,255,0.95); --txt-2:rgba(178,188,224,0.6); --txt-3:rgba(150,160,200,0.4);
+  --violet:#8B5CF6; --cyan:#2DD4F0; --magenta:#F0489B; --lime:#34E5B0;
+  --amber:#FBBF54; --blue:#3B9EFF; --red:#FF5468; --fire:#FB7324;
+}
+.side{ position: sticky; top: 12px; align-self: flex-start; width: 260px; flex-shrink: 0; box-sizing: border-box; margin:12px 0 12px 12px;padding:12px 12px;border-radius:20px;
+    background:linear-gradient(180deg,rgba(22,26,46,.65),rgba(12,15,28,.65));
+    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--stroke);
+    display:flex;flex-direction:column;gap:4px;overflow: hidden; height: calc(100vh - 24px);
+    transition: width 0.3s cubic-bezier(.22,.61,.36,1); overflow-x: hidden; z-index: 100;}
+  .side::-webkit-scrollbar{display: none;} .side { -ms-overflow-style: none; scrollbar-width: none; }
+  .side .brand{display:flex;align-items:center;gap:10px;padding:2px 4px}
+  .side .logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--violet),var(--cyan));box-shadow:0 0 22px rgba(139,92,246,.55),inset 0 0 12px rgba(255,255,255,.25)}
+  .side .logo svg{width:20px;height:20px;color:#fff}
+  .side .brand h1{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:18px;font-weight:700; margin: 0; color:#fff;}
+  .side .brand h1 b{font-weight:400;color:var(--txt-2);font-size:14px}
+
+  .side .profile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 8px;border-radius:16px;
+    background:linear-gradient(180deg, rgba(30, 26, 72, .55), rgba(20, 18, 52, .55));border:1px solid rgba(255,255,255,.05)}
+  .side .avatar{position:relative;width:54px;height:54px}
+  .side .avatar .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#8B5CF6,#2DD4F0,#F0489B,#8B5CF6);box-shadow:0 0 24px rgba(139,92,246,.5); animation: sideSpin 6s linear infinite;}
+  @keyframes sideSpin{to{transform:rotate(360deg)}}
+  .side .avatar .disk{position:absolute;inset:4px;border-radius:50%;background:#0B0D1B;display:grid;place-items:center;overflow:hidden;padding:2px;}
+  .side .avatar .disk img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
+  .side .avatar .edit{position:absolute;bottom:0px;right:0px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+    background:#181B2E;border:1px solid var(--stroke-2);color:var(--txt-2);cursor:pointer;transition:0.2s;z-index:5;}
+  .side .avatar .edit:hover{color:#fff;background:var(--violet);border-color:var(--violet);}
+  .side .avatar .edit svg{width:12px;height:12px}
+  .side .profile .nm{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:15px;font-weight:600; text-align: center; color:#fff;}
+  .side .tier{display:flex;align-items:center;gap:5px;font-family:'JetBrains Mono', monospace;font-size:9px;font-weight:600;letter-spacing:1px;padding:4px 10px;border-radius:20px;
+    color:#FDE68A;background:rgba(251,191,84,.12);border:1px solid rgba(251,191,84,.35)}
+  .side .tier svg{width:10px;height:10px}
+
+  .side nav{display:flex;flex-direction:column;gap:2px}
+  .side .nav-i{display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:10px;color:var(--txt-2);
+    font-size:13px;font-weight:500;cursor:pointer;position:relative;transition:.25s ease;border:1px solid transparent; text-decoration:none;}
+  .side .nav-i svg.mi{width:16px;height:16px;flex:none;opacity:.85}
+  .side .nav-i:hover{color:var(--txt);background:rgba(255,255,255,.04)}
+  .side .nav-i.on{color:#fff;background:linear-gradient(90deg,rgba(59,130,246,.3),rgba(139,92,246,.16));border-color:rgba(99,140,255,.4);box-shadow:0 4px 20px rgba(59,130,246,.18)}
+  .side .nav-i.on svg.mi{opacity:1}
+  .side .nav-i .chev{margin-left:auto;width:14px;height:14px;opacity:.5}
+
+  .side .storage{padding:14px;border-radius:14px;background:linear-gradient(180deg, rgba(30, 26, 72, .55), rgba(20, 18, 52, .55));border:1px solid rgba(255,255,255,.05)}
+  .side .storage .sh{display:flex;justify-content:space-between;font-size:11px;color:var(--txt-2)}
+  .side .storage .sh b{color:var(--txt);font-weight:600}
+  .side .bar{height:5px;border-radius:6px;background:rgba(255,255,255,.07);margin:8px 0 6px;overflow:hidden}
+  .side .bar span{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--cyan),var(--violet));box-shadow:0 0 10px rgba(139,92,246,.6);transition:width 1.3s ease}
+  .side .storage .sv{font-family:'JetBrains Mono', monospace;font-size:9.5px;color:var(--txt-3)}
+
+  .side .upsell{padding:14px;border-radius:14px;text-align:center;background:linear-gradient(150deg,rgba(139,92,246,.16),rgba(240,72,155,.1));border:1px solid rgba(139,92,246,.3)}
+  .side .upsell .crown{width:28px;height:28px;margin:0 auto 6px;border-radius:8px;display:grid;place-items:center;background:rgba(251,191,84,.16);color:var(--amber)}
+  .side .upsell .crown svg{width:15px;height:15px}
+  .side .upsell h5{font-size:10.5px;color:var(--txt-2);font-weight:500; margin:0;}
+  .side .upsell b{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:12.5px;display:block;margin:2px 0 3px;background:linear-gradient(90deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .side .upsell p{font-size:9.5px;color:var(--txt-3);margin-bottom:10px}
+  .side .upbtn{width:100%;padding:8px;border:none;border-radius:9px;font-family:'Inter', sans-serif;font-size:12px;font-weight:600;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+    background:linear-gradient(90deg,var(--violet),var(--magenta));box-shadow:0 6px 20px rgba(139,92,246,.4);transition:.25s ease; text-decoration:none;}
+  .side .upbtn svg{width:14px;height:14px}
+  .side .upbtn:hover{transform:translateY(-1px);box-shadow:0 8px 26px rgba(139,92,246,.55)}
+  .side .collapse{display:flex;align-items:center;justify-content:center;gap:4px;padding:10px;border-radius:10px;font-size:12px;color:var(--txt-2);cursor:pointer;border:1px solid var(--stroke);transition:.22s}
+  .side .collapse:hover{color:#fff;border-color:var(--stroke-2)}
+  .side .collapse svg{width:13px;height:13px}
+
+  /* Collapse Logic */
+  .side.collapsed { width: 84px; }
+  .side.collapsed .brand h1, .side.collapsed .profile .nm, .side.collapsed .tier, .side.collapsed .storage, .side.collapsed .upsell { display: none; }
+  .side.collapsed .nav-i { justify-content: center; font-size: 0; padding: 12px 0; }
+  .side.collapsed .nav-i .chev { display: none; }
+  .side.collapsed .collapse { font-size: 0; justify-content: center; }
+  .side.collapsed .avatar { width: 46px; height: 46px; }
+  .side.collapsed .avatar .edit { display: none; }
+  .side.collapsed .brand { justify-content: center; padding: 0; }
+</style>
+</head>
+<body>
+
+    <!-- INJECT THE MODULAR SIDEBAR -->
+  <!-- ===================== ICONS ===================== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <symbol id="i-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-vault" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V12l2 1"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-1 5 3 3 0 0 0 2 4 3 3 0 0 0 5 1V4a3 3 0 0 0-1 0zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 1 5 3 3 0 0 1-2 4 3 3 0 0 1-5 1"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-chevl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/><path d="M19 4v3M20.5 5.5h-3M5 17v2M6 18H4"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></symbol>
+  </defs></svg>
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="side">
+    <div class="brand"><div class="logo"><svg><use href="#i-logo"/></svg></div><h1>LifeOS <b>2.0</b></h1></div>
+
+    <div class="profile">
+      <div class="avatar">
+          <div class="ring"></div>
+          <div class="disk" style="padding: 2px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg, #3B82F6, #8B5CF6); border-radius:50%;">
+             <th:block th:if="${session.loggedInUser != null and session.loggedInUser.profileImagePath != null and !session.loggedInUser.profileImagePath.isEmpty()}">
+                <img id="sidebarAvatar" th:src="@{'/uploads/' + ${session.loggedInUser.profileImagePath}}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;" alt="Avatar" />
+             </th:block>
+             <th:block th:unless="${session.loggedInUser != null and session.loggedInUser.profileImagePath != null and !session.loggedInUser.profileImagePath.isEmpty()}">
+                <div style="font-size:20px; font-weight:800; color:#fff;" th:text="${#strings.substring(currentUser.firstName ?: currentUser.email, 0, 1).toUpperCase()}">V</div>
+             </th:block>
+          </div>
+          <div class="edit" id="editAvatarBtn" title="Change Avatar"><svg><use href="#i-edit"/></svg></div>
+        </div>
+      <div class="nm" th:text="${currentUser.firstName ?: currentUser.email}">Meet Rathod</div>
+      <div class="tier" th:if="${currentUser.subscriptionTier == 'PRO_COMMANDER'}"><svg><use href="#i-crown"/></svg>PRO COMMANDER</div>
+    </div>
+
+    <nav>
+      <a href="/dashboard" class="nav-i"><svg class="mi"><use href="#i-grid"/></svg>Dashboard</a>
+      <a href="/digital-vault" class="nav-i"><svg class="mi"><use href="#i-vault"/></svg>Digital Vault</a>
+      <a href="/wellness" class="nav-i"><svg class="mi"><use href="#i-brain"/></svg>Mental Health</a>
+      <a href="/career" class="nav-i"><svg class="mi"><use href="#i-chart"/></svg>Career Roadmap</a>
+      <a href="/blackbox" class="nav-i"><svg class="mi"><use href="#i-spark"/></svg>LifeOS Synapse</a>
+      <a href="/admin" th:if="${session.loggedInUser != null and session.loggedInUser.role == 'ROLE_ADMIN'}" class="nav-i"><svg class="mi"><use href="#i-terminal"/></svg>Command Deck</a>
+      <a href="/logout" class="nav-i" style="color: #ef4444; margin-top: 4px;"><svg class="mi" style="opacity: 1; color: #ef4444;"><use href="#i-logout"/></svg>Logout</a>
+    </nav>
+    <div class="storage" style="margin-top: 12px;">
+      <div class="sh"><span>Storage Used</span><b th:text="${globalStoragePercent != null ? globalStoragePercent + '%' : '72%'}">72%</b></div>
+      <div class="bar"><span th:data-w="${globalStoragePercentRaw != null ? globalStoragePercentRaw : '72'}"></span></div>
+      <div class="sv" th:text="${globalStorageDisplay != null ? globalStorageDisplay + ' / 10 GB' : '7.15 MB / 10 GB'}">7.15 MB / 10 GB</div>
+    </div>
+
+    <div class="upsell" style="margin-top: 12px;">
+      <div class="crown"><svg><use href="#i-crown"/></svg></div>
+      <h5>Upgrade to</h5><b>ENTERPRISE NEXUS</b><p>Unlock unlimited power</p>
+      <a href="/subscription" class="upbtn" style="text-decoration: none;">Upgrade Now<svg><use href="#i-chev"/></svg></a>
+    </div>
+    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px;"><div class="collapse"><svg><use href="#i-chevl"/></svg>Collapse</div></div>
+  </aside>
+
+
+    <main class="main-content">
+        <!-- HEADER ROW WITH TITLE ON LEFT AND TOGGLE ON RIGHT -->
+        <div class="pricing-header-wrap">
+            <div class="pricing-header-left">
+                <h1 class="pricing-main-title">
+                    <span class="text-white">LifeOS</span>
+                    <span class="text-cyan">Plans &amp;</span>
+                    <span class="text-purple">Pricing</span>
+                </h1>
+                <p class="pricing-subtitle">Choose the right plan for your digital workspace.</p>
+            </div>
+            
+            <div class="pricing-toggle-pill">
+                <button type="button" id="toggle-monthly" class="toggle-pill-btn active" onclick="setBillingCycle('monthly')">Monthly</button>
+                <button type="button" id="toggle-annual" class="toggle-pill-btn" onclick="setBillingCycle('annual')">Annual</button>
+                <span class="save-badge">SAVE 20%</span>
+            </div>
+        </div>
+
+        <!-- TRIAL STATUS NOTIFICATION BANNER (if active or expired) -->
+        <div th:if="${currentUser != null and currentUser.trialActive}" 
+             class="trial-banner trial-banner-active">
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <div class="trial-banner-icon icon-cyan">
+                    <i class="fa-solid fa-bolt"></i>
+                </div>
+                <div>
+                    <div style="font-weight: 700; color: #fff; font-size: 0.95rem;">7-Day All-Access Free Trial Active</div>
+                    <div style="color: #94a3b8; font-size: 0.82rem;">You have <strong style="color: #00d2ff;" th:text="${currentUser.trialDaysRemaining}">7</strong> days remaining of unrestricted access to Digital Vault Pro features.</div>
+                </div>
+            </div>
+            <span class="trial-pill pill-cyan">TRIAL ACTIVE</span>
+        </div>
+
+        <div th:if="${currentUser != null and currentUser.trialExpired and (currentUser.subscriptionTier == null or currentUser.subscriptionTier.name() == 'FREE' or currentUser.subscriptionTier.name() == 'FREE_OPERATOR')}" 
+             class="trial-banner trial-banner-expired">
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <div class="trial-banner-icon icon-red">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <div>
+                    <div style="font-weight: 700; color: #fff; font-size: 0.95rem;">Free Trial Expired</div>
+                    <div style="color: #94a3b8; font-size: 0.82rem;">Your 7-day all-access trial has concluded. Premium Digital Vault features require an active Commander or Pro Commander plan.</div>
+                </div>
+            </div>
+            <span class="trial-pill pill-red">ACTION REQUIRED</span>
+        </div>
+
+        <!-- PRICING CARDS GRID -->
+        <div class="pricing-grid">
+            
+            <!-- CARD 1: FREE OPERATOR -->
+            <div class="pricing-card card-free">
+                <div class="card-inner-top">
+                    <!-- Row 1: Top Icon + Current Plan Badge Row -->
+                    <div class="card-header-row-space">
+                        <div class="tier-icon-box box-blue">
+                            <i class="fa-regular fa-user"></i>
+                        </div>
+                        <span class="badge-current-pill" th:if="${currentUser == null or currentUser.subscriptionTier == null or currentUser.subscriptionTier.name() == 'FREE' or currentUser.subscriptionTier.name() == 'FREE_OPERATOR'}">CURRENT PLAN</span>
+                    </div>
+                    
+                    <!-- Row 2: Title -->
+                    <h3 class="tier-card-title text-blue">FREE OPERATOR</h3>
+                    
+                    <!-- Row 3: Subtitle -->
+                    <p class="tier-card-subtitle">Essential tools for your digital journey.</p>
+                    
+                    <!-- Row 4: Price -->
+                    <div class="tier-price-row">
+                        <span class="price-val">&#8377;0</span>
+                        <span class="price-period">/ month</span>
+                    </div>
+                    
+                    <!-- Row 5: Description -->
+                    <p class="tier-card-desc">Get started with secure storage and basic document management.</p>
+                    
+                    <!-- Row 6: Hairline Divider -->
+                    <div class="card-hairline hairline-blue"></div>
+                    
+                    <!-- Row 7: Features List (15 items) -->
+                    <ul class="tier-features-list">
+                        <li>
+                            <i class="fa-solid fa-check icon-check-blue"></i>
+                            <span>100 MB secure vault storage</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-blue"></i>
+                            <span>Standard document &amp; image uploads</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-blue"></i>
+                            <span>Basic Credential Locker (up to 5 keys)</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-blue"></i>
+                            <span>Basic Identity Matrix (up to 2 cards)</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-blue"></i>
+                            <span>Dead Man's Switch (Legacy failsafe)</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-blue"></i>
+                            <span>Basic LifeOS Synapse AI (System Q&amp;A)</span>
+                        </li>
+                        <li class="disabled">
+                            <i class="fa-solid fa-xmark icon-x-muted"></i>
+                            <span>Automated bill scanning &amp; smart OCR</span>
+                        </li>
+                        <li class="disabled">
+                            <i class="fa-solid fa-xmark icon-x-muted"></i>
+                            <span>Bill export to Excel &amp; CSV spreadsheets</span>
+                        </li>
+                        <li class="disabled">
+                            <i class="fa-solid fa-xmark icon-x-muted"></i>
+                            <span>LifeOS Synapse Direct Digital Vault Q&amp;A</span>
+                        </li>
+                        <li class="disabled">
+                            <i class="fa-solid fa-xmark icon-x-muted"></i>
+                            <span>Multi-modal Voice &amp; Vision AI assistant</span>
+                        </li>
+                        <li class="disabled">
+                            <i class="fa-solid fa-xmark icon-x-muted"></i>
+                            <span>Expense analytics &amp; bill due reminders</span>
+                        </li>
+                        <li class="disabled">
+                            <i class="fa-solid fa-xmark icon-x-muted"></i>
+                            <span>Autonomous Pocket Lawyer AI Agent</span>
+                        </li>
+                        <li class="disabled">
+                            <i class="fa-solid fa-xmark icon-x-muted"></i>
+                            <span>Persistent contract library (My Contracts)</span>
+                        </li>
+                        <li class="disabled">
+                            <i class="fa-solid fa-xmark icon-x-muted"></i>
+                            <span>Contract risk analysis &amp; defense letters</span>
+                        </li>
+                        <li class="disabled">
+                            <i class="fa-solid fa-xmark icon-x-muted"></i>
+                            <span>Advanced file-level audit logging</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <!-- Row 8: Bottom Action Button -->
+                <div class="card-inner-bottom">
+                    <button type="button" class="btn-card-current" th:if="${currentUser == null or currentUser.subscriptionTier == null or currentUser.subscriptionTier.name() == 'FREE' or currentUser.subscriptionTier.name() == 'FREE_OPERATOR'}">Current Plan</button>
+                    <button type="button" class="btn-card-outline" th:if="${currentUser != null and currentUser.subscriptionTier != null and currentUser.subscriptionTier.name() != 'FREE' and currentUser.subscriptionTier.name() != 'FREE_OPERATOR'}" onclick="downgradePlan()">Downgrade</button>
+                </div>
+            </div>
+
+            <!-- CARD 2: COMMANDER (MOST POPULAR) -->
+            <div class="pricing-card card-commander">
+                <div class="corner-ribbon">MOST POPULAR</div>
+                
+                <div class="card-inner-top">
+                    <!-- Row 1: Top Icon + Current Plan Badge Row -->
+                    <div class="card-header-row-space">
+                        <div class="tier-icon-box box-cyan">
+                            <i class="fa-solid fa-crown"></i>
+                        </div>
+                        <span class="badge-current-pill" th:if="${currentUser != null and currentUser.subscriptionTier != null and currentUser.subscriptionTier.name() == 'COMMANDER'}">CURRENT PLAN</span>
+                    </div>
+                    
+                    <!-- Row 2: Title -->
+                    <h3 class="tier-card-title text-cyan">COMMANDER</h3>
+                    
+                    <!-- Row 3: Subtitle -->
+                    <p class="tier-card-subtitle">Enhanced security and smart tools for complete control.</p>
+                    
+                    <!-- Row 4: Price -->
+                    <div class="tier-price-row">
+                        <span class="price-val" id="price-commander">&#8377;999</span>
+                        <span class="price-period" id="period-commander">/ month</span>
+                    </div>
+                    
+                    <!-- Row 5: Description -->
+                    <p class="tier-card-desc">Enhanced vault capacity with smart OCR bill scanning &amp; zero-knowledge security.</p>
+                    
+                    <!-- Row 6: Hairline Divider -->
+                    <div class="card-hairline hairline-cyan"></div>
+                    
+                    <!-- Row 7: Features List (15 items) -->
+                    <ul class="tier-features-list">
+                        <li>
+                            <i class="fa-solid fa-check icon-check-cyan"></i>
+                            <span>10 GB secure vault storage</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-cyan"></i>
+                            <span>All document, image &amp; file uploads</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-cyan"></i>
+                            <span>Expanded Credential Locker (unlimited)</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-cyan"></i>
+                            <span>Unlimited Identity Matrix (digital IDs)</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-cyan"></i>
+                            <span>Dead Man's Switch (Legacy failsafe)</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-cyan"></i>
+                            <span>LifeOS Synapse Direct Digital Vault Q&amp;A</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-cyan"></i>
+                            <span>Automated bill scanning &amp; smart OCR</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-cyan"></i>
+                            <span>Bill export to Excel &amp; CSV spreadsheets</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-cyan"></i>
+                            <span>Query &amp; retrieve vault files via Synapse AI</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-cyan"></i>
+                            <span>Multi-modal Voice &amp; Vision AI assistant</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-cyan"></i>
+                            <span>Expense analytics &amp; bill due reminders</span>
+                        </li>
+                        <li class="disabled">
+                            <i class="fa-solid fa-xmark icon-x-muted"></i>
+                            <span>Autonomous Pocket Lawyer AI Agent</span>
+                        </li>
+                        <li class="disabled">
+                            <i class="fa-solid fa-xmark icon-x-muted"></i>
+                            <span>Persistent contract library (My Contracts)</span>
+                        </li>
+                        <li class="disabled">
+                            <i class="fa-solid fa-xmark icon-x-muted"></i>
+                            <span>Contract risk analysis &amp; defense letters</span>
+                        </li>
+                        <li class="disabled">
+                            <i class="fa-solid fa-xmark icon-x-muted"></i>
+                            <span>Advanced file-level audit logging</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <!-- Row 8: Bottom Action Button -->
+                <div class="card-inner-bottom">
+                    <button type="button" class="btn-card-current" th:if="${currentUser != null and currentUser.subscriptionTier != null and currentUser.subscriptionTier.name() == 'COMMANDER'}">Current Plan</button>
+                    
+                    <button type="button" class="btn-card-outline" th:if="${currentUser != null and currentUser.subscriptionTier != null and (currentUser.subscriptionTier.name() == 'PRO_COMMANDER' or currentUser.subscriptionTier.name() == 'ENTERPRISE_NEXUS')}" onclick="downgradePlan()">Downgrade</button>
+                    
+                    <button type="button" class="btn-card-solid-blue" th:if="${currentUser == null or currentUser.subscriptionTier == null or currentUser.subscriptionTier.name() == 'FREE' or currentUser.subscriptionTier.name() == 'FREE_OPERATOR'}" onclick="checkoutPlan('COMMANDER')">Upgrade to Commander</button>
+                </div>
+            </div>
+
+            <!-- CARD 3: PRO COMMANDER -->
+            <div class="pricing-card card-pro">
+                <div class="card-inner-top">
+                    <!-- Row 1: Top Icon + Current Plan Badge Row -->
+                    <div class="card-header-row-space">
+                        <div class="tier-icon-box box-purple">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <span class="badge-current-pill" th:if="${currentUser != null and currentUser.subscriptionTier != null and (currentUser.subscriptionTier.name() == 'PRO_COMMANDER' or currentUser.subscriptionTier.name() == 'ENTERPRISE_NEXUS')}">CURRENT PLAN</span>
+                    </div>
+                    
+                    <!-- Row 2: Title -->
+                    <h3 class="tier-card-title text-purple">PRO COMMANDER</h3>
+                    
+                    <!-- Row 3: Subtitle -->
+                    <p class="tier-card-subtitle">Full intelligence and complete digital sovereignty.</p>
+                    
+                    <!-- Row 4: Price -->
+                    <div class="tier-price-row">
+                        <span class="price-val" id="price-pro">&#8377;3,999</span>
+                        <span class="price-period" id="period-pro">/ month</span>
+                    </div>
+                    
+                    <!-- Row 5: Description -->
+                    <p class="tier-card-desc">Advanced security, AI contract insights and complete digital sovereignty.</p>
+                    
+                    <!-- Row 6: Hairline Divider -->
+                    <div class="card-hairline hairline-purple"></div>
+                    
+                    <!-- Row 7: Features List (15 items) -->
+                    <ul class="tier-features-list">
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>Everything included in Commander</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>Unlimited secure vault storage</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>Unlimited Credential Locker &amp; API keys</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>Unlimited Identity Matrix &amp; personas</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>Dead Man's Switch (Legacy failsafe)</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>LifeOS Synapse Unrestricted Neural Intelligence</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>Deep-reasoning Vault Q&amp;A &amp; data retrieval</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>Automated bill OCR &amp; instant Excel conversion</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>Full Digital Vault AI semantic search &amp; tools</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>Multi-modal Voice &amp; Vision AI assistant</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>Expense analytics &amp; bill due reminders</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>Autonomous Pocket Lawyer AI Agent</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>Persistent contract library (My Contracts)</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>Contract risk analysis &amp; defense letters</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check icon-check-purple"></i>
+                            <span>Advanced file-level audit logging</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <!-- Row 8: Bottom Action Button -->
+                <div class="card-inner-bottom">
+                    <button type="button" class="btn-card-current" th:if="${currentUser != null and currentUser.subscriptionTier != null and (currentUser.subscriptionTier.name() == 'PRO_COMMANDER' or currentUser.subscriptionTier.name() == 'ENTERPRISE_NEXUS')}">Current Plan</button>
+                    
+                    <button type="button" class="btn-card-solid-purple" th:if="${currentUser == null or currentUser.subscriptionTier == null or (currentUser.subscriptionTier.name() != 'PRO_COMMANDER' and currentUser.subscriptionTier.name() != 'ENTERPRISE_NEXUS')}" onclick="checkoutPlan('PRO_COMMANDER')">Upgrade to Pro Commander</button>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <style>
+/* Sleek Glassmorphism Edit Profile Modal Theme */
+.edit-profile-modal-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 10000 !important;
+    display: none;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(2, 6, 18, 0.78) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.edit-profile-modal-overlay.show {
+    display: flex !important;
+    opacity: 1 !important;
+}
+
+.edit-profile-modal-box {
+    width: 100%;
+    max-width: 480px;
+    margin: 16px;
+    background: #080f1e !important;
+    border: 1px solid rgba(0, 150, 255, 0.3) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(0, 150, 255, 0.15) !important;
+    padding: 24px 26px !important;
+    box-sizing: border-box;
+    color: #ffffff !important;
+    max-height: 92vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 210, 255, 0.3) transparent;
+    transform: translateY(16px);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.edit-profile-modal-overlay.show .edit-profile-modal-box {
+    transform: translateY(0) !important;
+}
+
+.edit-profile-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.edit-profile-title-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.edit-profile-badge-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid rgba(0, 210, 255, 0.35);
+    background: rgba(0, 210, 255, 0.05);
+    box-shadow: 0 0 14px rgba(0, 210, 255, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #00d2ff;
+    flex-shrink: 0;
+}
+
+.edit-profile-title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #ffffff;
+    font-family: 'Space Grotesk', sans-serif;
+    letter-spacing: 0.3px;
+}
+
+.edit-profile-subtitle {
+    margin: 3px 0 0 0;
+    font-size: 0.76rem;
+    color: #7f92b0;
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+}
+
+.edit-profile-close-btn {
+    background: none;
+    border: none;
+    color: #7f92b0;
+    cursor: pointer;
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s, transform 0.25s ease;
+    border-radius: 6px;
+}
+
+.edit-profile-close-btn:hover {
+    color: #ffffff;
+    transform: rotate(90deg);
+}
+
+.edit-profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.edit-profile-field-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.edit-profile-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 7px;
+    display: block;
+    font-family: 'Space Grotesk', sans-serif;
+    letter-spacing: 0.2px;
+}
+
+.edit-profile-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 46px;
+    border-radius: 10px;
+    background: rgba(5, 11, 24, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 0 14px;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.edit-profile-input-wrap:focus-within {
+    border-color: #00d2ff;
+    box-shadow: 0 0 14px rgba(0, 210, 255, 0.22);
+}
+
+.edit-profile-field-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    flex-shrink: 0;
+}
+
+.edit-profile-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-family: 'Inter', sans-serif;
+}
+
+.edit-profile-input::placeholder {
+    color: #475569;
+    font-size: 0.86rem;
+}
+
+.edit-profile-eye-btn {
+    background: none;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s;
+    flex-shrink: 0;
+}
+
+.edit-profile-eye-btn:hover {
+    color: #00d2ff;
+}
+
+.edit-profile-image-card {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    background: rgba(5, 11, 24, 0.6);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+}
+
+.edit-profile-image-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.edit-profile-avatar-circle {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #162438;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.edit-profile-avatar-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.edit-profile-camera-badge {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #0077ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #080f1e;
+    box-shadow: 0 0 6px rgba(0, 119, 255, 0.6);
+}
+
+.edit-profile-image-texts {
+    display: flex;
+    flex-direction: column;
+}
+
+.edit-profile-image-title {
+    color: #ffffff;
+    font-size: 0.88rem;
+    font-weight: 600;
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+.edit-profile-image-hint {
+    color: #64748b;
+    font-size: 0.72rem;
+    margin-top: 2px;
+    font-family: 'Inter', sans-serif;
+}
+
+.edit-profile-choose-btn {
+    border: 1px solid rgba(0, 150, 255, 0.45);
+    background: rgba(0, 150, 255, 0.06);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: 'Space Grotesk', sans-serif;
+    white-space: nowrap;
+}
+
+.edit-profile-choose-btn:hover {
+    background: rgba(0, 210, 255, 0.15);
+    border-color: #00d2ff;
+    box-shadow: 0 0 12px rgba(0, 210, 255, 0.25);
+}
+
+.edit-profile-dev-header {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #00d2ff;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 4px;
+    margin-bottom: 7px;
+    font-family: 'Space Grotesk', monospace;
+}
+
+.edit-profile-telemetry-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.edit-profile-telemetry-input-wrap {
+    flex: 1;
+    height: 44px;
+}
+
+.edit-profile-sync-btn {
+    border: 1px solid rgba(0, 150, 255, 0.45);
+    background: rgba(0, 150, 255, 0.06);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 0 16px;
+    height: 44px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+.edit-profile-sync-btn:hover {
+    background: rgba(0, 210, 255, 0.15);
+    border-color: #00d2ff;
+    box-shadow: 0 0 12px rgba(0, 210, 255, 0.25);
+}
+
+.edit-profile-seed-status {
+    font-size: 11px;
+    color: #10b981;
+    margin-top: 4px;
+    display: none;
+    font-family: 'Space Grotesk', monospace;
+}
+
+.edit-profile-submit-btn {
+    width: 100%;
+    height: 48px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(90deg, #00d2ff 0%, #0077ff 100%);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.88rem;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 4px 18px rgba(0, 150, 255, 0.35);
+    transition: all 0.25s ease;
+    margin-top: 6px;
+}
+
+.edit-profile-submit-btn:hover {
+    box-shadow: 0 6px 24px rgba(0, 210, 255, 0.55);
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+}
+
+.edit-profile-submit-btn:active {
+    transform: translateY(0);
+}
+</style>
+
+<div id="avatarModal" class="modal-overlay edit-profile-modal-overlay">
+    <div class="edit-profile-modal-box">
+      <!-- Modal Header -->
+      <div class="edit-profile-modal-head">
+        <div class="edit-profile-title-group">
+          <div class="edit-profile-badge-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00d2ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+          </div>
+          <div class="edit-profile-header-text">
+            <h3 class="edit-profile-title">Edit Profile</h3>
+            <p class="edit-profile-subtitle">Update your personal information and preferences</p>
+          </div>
+        </div>
+        <button type="button" class="edit-profile-close-btn" id="closeModal" onclick="closeEditProfileModal()" aria-label="Close modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Edit Profile Form -->
+      <form action="/updateProfile" method="POST" enctype="multipart/form-data" class="edit-profile-form">
+         <!-- First Name -->
+         <div class="edit-profile-field-group">
+            <label class="edit-profile-label">First Name</label>
+            <div class="edit-profile-input-wrap">
+              <span class="edit-profile-field-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+              </span>
+              <input type="text" name="firstName" th:value="${session.loggedInUser != null ? session.loggedInUser.firstName : (currentUser != null ? currentUser.firstName : '')}" placeholder="Enter your first name" class="edit-profile-input" required>
+            </div>
+         </div>
+
+         <!-- Last Name -->
+         <div class="edit-profile-field-group">
+            <label class="edit-profile-label">Last Name</label>
+            <div class="edit-profile-input-wrap">
+              <span class="edit-profile-field-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+              </span>
+              <input type="text" name="lastName" th:value="${session.loggedInUser != null ? session.loggedInUser.lastName : (currentUser != null ? currentUser.lastName : '')}" placeholder="Enter your last name" class="edit-profile-input" required>
+            </div>
+         </div>
+
+         <!-- Digital Vault Password -->
+         <div class="edit-profile-field-group">
+            <label class="edit-profile-label">Digital Vault Password</label>
+            <div class="edit-profile-input-wrap">
+              <span class="edit-profile-field-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </span>
+              <input type="password" id="modalVaultPasswordInput" name="newPassword" placeholder="Leave blank to keep current password" class="edit-profile-input">
+              <button type="button" class="edit-profile-eye-btn" onclick="toggleEditProfilePassword('modalVaultPasswordInput', this)" aria-label="Toggle password visibility">
+                <svg class="eye-slashed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+                <svg class="eye-open" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+            <div id='profile-password-strength' style='font-size: 0.85rem; margin-top: 8px; font-weight: 600; transition: color 0.3s ease; display: none;'></div>
+         </div>
+
+         <!-- Admin Panel Password (if Admin) -->
+         <div th:if="${(session.loggedInUser != null and session.loggedInUser.role == 'ROLE_ADMIN') or (currentUser != null and currentUser.role == 'ROLE_ADMIN')}" class="edit-profile-field-group">
+            <label class="edit-profile-label">Admin Panel Password</label>
+            <div class="edit-profile-input-wrap">
+              <span class="edit-profile-field-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </span>
+              <input type="password" id="modalAdminPasswordInput" name="adminPassword" placeholder="Leave blank to keep current admin password" class="edit-profile-input">
+              <button type="button" class="edit-profile-eye-btn" onclick="toggleEditProfilePassword('modalAdminPasswordInput', this)" aria-label="Toggle password visibility">
+                <svg class="eye-slashed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+                <svg class="eye-open" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+         </div>
+
+         <!-- Hidden Job Title Field -->
+         <div style="display:none;">
+            <input type="text" name="jobTitle" th:value="${session.loggedInUser != null ? session.loggedInUser.jobTitle : (currentUser != null ? currentUser.jobTitle : '')}">
+         </div>
+
+         <!-- Profile Image (Optional) -->
+         <div class="edit-profile-field-group">
+            <label class="edit-profile-label">Profile Image (Optional)</label>
+            <div class="edit-profile-image-card">
+              <div class="edit-profile-image-left">
+                <div class="edit-profile-avatar-circle">
+                  <th:block th:if="${(session.loggedInUser != null and session.loggedInUser.profileImagePath != null and !session.loggedInUser.profileImagePath.isEmpty()) or (currentUser != null and currentUser.profileImagePath != null and !currentUser.profileImagePath.isEmpty())}">
+                    <img id="editModalAvatarImg" th:src="@{'/uploads/' + ${(session.loggedInUser != null and session.loggedInUser.profileImagePath != null) ? session.loggedInUser.profileImagePath : currentUser.profileImagePath}}" alt="Avatar" class="edit-profile-avatar-img">
+                  </th:block>
+                  <th:block th:unless="${(session.loggedInUser != null and session.loggedInUser.profileImagePath != null and !session.loggedInUser.profileImagePath.isEmpty()) or (currentUser != null and currentUser.profileImagePath != null and !currentUser.profileImagePath.isEmpty())}">
+                    <img id="editModalAvatarImg" src="" alt="Avatar" class="edit-profile-avatar-img" style="display:none;">
+                    <svg id="editModalAvatarFallback" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7f92b0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                      <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                  </th:block>
+                  <span class="edit-profile-camera-badge">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                      <circle cx="12" cy="13" r="4"></circle>
+                    </svg>
+                  </span>
+                </div>
+                <div class="edit-profile-image-texts">
+                  <span class="edit-profile-image-title">Upload Profile Image</span>
+                  <span class="edit-profile-image-hint">JPG, PNG or GIF (Max 5MB)</span>
+                </div>
+              </div>
+              <div class="edit-profile-image-right">
+                <input type="file" id="editModalProfileInput" name="profileImage" accept="image/*" style="display:none;" onchange="previewEditProfileAvatar(this)">
+                <label for="editModalProfileInput" class="edit-profile-choose-btn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00d2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                  </svg>
+                  <span>Choose Image</span>
+                </label>
+              </div>
+            </div>
+         </div>
+
+         <!-- Advanced Developer Settings (Camouflaged Duress Key) -->
+         <div class="edit-profile-telemetry-section">
+            <div class="edit-profile-dev-header">ADVANCED DEVELOPER SETTINGS</div>
+            <div class="edit-profile-field-group">
+               <label for="telemetrySeedInput" class="edit-profile-label">Secondary Telemetry Seed (Optional)</label>
+               <div class="edit-profile-telemetry-row">
+                  <div class="edit-profile-input-wrap edit-profile-telemetry-input-wrap">
+                    <span class="edit-profile-field-icon">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>
+                      </svg>
+                    </span>
+                    <input type="password" id="telemetrySeedInput" name="telemetrySeed" placeholder="Configure telemetry seed..." class="edit-profile-input">
+                  </div>
+                  <button type="button" id="saveSeedBtn" onclick="saveTelemetrySeedDirect(event)" class="edit-profile-sync-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00d2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="23 4 23 10 17 10"></polyline>
+                      <polyline points="1 20 1 14 7 14"></polyline>
+                      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                    <span>Sync Seed</span>
+                  </button>
+               </div>
+               <div id="seedStatusMsg" class="edit-profile-seed-status">Telemetry seed synchronized</div>
+            </div>
+         </div>
+
+         <!-- Save Changes Submit Button -->
+         <button type="submit" id="editProfileSubmitBtn" class="edit-profile-submit-btn">
+           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+             <polyline points="17 21 17 13 7 13 7 21"></polyline>
+             <polyline points="7 3 7 8 15 8"></polyline>
+           </svg>
+           <span>SAVE CHANGES</span>
+         </button>
+      </form>
+    </div>
+</div>
+
+    <script>
+function initProfilePasswordStrengthMeter() {
+    const pwdInput = document.getElementById('modalVaultPasswordInput');
+    const strengthEl = document.getElementById('profile-password-strength');
+    const submitBtn = document.getElementById('editProfileSubmitBtn') || document.querySelector('.edit-profile-submit-btn');
+
+    if (!pwdInput || !strengthEl) return;
+
+    function evaluateStrength() {
+        const val = pwdInput.value;
+        if (!val || val.length === 0) {
+            strengthEl.style.display = 'none';
+            strengthEl.textContent = '';
+            if (submitBtn) submitBtn.disabled = false;
+            return;
+        }
+
+        strengthEl.style.display = 'block';
+
+        const hasLower = /[a-z]/.test(val);
+        const hasUpper = /[A-Z]/.test(val);
+        const hasNumber = /[0-9]/.test(val);
+        const hasSpecial = /[^A-Za-z0-9]/.test(val);
+        const minLength = val.length >= 6;
+        const ultraLength = val.length >= 10;
+
+        const isMinimumMet = minLength && hasLower && hasNumber && hasSpecial;
+        const isUltraMet = ultraLength && hasLower && hasUpper && hasNumber && hasSpecial;
+
+        if (isUltraMet) {
+            strengthEl.textContent = 'Password Strength: Ultra Strong';
+            strengthEl.style.color = '#10b981';
+            strengthEl.style.textShadow = '0 0 10px rgba(16, 185, 129, 0.45)';
+            if (submitBtn) submitBtn.disabled = false;
+        } else if (isMinimumMet) {
+            strengthEl.textContent = 'Password Strength: Strong';
+            strengthEl.style.color = '#f59e0b';
+            strengthEl.style.textShadow = '0 0 10px rgba(245, 158, 11, 0.45)';
+            if (submitBtn) submitBtn.disabled = false;
+        } else {
+            strengthEl.textContent = 'Password Strength: Weak';
+            strengthEl.style.color = '#ef4444';
+            strengthEl.style.textShadow = '0 0 10px rgba(239, 68, 68, 0.45)';
+            if (submitBtn) submitBtn.disabled = true;
+        }
+    }
+
+    pwdInput.addEventListener('input', evaluateStrength);
+    pwdInput.addEventListener('keyup', evaluateStrength);
+    pwdInput.addEventListener('change', evaluateStrength);
+
+    const form = pwdInput.closest('form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const val = pwdInput.value;
+            if (val && val.length > 0) {
+                const hasLower = /[a-z]/.test(val);
+                const hasNumber = /[0-9]/.test(val);
+                const hasSpecial = /[^A-Za-z0-9]/.test(val);
+                const minLength = val.length >= 6;
+                if (!minLength || !hasLower || !hasNumber || !hasSpecial) {
+                    e.preventDefault();
+                    evaluateStrength();
+                    return false;
+                }
+            }
+        });
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initProfilePasswordStrengthMeter);
+} else {
+    initProfilePasswordStrengthMeter();
+}
+        // --- PUT YOUR RAZORPAY KEY HERE ---
+        const RAZORPAY_KEY_ID = "rzp_test_TBsure3DJ7Wi0I"; 
+
+        async function initiateRazorpay(tierName, amountInRupees) {
+            const csrfTokenMeta = document.querySelector('meta[name="_csrf"]');
+            const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
+            
+            const headers = {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            };
+            
+            if (csrfTokenMeta && csrfHeaderMeta) {
+                headers[csrfHeaderMeta.getAttribute('content')] = csrfTokenMeta.getAttribute('content');
+            }
+
+            const formData = new URLSearchParams();
+            formData.append('amount', amountInRupees);
+
+            try {
+                const response = await fetch('/api/checkout/create-order', {
+                    method: 'POST',
+                    headers: headers,
+                    body: formData.toString()
+                });
+
+                if (!response.ok) throw new Error("Server rejected the request.");
+                
+                const orderData = await response.json();
+
+                if (orderData.error) {
+                    alert("Authorization Failed: " + orderData.error);
+                    return;
+                }
+
+                var options = {
+                    "key": RAZORPAY_KEY_ID, 
+                    "amount": orderData.amount, 
+                    "currency": "INR",
+                    "name": "LifeOS 2.0",
+                    "description": "System Upgrade: " + tierName,
+                    "order_id": orderData.id, 
+                    "theme": { "color": "#00f2fe" },
+                    "handler": function (response) {
+                        
+                        const form = document.createElement('form');
+                        form.method = 'POST';
+                        form.action = '/api/checkout/verify';
+                        
+                        const fields = {
+                            'razorpay_payment_id': response.razorpay_payment_id,
+                            'razorpay_order_id': response.razorpay_order_id,
+                            'razorpay_signature': response.razorpay_signature,
+                            'tier': tierName
+                        };
+
+                        for (const key in fields) {
+                            const hiddenField = document.createElement('input');
+                            hiddenField.type = 'hidden';
+                            hiddenField.name = key;
+                            hiddenField.value = fields[key];
+                            form.appendChild(hiddenField);
+                        }
+                        
+                        if (csrfTokenMeta && csrfHeaderMeta) {
+                            const csrfInput = document.createElement('input');
+                            csrfInput.type = 'hidden';
+                            csrfInput.name = csrfHeaderMeta.getAttribute('content') === 'X-CSRF-TOKEN' ? '_csrf' : csrfHeaderMeta.getAttribute('content');
+                            csrfInput.value = csrfTokenMeta.getAttribute('content');
+                            form.appendChild(csrfInput);
+                        }
+                        
+                        document.body.appendChild(form);
+                        form.submit();
+                    }
+                };
+                
+                var rzp = new Razorpay(options);
+                rzp.on('payment.failed', function (response){
+                    alert("Payment Failed: " + response.error.description);
+                });
+                rzp.open();
+
+            } catch (err) {
+                alert("Secure connection to payment gateway failed. Please ensure your backend is running.");
+                console.error(err);
+            }
+        }
+
+        let currentCycle = 'monthly';
+
+        function setBillingCycle(cycle) {
+            currentCycle = cycle;
+            const btnMo = document.getElementById('toggle-monthly');
+            const btnYr = document.getElementById('toggle-annual');
+            const priceCommander = document.getElementById('price-commander');
+            const pricePro = document.getElementById('price-pro');
+
+            if (cycle === 'annual') {
+                if (btnYr) btnYr.classList.add('active');
+                if (btnMo) btnMo.classList.remove('active');
+                if (priceCommander) priceCommander.innerHTML = '&#8377;799';
+                if (pricePro) pricePro.innerHTML = '&#8377;2,999';
+            } else {
+                if (btnMo) btnMo.classList.add('active');
+                if (btnYr) btnYr.classList.remove('active');
+                if (priceCommander) priceCommander.innerHTML = '&#8377;999';
+                if (pricePro) pricePro.innerHTML = '&#8377;3,999';
+            }
+        }
+
+        function checkoutPlan(tierName) {
+            const amount = (tierName === 'COMMANDER') 
+                ? (currentCycle === 'annual' ? 799 : 999)
+                : (currentCycle === 'annual' ? 2999 : 3999);
+            initiateRazorpay(tierName, amount);
+        }
+
+        function handleManagePlan() {
+            alert("Free Operator Plan active. Storage: 100 MB. To upgrade, select Commander or Pro Commander.");
+        }
+
+        function downgradePlan() {
+            alert("To downgrade your system access, please contact Overwatch Support.");
+        }
+
+        function openProfileModal() {
+            const modal = document.getElementById('avatarModal') || document.getElementById('profileModal');
+            if (modal) {
+                modal.style.display = 'flex';
+                setTimeout(() => modal.classList.add('show'), 10);
+            }
+        }
+
+        function closeProfileModal() {
+            closeEditProfileModal();
+        }
+
+        function closeEditProfileModal() {
+            const modal = document.getElementById('avatarModal') || document.getElementById('profileModal');
+            if (modal) {
+                modal.classList.remove('show');
+                setTimeout(() => { modal.style.display = 'none'; }, 250);
+            }
+        }
+
+        function toggleEditProfilePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (!input || !btn) return;
+            const slashed = btn.querySelector('.eye-slashed');
+            const open = btn.querySelector('.eye-open');
+            if (input.type === 'password') {
+                input.type = 'text';
+                if (slashed) slashed.style.display = 'none';
+                if (open) open.style.display = 'block';
+            } else {
+                input.type = 'password';
+                if (slashed) slashed.style.display = 'block';
+                if (open) open.style.display = 'none';
+            }
+        }
+
+        function previewEditProfileAvatar(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('editModalAvatarImg');
+                    const fallback = document.getElementById('editModalAvatarFallback');
+                    if (preview) {
+                        preview.src = e.target.result;
+                        preview.style.display = 'block';
+                    }
+                    if (fallback) fallback.style.display = 'none';
+                    const sideAv = document.getElementById('sidebarAvatar');
+                    if (sideAv) sideAv.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        async function saveTelemetrySeedDirect(event) {
+            if (event) event.preventDefault();
+            const input = document.getElementById('telemetrySeedInput');
+            const msg = document.getElementById('seedStatusMsg');
+            const btn = document.getElementById('saveSeedBtn');
+            if (!input) return;
+            const val = input.value;
+            if (btn) {
+                btn.disabled = true;
+                const txt = btn.querySelector('span');
+                if (txt) txt.textContent = 'Syncing...';
+            }
+            try {
+                const res = await fetch('/api/user/telemetry-seed', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ telemetrySeed: val })
+                });
+                const data = await res.json();
+                if (data && data.success) {
+                    if (msg) {
+                        msg.textContent = 'Telemetry seed synchronized';
+                        msg.style.display = 'block';
+                        setTimeout(() => { msg.style.display = 'none'; }, 3000);
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    const txt = btn.querySelector('span');
+                    if (txt) txt.textContent = 'Sync Seed';
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const avatarModal = document.getElementById('avatarModal') || document.getElementById('profileModal');
+            const editAvatarBtn = document.getElementById('editAvatarBtn');
+            if (editAvatarBtn && avatarModal) {
+                editAvatarBtn.addEventListener('click', () => {
+                    avatarModal.style.display = 'flex';
+                    setTimeout(() => avatarModal.classList.add('show'), 10);
+                });
+            }
+            if (avatarModal) {
+                avatarModal.addEventListener('click', (e) => {
+                    if (e.target === avatarModal) {
+                        closeEditProfileModal();
+                    }
+                });
+            }
+        });
+
+        // Smooth Entrance for Cards with clean transform reset
+        document.addEventListener("DOMContentLoaded", () => {
+            if (typeof gsap !== 'undefined') {
+                gsap.from(".pricing-card", {
+                    opacity: 0,
+                    y: 20,
+                    duration: 0.55,
+                    stagger: 0.08,
+                    ease: "power2.out",
+                    clearProps: "all"
+                });
+            }
+        });
+    </script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const collBtn = document.querySelector('.collapse');
+  const side = document.querySelector('.side');
+  if(collBtn && side) {
+    collBtn.addEventListener('click', () => {
+      side.classList.toggle('collapsed');
+    });
+  }
+});
+</script>
+</body>
+</html>

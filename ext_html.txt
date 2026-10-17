@@ -1,0 +1,40 @@
+﻿<aside class="side">
+    <div class="brand"><div class="logo"><svg><use href="#i-logo"/></svg></div><h1>LifeOS <b>2.0</b></h1></div>
+
+    <div class="profile">
+      <div class="avatar">
+        <div class="ring"></div>
+        <div class="disk" style="padding: 2px;">
+            <img id="sidebarAvatar" 
+                 th:src="${session.loggedInUser != null and session.loggedInUser.profileImagePath != null} ? @{'/uploads/profiles/' + ${session.loggedInUser.profileImagePath}} : 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?q=80&w=256&auto=format&fit=crop'" 
+                 style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;" alt="Avatar" />
+        </div>
+        <div class="edit" id="editAvatarBtn" title="Change Avatar"><svg><use href="#i-edit"/></svg></div>
+      </div>
+      <div class="nm" th:text="${session.loggedInUser != null and session.loggedInUser.firstName != null and !session.loggedInUser.firstName.isEmpty() ? session.loggedInUser.firstName + ' ' + session.loggedInUser.lastName : 'Meet Rathod'}">Meet Rathod</div>
+      <div class="tier"><svg><use href="#i-crown"/></svg>PRO COMMANDER</div>
+    </div>
+
+    <!-- UPDATED: Exact 5 specific navigation links correctly routed -->
+    <nav>
+      <a href="/dashboard" class="nav-i on"><svg class="mi"><use href="#i-grid"/></svg>Dashboard<svg class="chev"><use href="#i-chev"/></svg></a>
+      <a href="/digital" class="nav-i"><svg class="mi"><use href="#i-vault"/></svg>Digital Vault</a>
+      <a href="/wellness" class="nav-i"><svg class="mi"><use href="#i-brain"/></svg>Mental Health</a>
+      <a href="/career" class="nav-i"><svg class="mi"><use href="#i-chart"/></svg>Career Roadmap</a>
+      <a href="/blackbox" class="nav-i"><svg class="mi"><use href="#i-spark"/></svg>Nexus AI</a>
+    </nav>
+
+    <div class="storage" style="margin-top:auto">
+      <div class="sh"><span>Storage Used</span><b>72%</b></div>
+      <div class="bar"><span data-w="72"></span></div>
+      <div class="sv">143.6 GB / 200 GB</div>
+    </div>
+
+    <div class="upsell">
+      <div class="crown"><svg><use href="#i-crown"/></svg></div>
+      <h5>Upgrade to</h5><b>ENTERPRISE NEXUS</b><p>Unlock unlimited power</p>
+      <button class="upbtn">Upgrade Now<svg><use href="#i-chev"/></svg></button>
+    </div>
+
+    <div class="collapse"><svg><use href="#i-chevl"/></svg>Collapse</div>
+  </aside>

@@ -1,0 +1,49 @@
+/* vault-theme.css */
+
+/* 1. Global Variables - The Minimalist Liquid Glass Palette */
+:root {
+    --bg-canvas: #F4F7F9; /* Soft icy blue/off-white background */
+    --glass-bg: rgba(255, 255, 255, 0.6); /* Translucent white */
+    --glass-border: rgba(255, 255, 255, 0.8); /* Crisp edge highlight */
+    --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.05); /* Soft, spatial depth */
+    --text-primary: #2C3E50; /* Deep slate for readability */
+    --text-secondary: #7F8C8D; /* Muted gray for metadata */
+    --accent-primary: #007AFF; /* Vibrant Azure Blue for trust and action */
+    --accent-hover: #005CE6;
+    
+    /* Spacing & Radii for Bento Grid */
+    --radius-bento: 24px;
+    --radius-button: 12px;
+}
+
+/* 2. Global Reset & Typography */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    overflow-x: hidden;
+}
+
+/* 3. The Master Glass Class */
+.glass-panel {
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-bento);
+    box-shadow: var(--glass-shadow);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.glass-panel:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.08);
+}

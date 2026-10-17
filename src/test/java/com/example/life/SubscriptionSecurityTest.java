@@ -1,0 +1,252 @@
+package com.example.life;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.Collections;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+public class SubscriptionSecurityTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository userRepo;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    private User testUser;
+    private MockHttpSession session;
+
+    @BeforeEach
+    public void setup() {
+        testUser = userRepo.findByEmail("sub_test@example.com");
+        if (testUser == null) {
+            testUser = new User();
+            testUser.setEmail("sub_test@example.com");
+            testUser.setFirstName("Sub");
+            testUser.setLastName("Tester");
+            testUser.setRole("ROLE_USER");
+            testUser.setSubscriptionTier(SubscriptionTier.FREE);
+            testUser.setTrialExpirationDate(LocalDateTime.now().plusDays(7));
+            testUser.setActive(true);
+            testUser.setPassword(passwordEncoder.encode("Password123!"));
+            testUser.setVaultPassword("VaultSecret123!");
+            testUser = userRepo.save(testUser);
+        } else {
+            testUser.setSubscriptionTier(SubscriptionTier.FREE);
+            testUser.setTrialExpirationDate(LocalDateTime.now().plusDays(7));
+            testUser = userRepo.save(testUser);
+        }
+
+        SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
+        securityContext.setAuthentication(
+                new UsernamePasswordAuthenticationToken(testUser.getEmail(), "Password123!",
+                        Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER")))
+        );
+        SecurityContextHolder.setContext(securityContext);
+
+        session = new MockHttpSession();
+        session.setAttribute("SPRING_SECURITY_CONTEXT", securityContext);
+        session.setAttribute("loggedInUser", testUser);
+        session.setAttribute("vault_unlocked", true);
+    }
+
+    @Test
+    @DisplayName("New user registration automatically grants FREE tier and 7-day all-access trial")
+    public void testNewUserRegistrationGetsFreeTierAndSevenDayTrial() throws Exception {
+        String uniqueEmail = "new_user_" + System.currentTimeMillis() + "@example.com";
+        mockMvc.perform(post("/register")
+                .param("email", uniqueEmail)
+                .param("password", "SecureP@ss123")
+                .param("fullName", "Trial Explorer")
+                .param("action", "register"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?registered=true"));
+
+        User created = userRepo.findByEmail(uniqueEmail);
+        assertNotNull(created, "User should be persisted");
+        assertEquals(SubscriptionTier.FREE, created.getSubscriptionTier(), "New user must start at FREE tier");
+        assertNotNull(created.getTrialExpirationDate(), "Trial expiration date must be populated");
+        assertTrue(created.isTrialActive(), "7-day trial should be currently active");
+        assertFalse(created.isTrialExpired(), "7-day trial should not be expired yet");
+        assertTrue(created.getTrialDaysRemaining() >= 6, "Trial should have ~7 days remaining");
+        assertTrue(created.hasPremiumAccess(SubscriptionTier.COMMANDER), "Active trial grants Commander access");
+        assertTrue(created.hasPremiumAccess(SubscriptionTier.PRO_COMMANDER), "Active trial grants Pro Commander access");
+    }
+
+    @Test
+    @DisplayName("Active trial: User on FREE tier has all-access to Commander (Scanner) and Pro (Lawyer) endpoints")
+    public void testActiveTrialAllowsFullAccess() throws Exception {
+        testUser.setSubscriptionTier(SubscriptionTier.FREE);
+        testUser.setTrialExpirationDate(LocalDateTime.now().plusDays(6));
+        testUser = userRepo.save(testUser);
+        session.setAttribute("loggedInUser", testUser);
+
+        // 1. Access Pocket Lawyer contract library
+        mockMvc.perform(get("/api/legal/contracts").session(session))
+                .andExpect(status().isOk());
+
+        // 2. Access Pocket Lawyer gateway
+        mockMvc.perform(get("/pocket-lawyer").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/digital-vault?audit=true"));
+
+        // 3. Access Bill Scanner
+        MockMultipartFile scanFile = new MockMultipartFile(
+                "file", "bill.png", "image/png", "sample dummy bill".getBytes(StandardCharsets.UTF_8));
+        mockMvc.perform(multipart("/api/scanner/bill").file(scanFile).session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("success"));
+    }
+
+    @Test
+    @DisplayName("Expired trial: FREE user is strictly blocked from Commander scanner endpoints with 403 UPGRADE_REQUIRED")
+    public void testExpiredTrialBlocksCommanderEndpoints() throws Exception {
+        testUser.setSubscriptionTier(SubscriptionTier.FREE);
+        testUser.setTrialExpirationDate(LocalDateTime.now().minusDays(1));
+        testUser = userRepo.save(testUser);
+        session.setAttribute("loggedInUser", testUser);
+
+        MockMultipartFile scanFile = new MockMultipartFile(
+                "file", "invoice.png", "image/png", "invoice image bytes".getBytes(StandardCharsets.UTF_8));
+
+        // 1. Dedicated Bill Scanner REST endpoint returns 403 JSON
+        mockMvc.perform(multipart("/api/scanner/bill").file(scanFile).session(session))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("UPGRADE_REQUIRED"))
+                .andExpect(jsonPath("$.requiredTier").value("COMMANDER"));
+
+        // 2. Upload Document with BILL category and no amount redirects to subscription with upgrade required
+        mockMvc.perform(multipart("/uploadDocument")
+                .file(scanFile)
+                .param("category", "BILL")
+                .param("amount", "0.0")
+                .session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/subscription?error=upgrade_required&feature=scanner"));
+    }
+
+    @Test
+    @DisplayName("Expired trial: FREE user is strictly blocked from Pro Commander (Lawyer AI & Audit) endpoints with 403 UPGRADE_REQUIRED")
+    public void testExpiredTrialBlocksProCommanderEndpoints() throws Exception {
+        testUser.setSubscriptionTier(SubscriptionTier.FREE);
+        testUser.setTrialExpirationDate(LocalDateTime.now().minusDays(2));
+        testUser = userRepo.save(testUser);
+        session.setAttribute("loggedInUser", testUser);
+
+        // 1. GET /api/legal/contracts
+        mockMvc.perform(get("/api/legal/contracts").session(session))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("UPGRADE_REQUIRED"))
+                .andExpect(jsonPath("$.requiredTier").value("PRO_COMMANDER"));
+
+        // 2. GET /api/lawyer/contracts alias
+        mockMvc.perform(get("/api/lawyer/contracts").session(session))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("UPGRADE_REQUIRED"))
+                .andExpect(jsonPath("$.requiredTier").value("PRO_COMMANDER"));
+
+        // 3. POST /api/legal/analyze
+        MockMultipartFile contractFile = new MockMultipartFile(
+                "file", "lease.txt", "text/plain", "Landlord agreement terms".getBytes(StandardCharsets.UTF_8));
+        mockMvc.perform(multipart("/api/legal/analyze").file(contractFile).session(session))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("UPGRADE_REQUIRED"))
+                .andExpect(jsonPath("$.requiredTier").value("PRO_COMMANDER"));
+
+        // 4. POST /api/lawyer/analyze alias
+        mockMvc.perform(multipart("/api/lawyer/analyze").file(contractFile).session(session))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("UPGRADE_REQUIRED"))
+                .andExpect(jsonPath("$.requiredTier").value("PRO_COMMANDER"));
+
+        // 5. POST /api/legal/chat
+        mockMvc.perform(post("/api/legal/chat")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"message\": \"Explain section 4\"}")
+                .session(session))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("UPGRADE_REQUIRED"))
+                .andExpect(jsonPath("$.requiredTier").value("PRO_COMMANDER"));
+
+        // 6. GET /file-logs (Advanced Audit)
+        mockMvc.perform(get("/file-logs").param("fileName", "test.pdf").session(session))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("UPGRADE_REQUIRED"))
+                .andExpect(jsonPath("$.requiredTier").value("PRO_COMMANDER"));
+
+        // 7. GET /pocket-lawyer gateway
+        mockMvc.perform(get("/pocket-lawyer").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/subscription?error=upgrade_required&feature=lawyer"));
+    }
+
+    @Test
+    @DisplayName("Upgraded COMMANDER user: Allowed to access scanner even with expired trial, but blocked from Pro Lawyer AI")
+    public void testCommanderUserAccessLevels() throws Exception {
+        testUser.setSubscriptionTier(SubscriptionTier.COMMANDER);
+        testUser.setTrialExpirationDate(LocalDateTime.now().minusDays(15));
+        testUser = userRepo.save(testUser);
+        session.setAttribute("loggedInUser", testUser);
+
+        // Allowed: Automated Bill Scanning
+        MockMultipartFile scanFile = new MockMultipartFile(
+                "file", "bill.png", "image/png", "sample bill".getBytes(StandardCharsets.UTF_8));
+        mockMvc.perform(multipart("/api/scanner/bill").file(scanFile).session(session))
+                .andExpect(status().isOk());
+
+        // Blocked: Pocket Lawyer AI (requires PRO_COMMANDER)
+        mockMvc.perform(get("/api/legal/contracts").session(session))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("UPGRADE_REQUIRED"))
+                .andExpect(jsonPath("$.requiredTier").value("PRO_COMMANDER"));
+    }
+
+    @Test
+    @DisplayName("Upgraded PRO_COMMANDER user: Allowed to access both scanner and lawyer AI with expired trial")
+    public void testProCommanderUserFullAccess() throws Exception {
+        testUser.setSubscriptionTier(SubscriptionTier.PRO_COMMANDER);
+        testUser.setTrialExpirationDate(LocalDateTime.now().minusDays(30));
+        testUser = userRepo.save(testUser);
+        session.setAttribute("loggedInUser", testUser);
+
+        // Allowed: Scanner
+        MockMultipartFile scanFile = new MockMultipartFile(
+                "file", "bill.png", "image/png", "sample bill".getBytes(StandardCharsets.UTF_8));
+        mockMvc.perform(multipart("/api/scanner/bill").file(scanFile).session(session))
+                .andExpect(status().isOk());
+
+        // Allowed: Lawyer AI
+        mockMvc.perform(get("/api/legal/contracts").session(session))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/pocket-lawyer").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/digital-vault?audit=true"));
+    }
+}

@@ -1,0 +1,1683 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeOS Synapse // Neural Intelligence</title>
+    
+    <!-- MASTER CSS FOR CONSISTENT GLOBAL SIDEBAR -->
+    <link rel="stylesheet" th:href="@{/css/master.css}">
+        
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Fira+Code:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+
+    <style>
+        :root {
+            --bg-base: #020204;
+            --border-glow: rgba(255, 255, 255, 0.08);
+            --accent-primary: #7F00FF;
+            --accent-secondary: #00F2FE;
+            --neon-red: #ff4b2b;
+            --text-primary: #ffffff;
+            --text-muted: #9ba1a6;
+            --user-msg: rgba(127, 0, 255, 0.15);
+            --ai-msg: rgba(255, 255, 255, 0.03);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+        
+        body { 
+            background-color: var(--bg-base); 
+            color: var(--text-primary); 
+            display: flex; 
+            height: 100vh; 
+            overflow: hidden; 
+            width: 100vw; 
+        }
+
+        /* =========================================
+           1. THE GOOGLE STITCH AURORA BACKGROUND
+           ========================================= */
+        .aurora-wrapper {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            overflow: hidden; z-index: 0; pointer-events: none;
+        }
+
+        .orb {
+            position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.7;
+            animation: floatOrb 15s infinite alternate ease-in-out;
+        }
+
+        .orb-1 { top: -20%; left: -10%; width: 70vw; height: 70vw; background: radial-gradient(circle, var(--accent-primary) 0%, transparent 60%); }
+        .orb-2 { bottom: -20%; right: -10%; width: 80vw; height: 80vw; background: radial-gradient(circle, var(--accent-secondary) 0%, transparent 60%); animation-delay: -5s; }
+        
+        .orb-mouse {
+            width: 50vw; height: 50vw; 
+            background: radial-gradient(circle, #2563eb 0%, transparent 60%); 
+            top: var(--mouse-y, 50vh); left: var(--mouse-x, 50vw); 
+            transform: translate(-50%, -50%); transition: top 0.1s ease-out, left 0.1s ease-out; opacity: 0.6;
+        }
+
+        @keyframes floatOrb {
+            0% { transform: scale(1) translate(0, 0); }
+            50% { transform: scale(1.1) translate(3%, 3%); }
+            100% { transform: scale(0.9) translate(-3%, -3%); }
+        }
+
+        /* THE INVERSE DOT GRID CURSOR EFFECT */
+        .dot-grid {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.3) 1.5px, transparent 1.5px);
+            background-size: 28px 28px; z-index: 1; pointer-events: none;
+            
+            /* This makes the dots visible EVERYWHERE EXCEPT in a 200px circle around the mouse */
+            mask-image: radial-gradient(circle 200px at var(--mouse-x, 50vw) var(--mouse-y, 50vh), transparent 0%, rgba(0,0,0,1) 80%);
+            -webkit-mask-image: radial-gradient(circle 200px at var(--mouse-x, 50vw) var(--mouse-y, 50vh), transparent 0%, rgba(0,0,0,1) 80%);
+        }
+
+        /* =========================================
+           2. LAYOUT: GLOBAL SIDEBAR + HISTORY PANEL + CHAT
+           ========================================= */
+        .workspace-container {
+            display: flex; width: 100vw; height: 100vh; position: relative; z-index: 10;
+        }
+
+        .terminal-layout {
+            flex: 1;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* SECONDARY PANEL: ACTIVE WORKSPACES (SLIMMER & COLLAPSIBLE) */
+        .history-panel {
+            width: 250px; 
+            background: linear-gradient(180deg, rgba(24, 7, 47, 0.94) 0%, rgba(40, 17, 81, 0.90) 42%, rgba(21, 9, 42, 0.95) 100%);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-right: 1px solid var(--border-glow);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 1rem;
+            flex-shrink: 0;
+            z-index: 5;
+            transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            overflow: hidden;
+        }
+
+        /* The Hidden State for the Panel */
+        .history-panel.collapsed {
+            width: 0;
+            padding-left: 0;
+            padding-right: 0;
+            opacity: 0;
+            border-right: none;
+            pointer-events: none;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-glow);
+            white-space: nowrap;
+        }
+
+        .history-header h4 {
+            font-family: 'Space Grotesk', sans-serif;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .btn-new-chat {
+            background: rgba(0, 242, 254, 0.1);
+            color: var(--accent-secondary);
+            border: 1px solid rgba(0, 242, 254, 0.3);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 600;
+        }
+        .btn-new-chat:hover { background: var(--accent-secondary); color: black; box-shadow: 0 0 15px var(--accent-secondary); }
+
+        .session-list { list-style: none; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex-grow: 1; padding-right: 5px; }
+        .session-list::-webkit-scrollbar { width: 4px; }
+        .session-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        
+        .session-item { display: flex; justify-content: space-between; align-items: center; padding: 0.85rem 0.8rem; background: rgba(255,255,255,0.02); border-radius: 12px; cursor: pointer; transition: 0.3s; border: 1px solid transparent; white-space: nowrap; }
+        .session-item.active { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.15); border-left: 3px solid var(--accent-secondary); }
+        .session-item:hover { background: rgba(255,255,255,0.05); }
+        .session-title { font-size: 0.85rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; display: flex; align-items: center; gap: 8px; }
+        
+        .btn-delete-session { color: #ff4b2b; background: transparent; border: none; cursor: pointer; opacity: 0; transition: 0.2s; padding: 4px; font-size: 0.9rem; }
+        .session-item:hover .btn-delete-session { opacity: 0.8; }
+
+        /* =========================================
+           3. MAIN CHAT AREA
+           ========================================= */
+        .chat-area { 
+            flex-grow: 1; 
+            display: flex; 
+            flex-direction: column; 
+            height: 100vh; 
+            padding: 1.5rem 2.5rem 0 2.5rem; 
+            min-width: 0; 
+            position: relative;
+        }
+
+        /* DETACHED FLOATING EDGE BUTTON */
+        .floating-toggle-btn {
+            position: absolute;
+            left: 0;
+            top: 28px;
+            width: 36px;
+            height: 38px;
+            border-radius: 0 12px 12px 0;
+            border: 1px solid var(--border-glow);
+            border-left: none;
+            background: rgba(20, 24, 30, 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: none; /* Shown only when panel is collapsed */
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            cursor: pointer;
+            z-index: 100;
+            transition: all 0.2s ease;
+            box-shadow: 5px 0 15px rgba(0,0,0,0.2);
+        }
+        .floating-toggle-btn:hover { background: rgba(255,255,255,0.1); color: white; }
+        
+        .terminal-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 0.5rem; margin-bottom: 0.5rem; padding-left: 20px; }
+        .terminal-header h1 { font-size: 2.2rem; font-family: 'Space Grotesk', sans-serif; font-weight: 600; background: linear-gradient(to right, #fff, var(--text-muted)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0; }
+        
+        .header-actions { display: flex; gap: 15px; align-items: center; }
+        .btn-export { background: rgba(255,255,255,0.03); color: var(--text-primary); border: 1px solid var(--border-glow); padding: 10px 20px; border-radius: 10px; cursor: pointer; transition: 0.3s; font-size: 0.9rem; display: flex; gap: 8px; }
+        .btn-export:hover { background: rgba(255,255,255,0.1); }
+        
+        /* Chat History Box */
+        .chat-history { 
+            flex-grow: 1; padding: 1rem 1rem 2rem 1rem; overflow-y: auto; 
+            display: flex; flex-direction: column; gap: 1.5rem; scroll-behavior: smooth; 
+        }
+        .chat-history::-webkit-scrollbar { width: 6px; }
+        .chat-history::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        
+        /* Message Layout */
+        .message { max-width: 90%; display: flex; gap: 15px; width: 100%; margin: 0 auto; }
+        .message.user { align-self: flex-end; flex-direction: row-reverse; }
+        .message.ai { align-self: flex-start; }
+        
+        .msg-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .user .msg-icon { background: var(--text-primary); color: #000; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .ai .msg-icon { background: rgba(255,255,255,0.03); border: 1px solid rgba(139, 92, 246, 0.2); box-shadow: 0 0 16px rgba(139, 92, 246, 0.2), inset 0 0 8px rgba(59, 130, 246, 0.1); }
+        
+        .msg-content-wrapper { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: auto; max-width: 80%; min-width: 0; }
+        .message.user .msg-content-wrapper { align-items: flex-end; max-width: 80%; margin-left: auto; }
+        
+        /* Deep blur on messages to stand out against Aurora */
+        .msg-content { padding: 1.2rem 1.5rem; border-radius: 16px; font-size: 1.05rem; line-height: 1.7; width: fit-content; max-width: 100%; word-break: break-word; white-space: pre-wrap; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        .user .msg-content { background: rgba(127, 0, 255, 0.2); border: 1px solid rgba(127, 0, 255, 0.3); border-top-right-radius: 4px; }
+        .ai .msg-content { background: rgba(20, 20, 28, 0.6); border: 1px solid rgba(255, 255, 255, 0.1); border-top-left-radius: 4px; }
+        
+        .action-toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+        .btn-action { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); color: var(--text-muted); padding: 6px 14px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 6px; }
+        .btn-action:hover { color: white; background: rgba(255,255,255,0.1); }
+        
+        .typing-indicator { display: none; padding: 1rem 2.5rem; color: var(--text-muted); font-size: 0.85rem; align-items: center; gap: 10px; margin: 0 auto; width: 100%; max-width: 90%; }
+
+        /* =========================================
+           4. SLEEK PILL-SHAPED PROMPT BOX 
+           ========================================= */
+        .prompt-wrapper {
+            width: 100%; display: flex; justify-content: center;
+            padding: 0.5rem 0 2.5rem 0; z-index: 20;
+        }
+
+        .prompt-container {
+            width: 100%; max-width: 800px;
+            background: rgba(14, 22, 44, 0.88); backdrop-filter: blur(40px); -webkit-backdrop-filter: blur(40px);
+            border: 1px solid rgba(99, 140, 210, 0.35); border-radius: 40px; /* Perfect pill shape */
+            padding: 10px 16px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), inset 0 2px 4px rgba(0,0,0,0.25);
+            display: flex; flex-direction: row; align-items: flex-end; gap: 12px;
+            transition: all 0.25s ease;
+            opacity: 0; transform: translateY(30px);
+        }
+
+        .prompt-container:hover {
+            border-color: rgba(99, 140, 255, 0.55);
+            background: rgba(18, 28, 54, 0.92);
+        }
+
+        .prompt-container:focus-within {
+            border-color: #00e5ff;
+            background: rgba(20, 32, 60, 0.96);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6), 0 0 0 3px rgba(0, 229, 255, 0.2), 0 0 25px rgba(0, 229, 255, 0.15);
+        }
+
+        /* The Input Area */
+        .prompt-input {
+            flex: 1; min-height: 24px; max-height: 200px; height: 24px;
+            background: transparent; border: none; outline: none;
+            color: #f8fafc; font-size: 1.05rem; font-weight: 500; font-family: 'Outfit', sans-serif;
+            resize: none; padding: 0; line-height: 24px; margin-bottom: 6px; margin-top: 6px;
+            overflow-y: auto;
+        }
+        
+        .prompt-input::-webkit-scrollbar { width: 4px; }
+        .prompt-input::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        .prompt-input::placeholder { color: #788da8; opacity: 1; font-weight: 400; }
+
+        /* The Right Side Controls Group */
+        .right-tools {
+            display: flex; align-items: center; gap: 6px; padding-bottom: 2px; flex-shrink: 0;
+        }
+
+        .icon-btn {
+            background: transparent; border: none; color: #a1a1aa; width: 34px; height: 34px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; cursor: pointer; transition: all 0.2s ease; flex-shrink: 0;
+            margin-bottom: 1px;
+        }
+        .icon-btn:hover { background: rgba(255, 255, 255, 0.1); color: white; }
+
+        #attachBtn { margin-bottom: 2px; }
+
+        .model-select-btn {
+            background: transparent; border: none;
+            color: #a1a1aa; padding: 0 10px; height: 34px; border-radius: 17px; font-size: 0.85rem;
+            font-family: 'Outfit', sans-serif; cursor: pointer; display: flex; align-items: center; gap: 5px; 
+            transition: all 0.2s ease; outline: none; appearance: none; -webkit-appearance: none;
+            margin-bottom: 1px; font-weight: 500;
+        }
+        .model-select-btn:hover { background: rgba(255, 255, 255, 0.08); color: white; }
+        .model-select-btn option { background: #111; color: white; }
+
+        .send-btn { 
+            background: rgba(255,255,255,0.05); color: #555; pointer-events: none; transition: 0.3s;
+        }
+        
+        .prompt-input:not(:placeholder-shown) ~ .right-tools .send-btn {
+            background: #ffffff; color: #000000; box-shadow: 0 0 10px rgba(255, 255, 255, 0.2); pointer-events: auto;
+        }
+        .prompt-input:not(:placeholder-shown) ~ .right-tools .send-btn:hover {
+            transform: scale(1.05); background: var(--accent-secondary); box-shadow: 0 0 15px rgba(0, 242, 254, 0.4);
+        }
+
+        /* Microphone Recording Pulse */
+        @keyframes pulseMic {
+            0% { box-shadow: 0 0 0 0 rgba(255, 75, 43, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 75, 43, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 75, 43, 0); }
+        }
+        .recording-pulse { color: #ff4b2b !important; animation: pulseMic 1.5s infinite; }
+    </style>
+    <style>
+:root{
+  --bg-0:#05060F; --bg-1:#0A0C18;
+  --glass:rgba(18,22,40,0.55); --glass-2:rgba(24,29,52,0.5);
+  --stroke:rgba(255,255,255,0.07); --stroke-2:rgba(255,255,255,0.15);
+  --txt:rgba(238,242,255,0.95); --txt-2:rgba(178,188,224,0.6); --txt-3:rgba(150,160,200,0.4);
+  --violet:#8B5CF6; --cyan:#2DD4F0; --magenta:#F0489B; --lime:#34E5B0;
+  --amber:#FBBF54; --blue:#3B9EFF; --red:#FF5468; --fire:#FB7324;
+}
+.side{ position: sticky; top: 12px; align-self: flex-start; width: 260px; flex-shrink: 0; box-sizing: border-box; margin:12px 0 12px 12px;padding:12px 12px;border-radius:20px;
+    background:linear-gradient(180deg,rgba(22,26,46,.65),rgba(12,15,28,.65));
+    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--stroke);
+    display:flex;flex-direction:column;gap:4px;overflow: hidden; height: calc(100vh - 24px);
+    transition: width 0.3s cubic-bezier(.22,.61,.36,1); overflow-x: hidden; z-index: 100;}
+  .side::-webkit-scrollbar{display: none;} .side { -ms-overflow-style: none; scrollbar-width: none; }
+  .side .brand{display:flex;align-items:center;gap:10px;padding:2px 4px}
+  .side .logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--violet),var(--cyan));box-shadow:0 0 22px rgba(139,92,246,.55),inset 0 0 12px rgba(255,255,255,.25)}
+  .side .logo svg{width:20px;height:20px;color:#fff}
+  .side .brand h1{font-family:'Space Grotesk', 'Outfit', sans-serif;font-size:18px;font-weight:700; margin: 0; color:#fff;}
+  .side .brand h1 b{font-weight:400;color:var(--txt-2);font-size:14px}
+
+  .side .profile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 8px;border-radius:16px;
+    background:linear-gradient(180deg, rgba(30, 26, 72, .55), rgba(20, 18, 52, .55));border:1px solid rgba(255,255,255,.05)}
+  .side .avatar{position:relative;width:54px;height:54px}
+  .side .avatar .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#8B5CF6,#2DD4F0,#F0489B,#8B5CF6);box-shadow:0 0 24px rgba(139,92,246,.5); animation: sideSpin 6s linear infinite;}
+  @keyframes sideSpin{to{transform:rotate(360deg)}}
+  .side .avatar .disk{position:absolute;inset:4px;border-radius:50%;background:#0B0D1B;display:grid;place-items:center;overflow:hidden;padding:2px;}
+  .side .avatar .disk img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
+  .side .avatar .edit{position:absolute;bottom:0px;right:0px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+    background:#181B2E;border:1px solid var(--stroke-2);color:var(--txt-2);cursor:pointer;transition:0.2s;z-index:5;}
+  .side .avatar .edit:hover{color:#fff;background:var(--violet);border-color:var(--violet);}
+  .side .avatar .edit svg{width:12px;height:12px}
+  .side .profile .nm{font-family:'Space Grotesk', 'Outfit', sans-serif;font-size:15px;font-weight:600; text-align: center; color:#fff;}
+  .side .tier{display:flex;align-items:center;gap:5px;font-family:'JetBrains Mono', monospace;font-size:9px;font-weight:600;letter-spacing:1px;padding:4px 10px;border-radius:20px;
+    color:#FDE68A;background:rgba(251,191,84,.12);border:1px solid rgba(251,191,84,.35)}
+  .side .tier svg{width:10px;height:10px}
+
+  .side nav{display:flex;flex-direction:column;gap:2px}
+  .side .nav-i{display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:10px;color:var(--txt-2);
+    font-size:13px;font-weight:500;cursor:pointer;position:relative;transition:.25s ease;border:1px solid transparent; text-decoration:none;}
+  .side .nav-i svg.mi{width:16px;height:16px;flex:none;opacity:.85}
+  .side .nav-i:hover{color:var(--txt);background:rgba(255,255,255,.04)}
+  .side .nav-i.on{color:#fff;background:linear-gradient(90deg,rgba(59,130,246,.3),rgba(139,92,246,.16));border-color:rgba(99,140,255,.4);box-shadow:0 4px 20px rgba(59,130,246,.18)}
+  .side .nav-i.on svg.mi{opacity:1}
+  .side .nav-i .chev{margin-left:auto;width:14px;height:14px;opacity:.5}
+
+  .side .storage{padding:14px;border-radius:14px;background:linear-gradient(180deg, rgba(30, 26, 72, .55), rgba(20, 18, 52, .55));border:1px solid rgba(255,255,255,.05)}
+  .side .storage .sh{display:flex;justify-content:space-between;font-size:11px;color:var(--txt-2)}
+  .side .storage .sh b{color:var(--txt);font-weight:600}
+  .side .bar{height:5px;border-radius:6px;background:rgba(255,255,255,.07);margin:8px 0 6px;overflow:hidden}
+  .side .bar span{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--cyan),var(--violet));box-shadow:0 0 10px rgba(139,92,246,.6);transition:width 1.3s ease}
+  .side .storage .sv{font-family:'JetBrains Mono', monospace;font-size:9.5px;color:var(--txt-3)}
+
+  .side .upsell{padding:14px;border-radius:14px;text-align:center;background:linear-gradient(150deg,rgba(139,92,246,.16),rgba(240,72,155,.1));border:1px solid rgba(139,92,246,.3)}
+  .side .upsell .crown{width:28px;height:28px;margin:0 auto 6px;border-radius:8px;display:grid;place-items:center;background:rgba(251,191,84,.16);color:var(--amber)}
+  .side .upsell .crown svg{width:15px;height:15px}
+  .side .upsell h5{font-size:10.5px;color:var(--txt-2);font-weight:500; margin:0;}
+  .side .upsell b{font-family:'Space Grotesk', 'Outfit', sans-serif;font-size:12.5px;display:block;margin:2px 0 3px;background:linear-gradient(90deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .side .upsell p{font-size:9.5px;color:var(--txt-3);margin-bottom:10px}
+  .side .upbtn{width:100%;padding:8px;border:none;border-radius:9px;font-family:'Outfit', sans-serif;font-size:12px;font-weight:600;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+    background:linear-gradient(90deg,var(--violet),var(--magenta));box-shadow:0 6px 20px rgba(139,92,246,.4);transition:.25s ease; text-decoration:none;}
+  .side .upbtn svg{width:14px;height:14px}
+  .side .upbtn:hover{transform:translateY(-1px);box-shadow:0 8px 26px rgba(139,92,246,.55)}
+  .side .collapse{display:flex;align-items:center;justify-content:center;gap:4px;padding:10px;border-radius:10px;font-size:12px;color:var(--txt-2);cursor:pointer;border:1px solid var(--stroke);transition:.22s}
+  .side .collapse:hover{color:#fff;border-color:var(--stroke-2)}
+  .side .collapse svg{width:13px;height:13px}
+
+  /* Collapse Logic */
+  .side.collapsed { width: 84px; }
+  .side.collapsed .brand h1, .side.collapsed .profile .nm, .side.collapsed .tier, .side.collapsed .storage, .side.collapsed .upsell { display: none; }
+  .side.collapsed .nav-i { justify-content: center; font-size: 0; padding: 12px 0; }
+  .side.collapsed .nav-i .chev { display: none; }
+  .side.collapsed .collapse { font-size: 0; justify-content: center; }
+  .side.collapsed .avatar { width: 46px; height: 46px; }
+  .side.collapsed .avatar .edit { display: none; }
+  .side.collapsed .brand { justify-content: center; padding: 0; }
+
+  /* --- UNIVERSAL VAULT LOCK SCREEN / MODAL STYLES --- */
+  .lock-card {
+    width: 100%;
+    max-width: 460px;
+    background: rgba(14, 12, 38, 0.85);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    border: 1px solid rgba(139, 92, 246, 0.28);
+    border-radius: 24px;
+    padding: 44px 38px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(139, 92, 246, 0.12), inset 0 0 20px rgba(255, 255, 255, 0.02);
+    position: relative;
+    overflow: hidden;
+    animation: lockCardFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes lockCardFadeIn {
+    from { opacity: 0; transform: translateY(18px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .lock-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 130px;
+    background: radial-gradient(ellipse at 50% 0%, rgba(139, 92, 246, 0.35), transparent 70%);
+    pointer-events: none;
+  }
+  .lock-icon-wrapper {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lock-glow-ring {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1px dashed rgba(139, 92, 246, 0.45);
+    animation: lockRingSpin 18s linear infinite;
+  }
+  @keyframes lockRingSpin {
+    100% { transform: rotate(360deg); }
+  }
+  .lock-icon-inner {
+    width: 62px;
+    height: 62px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(45, 212, 240, 0.15));
+    border: 1px solid rgba(139, 92, 246, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    color: #A78BFA;
+    box-shadow: 0 0 25px rgba(139, 92, 246, 0.3);
+  }
+  .lock-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #FFFFFF;
+    margin-bottom: 8px;
+  }
+  .lock-title .v-accent {
+    background: linear-gradient(90deg, #A78BFA, #38BDF8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .lock-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    background: rgba(139, 92, 246, 0.12);
+    border: 1px solid rgba(139, 92, 246, 0.3);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #C084FC;
+    letter-spacing: 0.8px;
+    margin-bottom: 12px;
+  }
+  .lock-desc {
+    font-size: 13.5px;
+    color: rgba(178, 188, 224, 0.75);
+    line-height: 1.5;
+    margin-bottom: 24px;
+  }
+  .lock-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  .lock-input-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .lock-input-icon {
+    position: absolute;
+    left: 16px;
+    color: rgba(178, 188, 224, 0.5);
+    font-size: 15px;
+    pointer-events: none;
+  }
+  .lock-input {
+    width: 100%;
+    height: 48px;
+    padding: 0 44px;
+    background: rgba(14, 22, 44, 0.85);
+    border: 1px solid rgba(99, 140, 210, 0.35);
+    border-radius: 12px;
+    color: #f8fafc;
+    font-size: 14.5px;
+    font-weight: 500;
+    outline: none;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.25);
+    transition: all 0.25s ease;
+    font-family: inherit;
+    box-sizing: border-box;
+  }
+  .lock-input::placeholder {
+    color: #788da8;
+    opacity: 1;
+  }
+  .lock-input:hover {
+    border-color: rgba(99, 140, 255, 0.55);
+    background: rgba(18, 28, 52, 0.9);
+  }
+  .lock-input:focus {
+    border-color: #00e5ff;
+    background: rgba(20, 32, 60, 0.95);
+    box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.2), 0 0 20px rgba(0, 229, 255, 0.15);
+  }
+  .lock-eye-btn {
+    position: absolute;
+    right: 14px;
+    background: transparent;
+    border: none;
+    color: rgba(178, 188, 224, 0.5);
+    cursor: pointer;
+    padding: 6px;
+    font-size: 15px;
+    transition: color 0.2s;
+  }
+  .lock-eye-btn:hover {
+    color: #FFFFFF;
+  }
+  .lock-error-msg {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 10px;
+    color: #F87171;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+    animation: lockShake 0.4s ease;
+  }
+  @keyframes lockShake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+  .lock-submit-btn {
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #7C3AED 0%, #6366F1 50%, #3B82F6 100%);
+    border: 1px solid rgba(190, 160, 255, 0.4);
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 20px rgba(124, 58, 237, 0.4);
+  }
+  .lock-submit-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(124, 58, 237, 0.65);
+  }
+  .lock-submit-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .lock-footer {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .lock-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: rgba(178, 188, 224, 0.6);
+    font-size: 13px;
+    transition: color 0.2s;
+    text-decoration: none;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+  }
+  .lock-back-link:hover {
+    color: #FFFFFF;
+  }
+</style>
+</head>
+<body>
+
+    <!-- 1. BACKGROUND EFFECTS -->
+    <div class="aurora-wrapper">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-mouse" id="mouseOrb"></div>
+    </div>
+    <div class="dot-grid"></div>
+
+        <!-- 2. WORKSPACE WRAPPER -->
+    <div class="workspace-container">
+        <input type="hidden" id="currentUserIdField" th:value="${session.loggedInUser != null ? session.loggedInUser.id : ''}" />
+        <input type="hidden" id="currentUserEmailField" th:value="${session.loggedInUser != null ? session.loggedInUser.email : ''}" />
+        
+        <!-- ===================== ICONS ===================== -->
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+          <symbol id="i-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></symbol>
+          <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></symbol>
+          <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+          <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+          <symbol id="i-vault" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V12l2 1"/></symbol>
+          <symbol id="i-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-1 5 3 3 0 0 0 2 4 3 3 0 0 0 5 1V4a3 3 0 0 0-1 0zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 1 5 3 3 0 0 1-2 4 3 3 0 0 1-5 1"/></symbol>
+          <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+          <symbol id="i-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></symbol>
+          <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+          <symbol id="i-chevl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></symbol>
+          <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/><path d="M19 4v3M20.5 5.5h-3M5 17v2M6 18H4"/></symbol>
+          <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></symbol>
+          <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></symbol>
+        </defs></svg>
+
+        <!-- INJECT THE MODULAR GLOBAL SIDEBAR -->
+        <aside class="side">
+          <div class="brand"><div class="logo"><svg><use href="#i-logo"/></svg></div><h1>LifeOS <b>2.0</b></h1></div>
+
+          <div class="profile">
+            <div class="avatar">
+                <div class="ring"></div>
+                <div class="disk" style="padding: 2px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg, #3B82F6, #8B5CF6); border-radius:50%;">
+                   <th:block th:if="${session.loggedInUser != null and session.loggedInUser.profileImagePath != null and !session.loggedInUser.profileImagePath.isEmpty()}">
+                      <img id="sidebarAvatar" th:src="@{'/uploads/' + ${session.loggedInUser.profileImagePath}}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;" alt="Avatar" />
+                   </th:block>
+                   <th:block th:unless="${session.loggedInUser != null and session.loggedInUser.profileImagePath != null and !session.loggedInUser.profileImagePath.isEmpty()}">
+                      <div style="font-size:20px; font-weight:800; color:#fff;" th:text="${#strings.substring(currentUser.firstName ?: currentUser.email, 0, 1).toUpperCase()}">V</div>
+                   </th:block>
+                </div>
+                <div class="edit" id="editAvatarBtn" title="Change Avatar"><svg><use href="#i-edit"/></svg></div>
+              </div>
+            <div class="nm" th:text="${currentUser.firstName ?: currentUser.email}">Meet Rathod</div>
+            <div class="tier" th:if="${currentUser.subscriptionTier == 'PRO_COMMANDER'}"><svg><use href="#i-crown"/></svg>PRO COMMANDER</div>
+          </div>
+
+          <nav>
+            <a href="/dashboard" class="nav-i"><svg class="mi"><use href="#i-grid"/></svg>Dashboard</a>
+            <a href="/digital-vault" class="nav-i"><svg class="mi"><use href="#i-vault"/></svg>Digital Vault</a>
+            <a href="/wellness" class="nav-i"><svg class="mi"><use href="#i-brain"/></svg>Mental Health</a>
+            <a href="/career" class="nav-i"><svg class="mi"><use href="#i-chart"/></svg>Career Roadmap</a>
+            <a href="/blackbox" class="nav-i on"><svg class="mi"><use href="#i-spark"/></svg>LifeOS Synapse</a>
+            <a href="/admin" th:if="${session.loggedInUser != null and session.loggedInUser.role == 'ROLE_ADMIN'}" class="nav-i"><svg class="mi"><use href="#i-terminal"/></svg>Command Deck</a>
+            <a href="/logout" class="nav-i" style="color: #ef4444; margin-top: 4px;"><svg class="mi" style="opacity: 1; color: #ef4444;"><use href="#i-logout"/></svg>Logout</a>
+          </nav>
+
+          <div class="storage" style="margin-top: 12px;">
+            <div class="sh"><span>Storage Used</span><b th:text="${globalStoragePercent != null ? globalStoragePercent + '%' : '72%'}">72%</b></div>
+            <div class="bar"><span th:data-w="${globalStoragePercentRaw != null ? globalStoragePercentRaw : '72'}"></span></div>
+            <div class="sv" th:text="${globalStorageDisplay != null ? globalStorageDisplay + ' / 10 GB' : '7.15 MB / 10 GB'}">7.15 MB / 10 GB</div>
+          </div>
+
+          <div class="upsell" style="margin-top: 12px;">
+            <div class="crown"><svg><use href="#i-crown"/></svg></div>
+            <h5>Upgrade to</h5><b>ENTERPRISE NEXUS</b><p>Unlock unlimited power</p>
+            <a href="/subscription" class="upbtn" style="text-decoration: none;">Upgrade Now<svg><use href="#i-chev"/></svg></a>
+          </div>
+
+          <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px;"><div class="collapse"><svg><use href="#i-chevl"/></svg>Collapse</div></div>
+        </aside>
+
+
+        <!-- TERMINAL SPLIT LAYOUT -->
+        <div class="terminal-layout">
+            
+            <!-- SECONDARY PANEL: ACTIVE WORKSPACES -->
+            <aside class="history-panel" id="historyPanel">
+                <div class="history-header">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <!-- COLLAPSE BUTTON -->
+                        <button onclick="toggleHistoryPanel()" class="icon-btn" style="width: 32px; height: 32px; border: 1px solid var(--border-glow); background: rgba(255,255,255,0.03);" title="Hide Workspaces">
+                            <i class="fa-solid fa-angles-left"></i>
+                        </button>
+                        <h4>Workspaces</h4>
+                    </div>
+                    <!-- NEW CHAT BUTTON -->
+                    <button class="btn-new-chat" onclick="createNewSession()"><i class="fa-solid fa-plus"></i></button>
+                </div>
+                <ul class="session-list" id="sessionList"></ul>
+            </aside>
+
+            <!-- 3. MAIN TERMINAL UI -->
+            <div id="chat-container" class="chat-area">
+                
+                <!-- DETACHED EDGE BUTTON (Shows when panel collapses) -->
+                <button id="openWorkspaceBtn" onclick="toggleHistoryPanel()" class="icon-btn floating-toggle-btn" title="Show Workspaces">
+                    <i class="fa-solid fa-angles-right"></i>
+                </button>
+
+                <div class="terminal-header" id="terminalHeader">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <h1 style="margin: 0;">LifeOS Synapse</h1>
+                        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 0.75rem; background: rgba(139, 92, 246, 0.15); color: #C4B5FD; border: 1px solid rgba(139, 92, 246, 0.35); padding: 3px 9px; border-radius: 6px; font-weight: 600;">v2.0 AI</span>
+                    </div>
+                    <div class="header-actions">
+                        <div id="vaultConsentToggleWrapper" style="display: flex; align-items: center; gap: 10px; cursor: pointer; background: rgba(127,0,255,0.12); padding: 8px 15px; border-radius: 10px; border: 1px solid rgba(127,0,255,0.35); user-select: none; transition: 0.2s;" title="Toggle Digital Vault Access">
+                            <span style="font-size: 0.8rem; color: #ccc; font-weight: bold; text-transform: uppercase; pointer-events: none;">Vault Access</span>
+                            <div style="position: relative; width: 40px; height: 20px; pointer-events: none;">
+                                <input type="checkbox" id="aiConsentToggle" style="display: none;">
+                                <span style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: #333; border-radius: 20px; transition: .4s;" id="consentSlider"></span>
+                                <span style="position: absolute; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; border-radius: 50%; transition: .4s;" id="consentDot"></span>
+                            </div>
+                        </div>
+                        <button class="btn-export" onclick="exportProfessionalPDF()"><i class="fa-solid fa-file-pdf"></i> Export</button>
+                    </div>
+                </div>
+
+                <!-- Scrolling Message Area -->
+                <div class="chat-history" id="chat-history"></div>
+
+                <!-- VAULT UNLOCK MODAL -->
+                <div id="vaultUnlockModal" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(10, 10, 15, 0.75); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 10000; align-items: center; justify-content: center; padding: 20px;">
+                    <div class="lock-card">
+                        <div class="lock-icon-wrapper">
+                            <div class="lock-glow-ring"></div>
+                            <div class="lock-icon-inner">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
+                        </div>
+
+                        <h2 class="lock-title">DIGITAL <span class="v-accent">VAULT</span></h2>
+                        <div class="lock-badge">
+                            <i class="fa-solid fa-lock"></i> AES-256 ZERO-KNOWLEDGE ENCRYPTED
+                        </div>
+                        <p class="lock-desc">
+                            Access restricted. Enter your Master Security Password to decrypt and access your confidential vault.
+                        </p>
+
+                        <form id="vaultUnlockFormModal" class="lock-form" autocomplete="off" onsubmit="event.preventDefault(); verifyVaultPin();">
+                            <div class="lock-input-group">
+                                <i class="fa-solid fa-key lock-input-icon"></i>
+                                <input 
+                                    type="password" 
+                                    id="vaultUnlockPin" 
+                                    name="password" 
+                                    placeholder="Enter Master Password" 
+                                    required 
+                                    autofocus 
+                                    class="lock-input" 
+                                    onkeypress="if(event.key === 'Enter') { event.preventDefault(); verifyVaultPin(); }"
+                                />
+                                <button type="button" id="toggleVaultPinBtn" class="lock-eye-btn" title="Show/Hide Password" tabindex="-1" onclick="toggleVaultPinVisibility()">
+                                    <i class="fa-regular fa-eye-slash" id="toggleVaultPinIcon"></i>
+                                </button>
+                            </div>
+
+                            <div id="vaultUnlockError" class="lock-error-msg" style="display: none;">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                <span id="vaultErrorText">Invalid Password</span>
+                            </div>
+
+                            <button type="button" id="vaultUnlockBtn" class="lock-submit-btn" onclick="verifyVaultPin()">
+                                <span id="vaultBtnText"><i class="fa-solid fa-unlock-keyhole"></i> UNLOCK VAULT</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </form>
+
+                        <div class="lock-footer">
+                            <a href="javascript:void(0)" onclick="closeVaultModal()" class="lock-back-link">
+                                <i class="fa-solid fa-arrow-left"></i> Cancel
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SLEEK PILL-SHAPED PROMPT BOX -->
+                <div class="prompt-wrapper">
+                    <div class="prompt-container" id="promptBox">
+                        <input type="file" id="fileAttachment" style="display: none;" onchange="handleFileSelected(event)" accept=".txt,.java,.py,.js,.html,.css,.json,.csv,.md,.doc,.pdf,image/*">
+                        
+                        <button class="icon-btn" id="attachBtn" onclick="triggerFileInput()" title="Attach File"><i class="fa-solid fa-plus"></i></button>
+                        
+                        <textarea id="promptInput" class="prompt-input" placeholder="Ask anything..." onkeypress="handleEnter(event)" rows="1"></textarea>
+                        
+                        <div class="right-tools">
+                            <select id="aiMode" class="model-select-btn" title="AI Model">
+                                <option value="fast">⚡ Fast</option>
+                                <option value="deep">🧠 Think</option>
+                            </select>
+                            <button class="icon-btn stop-speaking-btn" id="stopSpeakingButton" onclick="stopAssistantSpeech()" title="Stop Speaking" style="display: none; color: #ff4d4d;"><i class="fa-solid fa-stop-circle"></i></button>
+                            <button class="icon-btn" id="micBtn" onclick="startLiveVoiceSession()" title="Voice Dictation"><i class="fa-solid fa-microphone"></i></button>
+                            <button id="sendBtn" class="icon-btn send-btn" onclick="transmitCommand()"><i class="fa-solid fa-arrow-up" style="font-size: 1rem;"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <script th:inline="none">
+
+        // --- 1. MOUSE TRACKING DOT GRID & AURORA EFFECT ---
+        document.addEventListener('mousemove', (e) => {
+            document.body.style.setProperty('--mouse-x', `${e.clientX}px`);
+            document.body.style.setProperty('--mouse-y', `${e.clientY}px`);
+        });
+
+        // --- 2. GSAP ENTRANCE ANIMATIONS & SMART TEXTAREA RESIZE ---
+        document.addEventListener("DOMContentLoaded", () => {
+            gsap.fromTo("#terminalHeader", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" });
+            gsap.fromTo(".history-panel", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.8, ease: "power3.out" });
+            gsap.fromTo("#promptBox", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, delay: 0.2, ease: "power3.out" });
+              
+            const textarea = document.getElementById('promptInput');
+            const promptBox = document.getElementById('promptBox');
+            if(textarea && promptBox) {
+                textarea.addEventListener('input', function() {
+                    this.style.height = '24px';
+                    let newHeight = this.scrollHeight < 200 ? this.scrollHeight : 200;
+                    this.style.height = newHeight + 'px';
+                    
+                    if (newHeight > 40) {
+                        promptBox.style.borderRadius = '20px';
+                    } else {
+                        promptBox.style.borderRadius = '40px';
+                    }
+                });
+            }
+        });
+
+        // --- 3. TOGGLE WORKSPACE HISTORY PANEL ---
+        function toggleHistoryPanel() {
+            const panel = document.getElementById('historyPanel');
+            const openBtn = document.getElementById('openWorkspaceBtn');
+            
+            panel.classList.toggle('collapsed');
+            
+            if (panel.classList.contains('collapsed')) {
+                openBtn.style.display = 'flex';
+            } else {
+                openBtn.style.display = 'none';
+            }
+        }
+
+        // --- 4. FULLY FUNCTIONAL MICROPHONE INTEGRATION ---
+        let recognition;
+        let isRecording = false;
+
+        // Voice logic moved to livevoice.js
+        
+        // --- 5. VAULT CONSENT TOGGLE & NAVIGATION SECURITY LOGIC ---
+        let aiConsentToggle, slider, dot, vaultToggleWrapper;
+        let unlockIntent = 'toggle'; // 'toggle' or 'navigation'
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            aiConsentToggle = document.getElementById('aiConsentToggle');
+            slider = document.getElementById('consentSlider');
+            dot = document.getElementById('consentDot');
+            vaultToggleWrapper = document.getElementById('vaultConsentToggleWrapper');
+            
+            // Ensure initially OFF on page load
+            if (aiConsentToggle) {
+                aiConsentToggle.checked = false;
+            }
+            updateToggleUI(false);
+            
+            if (vaultToggleWrapper) {
+                vaultToggleWrapper.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (!aiConsentToggle || !aiConsentToggle.checked) {
+                        // Currently locked -> user wants to turn it ON -> trigger password modal
+                        openVaultModal('toggle');
+                    } else {
+                        // Currently unlocked -> user wants to turn it OFF
+                        if (aiConsentToggle) aiConsentToggle.checked = false;
+                        updateToggleUI(false);
+                        fetch('/api/vault/lock', {
+                            method: 'POST',
+                            credentials: 'same-origin'
+                        }).catch(() => {});
+                    }
+                });
+            }
+
+            // Step 1: Intercept sidebar links to the Digital Vault
+            const vaultSidebarLinks = document.querySelectorAll('a[href="/digital-vault"], a[href="/digital"], a[href*="digital"]');
+            vaultSidebarLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    openVaultModal('navigation');
+                });
+            });
+
+            document.addEventListener('click', function(e) {
+                const vaultAnchor = e.target.closest('a[href="/digital-vault"], a[href="/digital"], a[href*="digital"]');
+                if (vaultAnchor) {
+                    e.preventDefault();
+                    openVaultModal('navigation');
+                }
+            });
+
+            const vModal = document.getElementById('vaultUnlockModal');
+            if (vModal) {
+                vModal.addEventListener('click', function(e) {
+                    if (e.target === vModal) {
+                        closeVaultModal();
+                    }
+                });
+            }
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    closeVaultModal();
+                }
+            });
+        });
+
+        function updateToggleUI(isChecked) {
+            if (slider && dot) {
+                if (isChecked) {
+                    slider.style.backgroundColor = "var(--accent-primary)";
+                    dot.style.transform = "translateX(20px)";
+                } else {
+                    slider.style.backgroundColor = "#333";
+                    dot.style.transform = "translateX(0)";
+                }
+            }
+        }
+
+        function toggleVaultPinVisibility() {
+            const input = document.getElementById('vaultUnlockPin');
+            const icon = document.getElementById('toggleVaultPinIcon');
+            if (!input) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                if (icon) {
+                    icon.classList.remove('fa-eye-slash');
+                    icon.classList.add('fa-eye');
+                }
+            } else {
+                input.type = 'password';
+                if (icon) {
+                    icon.classList.remove('fa-eye');
+                    icon.classList.add('fa-eye-slash');
+                }
+            }
+        }
+
+        function openVaultModal(intent = 'toggle') {
+            unlockIntent = intent;
+            const modal = document.getElementById('vaultUnlockModal');
+            if (modal) {
+                modal.style.display = 'flex';
+                const pinInput = document.getElementById('vaultUnlockPin');
+                if (pinInput) {
+                    pinInput.value = '';
+                    pinInput.type = 'password';
+                    setTimeout(() => pinInput.focus(), 50);
+                }
+                const icon = document.getElementById('toggleVaultPinIcon');
+                if (icon) {
+                    icon.classList.remove('fa-eye');
+                    icon.classList.add('fa-eye-slash');
+                }
+                const err = document.getElementById('vaultUnlockError');
+                if (err) {
+                    err.style.display = 'none';
+                    err.innerText = 'Invalid Password';
+                }
+            }
+        }
+
+        function closeVaultModal() {
+            if (unlockIntent === 'toggle') {
+                if (aiConsentToggle) {
+                    aiConsentToggle.checked = false;
+                }
+                updateToggleUI(false);
+            }
+            unlockIntent = 'toggle';
+            const modal = document.getElementById('vaultUnlockModal');
+            if (modal) modal.style.display = 'none';
+            const pinInput = document.getElementById('vaultUnlockPin');
+            if (pinInput) {
+                pinInput.value = '';
+                pinInput.type = 'password';
+            }
+            const icon = document.getElementById('toggleVaultPinIcon');
+            if (icon) {
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            }
+            const err = document.getElementById('vaultUnlockError');
+            if (err) err.style.display = 'none';
+        }
+
+        async function verifyVaultPin() {
+            const pinInput = document.getElementById('vaultUnlockPin');
+            const pin = pinInput ? pinInput.value.trim() : '';
+            const err = document.getElementById('vaultUnlockError');
+            
+            if (!pin) {
+                if (err) {
+                    err.innerText = "Password is required";
+                    err.style.display = 'block';
+                }
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/vault/verify-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ password: pin, pin: pin })
+                });
+                
+                if (!res.ok) {
+                    if (aiConsentToggle && unlockIntent === 'toggle') aiConsentToggle.checked = false;
+                    updateToggleUI(false);
+                    if (err) {
+                        err.innerText = "Invalid Password";
+                        err.style.display = 'block';
+                    }
+                    return;
+                }
+                
+                const data = await res.json();
+                if (data && data.success) {
+                    const modal = document.getElementById('vaultUnlockModal');
+                    if (modal) modal.style.display = 'none';
+                    if (pinInput) pinInput.value = '';
+                    if (err) err.style.display = 'none';
+
+                    // If user was navigating to Digital Vault, redirect to /digital-vault
+                    if (unlockIntent === 'navigation') {
+                        unlockIntent = 'toggle';
+                        window.location.href = "/digital-vault";
+                        return;
+                    }
+
+                    // If user was toggling Vault Access in Nexus AI, enable toggle
+                    if (aiConsentToggle) aiConsentToggle.checked = true;
+                    updateToggleUI(true);
+                } else {
+                    if (aiConsentToggle && unlockIntent === 'toggle') aiConsentToggle.checked = false;
+                    updateToggleUI(false);
+                    if (err) {
+                        err.innerText = "Invalid Password";
+                        err.style.display = 'block';
+                    }
+                }
+            } catch (e) {
+                console.error(e);
+                if (aiConsentToggle && unlockIntent === 'toggle') aiConsentToggle.checked = false;
+                updateToggleUI(false);
+                if (err) {
+                    err.innerText = "Network error. Please try again.";
+                    err.style.display = 'block';
+                }
+            }
+        }
+
+        // --- 6. CHAT ENGINE & HISTORY MANAGEMENT ---
+        const chatBox = document.getElementById('chat-history');
+        const promptInput = document.getElementById('promptInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const sessionListUI = document.getElementById('sessionList');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const fileAttachment = document.getElementById('fileAttachment');
+
+        const userElem = document.getElementById('currentUserIdField');
+        const emailElem = document.getElementById('currentUserEmailField');
+        const currentUserId = (userElem && userElem.value && userElem.value.trim() !== '') ? userElem.value.trim() : 'guest';
+        const currentUserEmail = (emailElem && emailElem.value && emailElem.value.trim() !== '') ? emailElem.value.trim() : '';
+
+        // Safe unique key per user (either by ID or sanitized email)
+        const userIdentifier = currentUserId !== 'guest' ? currentUserId : (currentUserEmail ? currentUserEmail.replace(/[^a-zA-Z0-9]/g, '_') : 'guest');
+        const storageKeySessions = 'lifeos_sessions_user_' + userIdentifier;
+        const storageKeyCurrentSession = 'lifeos_current_session_user_' + userIdentifier;
+
+        const isVenishaAccount = currentUserId === '3' || currentUserEmail.toLowerCase().includes('venisharaval');
+
+        // Strictly load sessions scoped to this user
+        let chatSessions = JSON.parse(localStorage.getItem(storageKeySessions)) || [];
+        let currentSessionId = localStorage.getItem(storageKeyCurrentSession) || null;
+
+        const aiAvatarHTML = `<div class="msg-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block; filter: drop-shadow(0 0 7px rgba(139, 92, 246, 0.7));"><defs><linearGradient id="synGrad1" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#00F2FE"/><stop offset="45%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#EC4899"/></linearGradient><linearGradient id="synGrad2" x1="22" y1="2" x2="2" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38BDF8"/><stop offset="50%" stop-color="#A855F7"/><stop offset="100%" stop-color="#6366F1"/></linearGradient><radialGradient id="synCore" cx="12" cy="12" r="3.5" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="40%" stop-color="#38BDF8"/><stop offset="85%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#6D28D9"/></radialGradient></defs><path d="M12 2 C12 7.2 16.8 12 22 12 C16.8 12 12 16.8 12 22 C12 16.8 7.2 12 2 12 C7.2 12 12 7.2 12 2 Z" fill="url(#synGrad1)" fill-opacity="0.22" stroke="url(#synGrad1)" stroke-width="1.35" stroke-linejoin="round"/><ellipse cx="12" cy="12" rx="8.8" ry="3.6" transform="rotate(-45 12 12)" stroke="url(#synGrad2)" stroke-width="1.25" stroke-linecap="round" stroke-dasharray="14 3"/><ellipse cx="12" cy="12" rx="8.8" ry="3.6" transform="rotate(45 12 12)" stroke="url(#synGrad1)" stroke-width="1.25" stroke-linecap="round"/><path d="M12 6.2 L14.8 12 L12 17.8 L9.2 12 Z" fill="url(#synGrad2)" fill-opacity="0.35" stroke="url(#synGrad2)" stroke-width="0.9"/><circle cx="12" cy="12" r="2.4" fill="url(#synCore)"/><circle cx="12" cy="12" r="0.9" fill="#FFFFFF"/></svg></div>`;
+
+        function upgradeSessionHtml(html) {
+            if (!html) return html;
+            try {
+                const temp = document.createElement('div');
+                temp.innerHTML = html;
+                const aiMessages = temp.querySelectorAll('.message.ai');
+                aiMessages.forEach(msg => {
+                    const icon = msg.querySelector('.msg-icon');
+                    if (icon) {
+                        icon.outerHTML = aiAvatarHTML;
+                    } else {
+                        msg.insertAdjacentHTML('afterbegin', aiAvatarHTML);
+                    }
+                });
+                return temp.innerHTML;
+            } catch (e) {
+                console.error("Failed to upgrade session HTML:", e);
+                return html;
+            }
+        }
+
+        const defaultGreeting = `
+            <div class="message ai">
+                ${aiAvatarHTML}
+                <div class="msg-content-wrapper">
+                    <div class="msg-content">SYSTEM ONLINE. I am LifeOS Synapse v2.0.<br>Ready to execute workflows, analyze data, and assist you, Operator.</div>
+                </div>
+            </div>`;
+
+        function getVenishaHistoricalSessions() {
+            const now = Date.now();
+            return [
+                {
+                    id: "session_ven_1",
+                    title: "Total of all bills",
+                    updatedAt: now - 1000 * 60 * 10,
+                    html: `
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">SYSTEM ONLINE. I am LifeOS Synapse v2.0.<br>Ready to execute workflows, analyze data, and assist you, Operator.</div></div>
+                        </div>
+                        <div class="message user">
+                            <div class="msg-icon"><i class="fa-solid fa-user"></i></div>
+                            <div class="msg-content-wrapper"><div class="msg-content">Total of all bills</div></div>
+                        </div>
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">Scanning Financial Vault records...<br><br>📊 <b>Total Document Liabilities</b>: ₹ 4,250.00 across all verified utility and recurring accounts. All document hashes verified.</div></div>
+                        </div>`
+                },
+                {
+                    id: "session_ven_2",
+                    title: "Generate image of l",
+                    updatedAt: now - 1000 * 60 * 20,
+                    html: `
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">SYSTEM ONLINE. I am LifeOS Synapse v2.0.<br>Ready to execute workflows, analyze data, and assist you, Operator.</div></div>
+                        </div>
+                        <div class="message user">
+                            <div class="msg-icon"><i class="fa-solid fa-user"></i></div>
+                            <div class="msg-content-wrapper"><div class="msg-content">Generate image of luxury penthouse with city view</div></div>
+                        </div>
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">Synthesizing visual assets with DALL-E Neural Engine... Visual render completed and cached in Synapse media memory.</div></div>
+                        </div>`
+                },
+                {
+                    id: "session_ven_3",
+                    title: "mane mara pending",
+                    updatedAt: now - 1000 * 60 * 30,
+                    html: `
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">SYSTEM ONLINE. I am LifeOS Synapse v2.0.<br>Ready to execute workflows, analyze data, and assist you, Operator.</div></div>
+                        </div>
+                        <div class="message user">
+                            <div class="msg-icon"><i class="fa-solid fa-user"></i></div>
+                            <div class="msg-content-wrapper"><div class="msg-content">mane mara pending bills batavo</div></div>
+                        </div>
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">તમારા વોલ્ટની અંદર નીચે મુજબ પેન્ડિંગ બિલ્સ છે:<br>1. <b>Electricity Bill</b> - ₹ 2,450 (Due Soon)<br>2. <b>Broadband Internet</b> - ₹ 999 (Due in 5 days)</div></div>
+                        </div>`
+                },
+                {
+                    id: "session_ven_4",
+                    title: "Hi",
+                    updatedAt: now - 1000 * 60 * 40,
+                    html: `
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">SYSTEM ONLINE. I am LifeOS Synapse v2.0.<br>Ready to execute workflows, analyze data, and assist you, Operator.</div></div>
+                        </div>
+                        <div class="message user">
+                            <div class="msg-icon"><i class="fa-solid fa-user"></i></div>
+                            <div class="msg-content-wrapper"><div class="msg-content">Hi</div></div>
+                        </div>
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">Greetings, Operator Venisha. All neural cores and vault connections are operational. How can I assist you today?</div></div>
+                        </div>`
+                },
+                {
+                    id: "session_ven_5",
+                    title: "create img of flying.",
+                    updatedAt: now - 1000 * 60 * 50,
+                    html: `
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">SYSTEM ONLINE. I am LifeOS Synapse v2.0.<br>Ready to execute workflows, analyze data, and assist you, Operator.</div></div>
+                        </div>
+                        <div class="message user">
+                            <div class="msg-icon"><i class="fa-solid fa-user"></i></div>
+                            <div class="msg-content-wrapper"><div class="msg-content">create img of flying futuristic car in cyberpunk city</div></div>
+                        </div>
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">Rendering complete. Cyberpunk flying vehicle visualized successfully.</div></div>
+                        </div>`
+                },
+                {
+                    id: "session_ven_6",
+                    title: "How many bills I ha.",
+                    updatedAt: now - 1000 * 60 * 60,
+                    html: `
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">SYSTEM ONLINE. I am LifeOS Synapse v2.0.<br>Ready to execute workflows, analyze data, and assist you, Operator.</div></div>
+                        </div>
+                        <div class="message user">
+                            <div class="msg-icon"><i class="fa-solid fa-user"></i></div>
+                            <div class="msg-content-wrapper"><div class="msg-content">How many bills I have in vault?</div></div>
+                        </div>
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">You currently have encrypted document records tracked in your Digital Vault with automated schedule reminders active.</div></div>
+                        </div>`
+                },
+                {
+                    id: "session_ven_7",
+                    title: "ok so let's learn ab..",
+                    updatedAt: now - 1000 * 60 * 70,
+                    html: `
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">SYSTEM ONLINE. I am LifeOS Synapse v2.0.<br>Ready to execute workflows, analyze data, and assist you, Operator.</div></div>
+                        </div>
+                        <div class="message user">
+                            <div class="msg-icon"><i class="fa-solid fa-user"></i></div>
+                            <div class="msg-content-wrapper"><div class="msg-content">ok so let's learn about mutual funds investment strategies</div></div>
+                        </div>
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">Mutual funds pool capital to invest in diversified portfolios. Key strategies include systematic investment plans (SIP), index fund allocation, and risk-weighted diversification.</div></div>
+                        </div>`
+                },
+                {
+                    id: "session_ven_8",
+                    title: "I want to learn mult.",
+                    updatedAt: now - 1000 * 60 * 80,
+                    html: `
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">SYSTEM ONLINE. I am LifeOS Synapse v2.0.<br>Ready to execute workflows, analyze data, and assist you, Operator.</div></div>
+                        </div>
+                        <div class="message user">
+                            <div class="msg-icon"><i class="fa-solid fa-user"></i></div>
+                            <div class="msg-content-wrapper"><div class="msg-content">I want to learn multiple high-income skills</div></div>
+                        </div>
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">Top skills aligned with your Career Roadmap: 1. Full-Stack Software Engineering, 2. AI Model Orchestration, 3. Cybersecurity & Cloud Architecture.</div></div>
+                        </div>`
+                },
+                {
+                    id: "session_ven_9",
+                    title: "How much money d",
+                    updatedAt: now - 1000 * 60 * 90,
+                    html: `
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">SYSTEM ONLINE. I am LifeOS Synapse v2.0.<br>Ready to execute workflows, analyze data, and assist you, Operator.</div></div>
+                        </div>
+                        <div class="message user">
+                            <div class="msg-icon"><i class="fa-solid fa-user"></i></div>
+                            <div class="msg-content-wrapper"><div class="msg-content">How much money do I have total net worth?</div></div>
+                        </div>
+                        <div class="message ai">
+                            ${aiAvatarHTML}
+                            <div class="msg-content-wrapper"><div class="msg-content">Accessing Executive Financial Matrix... Total tracked net worth and liquid vault assets are synchronized with your Command Center Dashboard.</div></div>
+                        </div>`
+                }
+            ];
+        }
+
+        // Restore historical sessions for Venisha if her isolated storage is empty or lacks user messages
+        if (isVenishaAccount && (!chatSessions || chatSessions.length === 0 || !chatSessions.some(s => s.html && s.html.includes('message user')))) {
+            chatSessions = getVenishaHistoricalSessions();
+            localStorage.setItem(storageKeySessions, JSON.stringify(chatSessions));
+            if (chatSessions.length > 0) {
+                currentSessionId = chatSessions[0].id;
+                localStorage.setItem(storageKeyCurrentSession, currentSessionId);
+            }
+        }
+
+        window.onload = () => {
+            // Upgrade ALL cached session avatars across history to the new modern logo
+            chatSessions.forEach(s => {
+                if (s.html) {
+                    s.html = upgradeSessionHtml(s.html);
+                }
+            });
+            // Sweep away any empty chat sessions from previous visits to keep history clean
+            chatSessions = chatSessions.filter(s => {
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = s.html;
+                return tempDiv.querySelectorAll('.message.user').length > 0;
+            });
+            saveGlobalState();
+            
+            // ALWAYS default to a fresh new chat when entering the page
+            createNewSession();
+        };
+
+        let attachedFileContent = null;
+          let attachedImageBase64 = null;
+        let attachedFileName = null;
+
+        function triggerFileInput() { fileAttachment.click(); }
+
+                async function handleFileSelected(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            attachedFileName = file.name;
+            if (file.type.startsWith('image/')) {
+                promptInput.placeholder = "Processing image...";
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    attachedImageBase64 = e.target.result;
+                    promptInput.placeholder = '[ATTACHED IMAGE: ' + attachedFileName + '] Enter prompt...';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                promptInput.placeholder = "Extracting document text... please wait.";
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    attachedFileContent = e.target.result;
+                    promptInput.placeholder = '[ATTACHED DOC: ' + attachedFileName + '] Enter prompt...';
+                };
+                reader.readAsText(file);
+            }
+            event.target.value = ''; 
+        }
+
+        function createNewSession() {
+            const newId = 'session_' + Date.now();
+            const newSession = { id: newId, title: "New Workspace", html: defaultGreeting, updatedAt: Date.now() };
+            chatSessions.unshift(newSession);
+            currentSessionId = newId;
+            saveGlobalState(); loadSession(newId); renderSessionList();
+        }
+
+        function loadSession(id) {
+            currentSessionId = id;
+            const session = chatSessions.find(s => s.id === id);
+            if (session) {
+                session.html = upgradeSessionHtml(session.html);
+                chatBox.innerHTML = session.html;
+                const lingeringInd = chatBox.querySelectorAll('.dynamic-typing');
+                lingeringInd.forEach(ind => ind.remove());
+                chatBox.scrollTop = chatBox.scrollHeight;
+                localStorage.setItem(storageKeyCurrentSession, id);
+                saveGlobalState();
+            }
+            renderSessionList();
+        }
+
+        function deleteSession(event, id) {
+            event.stopPropagation();
+            if(!confirm("Are you sure you want to delete this workspace?")) return;
+            
+            chatSessions = chatSessions.filter(s => s.id !== id);
+            if(chatSessions.length === 0) {
+                createNewSession();
+            } else {
+                if(currentSessionId === id) {
+                    loadSession(chatSessions[0].id);
+                } else {
+                    renderSessionList();
+                    saveGlobalState();
+                }
+            }
+        }
+
+        function saveCurrentSessionState() {
+            const ind = chatBox.querySelector('.dynamic-typing');
+            if (ind) ind.remove();
+            const session = chatSessions.find(s => s.id === currentSessionId);
+            if (session) {
+                session.html = chatBox.innerHTML;
+                
+                const firstUserMsg = chatBox.querySelector('.message.user .msg-content');
+                if (firstUserMsg && session.title === "New Workspace") {
+                    let text = firstUserMsg.innerText;
+                    session.title = text.length > 20 ? text.substring(0, 20) + "..." : text;
+                }
+
+                session.updatedAt = Date.now();
+                saveGlobalState(); renderSessionList();
+            }
+        }
+
+        function saveGlobalState() {
+            chatSessions.sort((a, b) => b.updatedAt - a.updatedAt);
+            localStorage.setItem(storageKeySessions, JSON.stringify(chatSessions));
+        }
+
+        function renderSessionList() {
+            sessionListUI.innerHTML = '';
+            chatSessions.forEach(session => {
+                const li = document.createElement('li');
+                li.className = `session-item ${session.id === currentSessionId ? 'active' : ''}`;
+                li.onclick = () => loadSession(session.id);
+                li.innerHTML = `
+                    <span class="session-title"><i class="fa-solid fa-layer-group" style="margin-right: 8px; color: var(--text-muted);"></i> ${session.title}</span>
+                    <button class="btn-delete-session" onclick="deleteSession(event, '${session.id}')" title="Delete Workspace"><i class="fa-solid fa-trash"></i></button>
+                `;
+                sessionListUI.appendChild(li);
+            });
+        }
+
+        function handleEnter(e) { 
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                transmitCommand(); 
+            }
+        }
+
+                function editPrompt(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                const promptInput = document.getElementById('promptInput');
+                promptInput.value = el.innerText;
+                promptInput.focus();
+                promptInput.style.height = 'auto';
+                promptInput.style.height = promptInput.scrollHeight + 'px';
+            }
+        }
+        function copyText(elementId, btnElement) {
+            const textToCopy = document.getElementById(elementId).innerText;
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                const originalHtml = btnElement.innerHTML;
+                btnElement.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+                btnElement.style.color = 'var(--accent-secondary)';
+                setTimeout(() => { 
+                    btnElement.innerHTML = originalHtml; 
+                    btnElement.style.color = 'var(--text-muted)';
+                }, 2000);
+            });
+        }
+
+        function exportToExcel(elementId) {
+            const text = document.getElementById(elementId).innerText;
+            const rows = text.split('\n').map(row => [row]);
+            const ws = XLSX.utils.aoa_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Synapse_Export");
+            XLSX.writeFile(wb, "LifeOS_Synapse_Analysis.xlsx");
+        }
+
+        function exportToWord(elementId) {
+            const text = document.getElementById(elementId).innerText;
+            const blob = new Blob(['\ufeff', text], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const downloadLink = document.createElement("a");
+            downloadLink.href = url;
+            downloadLink.download = 'LifeOS_Synapse_Document.doc';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+        }
+
+                  function stopAssistantSpeech() {
+              if (typeof audioElement !== 'undefined' && !audioElement.paused) {
+                  audioElement.pause();
+                  audioElement.currentTime = 0;
+              }
+              const stopBtn = document.getElementById('stopSpeakingButton');
+              if (stopBtn) stopBtn.style.display = 'none';
+          }
+          
+          function appendMessage(sender, text, shouldSave = true) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${sender}`;
+            const iconHTML = sender === 'user' ? `<div class="msg-icon"><i class="fa-solid fa-user"></i></div>` : aiAvatarHTML;
+                        let parsedText = text.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, function(match, alt, url) {
+                let finalUrl = url.replace('sandbox:/', '/');
+                return '<br><img src="' + finalUrl + '" alt="' + (alt || 'Generated Image') + '" style="width:100%; border-radius:12px; margin-top:10px; border: 1px solid rgba(139,92,246,0.3);"/><br>';
+            });
+            parsedText = parsedText.replace(/(^|[^!])\[([^\]]+)\]\(([^)]+)\)/g, function(match, prefix, label, url) {
+                let finalUrl = url.replace('sandbox:/', '/');
+                return prefix + '<a href="' + finalUrl + '" target="_blank" download style="display:inline-block; padding:8px 15px; background:#8B5CF6; color:white; border-radius:8px; text-decoration:none; margin-top:10px;">' + label + '</a>';
+            });
+            const formattedText = parsedText.replace(/\n/g, '<br>');
+            const messageId = 'msg-' + Date.now() + Math.floor(Math.random() * 1000);
+            
+                        let actionHTML = '';
+            if (sender === 'ai') {
+                actionHTML = `
+                <div class="action-toolbar">
+                    <button class="btn-action" onclick="copyText('${messageId}', this)" title="Copy to clipboard"><i class="fa-regular fa-copy"></i> Copy</button>
+                    <button class="btn-action" onclick="exportToExcel('${messageId}')" title="Export to Excel"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                    <button class="btn-action" onclick="exportToWord('${messageId}')" title="Export to Word"><i class="fa-solid fa-file-word"></i> Word</button>
+                </div>`;
+            } else if (sender === 'user') {
+                actionHTML = `
+                <div class="action-toolbar" style="justify-content: flex-end;">
+                    <button class="btn-action" onclick="editPrompt('${messageId}')" title="Edit prompt"><i class="fa-solid fa-pen"></i> Edit</button>
+                    <button class="btn-action" onclick="copyText('${messageId}', this)" title="Copy prompt"><i class="fa-regular fa-copy"></i> Copy</button>
+                </div>`;
+            }
+            msgDiv.innerHTML = `${iconHTML}<div class="msg-content-wrapper"><div class="msg-content" id="${messageId}">${formattedText}</div>${actionHTML}</div>`;
+            chatBox.appendChild(msgDiv);
+            setTimeout(() => { chatBox.scrollTop = chatBox.scrollHeight; }, 50);
+            if (shouldSave) saveCurrentSessionState();
+        }
+
+                async function transmitCommand() {
+            const text = promptInput.value.trim();
+            const selectedMode = document.getElementById('aiMode').value;
+            const hasConsent = document.getElementById('aiConsentToggle').checked;
+            const wantsVoice = window.voiceReplyExpected;
+            window.voiceReplyExpected = false;
+            
+            if (!text && !attachedFileContent && !attachedImageBase64) return;
+
+            appendMessage('user', text || "Analyze attached file.");
+            
+            let aiPayload = text || "Analyze this file.";
+
+            promptInput.value = '';
+            promptInput.style.height = '24px';
+            document.getElementById('promptBox').style.borderRadius = '40px';
+            
+            promptInput.disabled = true;
+            sendBtn.disabled = true;
+            
+            const dynamicInd = document.createElement('div');
+            dynamicInd.className = 'message ai dynamic-typing';
+            dynamicInd.innerHTML = `${aiAvatarHTML}<div class="msg-content-wrapper"><div class="msg-content" style="color: var(--text-muted); display:flex; align-items:center; gap:8px;"><i class="fa-solid fa-circle-notch fa-spin"></i> <span>Thinking...</span></div></div>`;
+            chatBox.appendChild(dynamicInd);
+            setTimeout(() => { chatBox.scrollTop = chatBox.scrollHeight; }, 50);
+
+            try {
+                let endpoint = '/api/nexus/chat';
+                let bodyData = { 
+                    prompt: aiPayload, 
+                    mode: selectedMode, 
+                    sessionId: currentSessionId,
+                    vaultAccessGranted: hasConsent,
+                    voiceReply: wantsVoice ? 'true' : 'false' 
+                };
+
+                if (aiPayload.startsWith('/imagine ')) {
+                    endpoint = '/api/nexus/imagine';
+                    bodyData.prompt = aiPayload.replace('/imagine ', '');
+                } else if (typeof attachedImageBase64 !== "undefined" && attachedImageBase64 !== null) {
+                    endpoint = '/api/nexus/vision';
+                    bodyData.image = attachedImageBase64;
+                }
+
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify(bodyData)
+                });
+
+                const data = await response.json();
+                                if (response.ok) {
+                    appendMessage('ai', data.response);
+                    if (data.audioBase64) {
+                        const byteCharacters = atob(data.audioBase64);
+                        const byteNumbers = new Array(byteCharacters.length);
+                        for (let i = 0; i < byteCharacters.length; i++) {
+                            byteNumbers[i] = byteCharacters.charCodeAt(i);
+                        }
+                        const byteArray = new Uint8Array(byteNumbers);
+                        const blob = new Blob([byteArray], { type: data.mimeType || 'audio/mpeg' });
+                        if (typeof audioElement !== 'undefined') {
+                            audioElement.src = URL.createObjectURL(blob);
+                            audioElement.play();
+                            document.getElementById('stopSpeakingButton').style.display = 'inline-flex';
+                            audioElement.onended = () => { document.getElementById('stopSpeakingButton').style.display = 'none'; };
+                        } else {
+                            const ae = new Audio();
+                            ae.src = URL.createObjectURL(blob);
+                            ae.play();
+                            window.audioElement = ae;
+                            document.getElementById('stopSpeakingButton').style.display = 'inline-flex';
+                            ae.onended = () => { document.getElementById('stopSpeakingButton').style.display = 'none'; };
+                        }
+                    }
+                }
+                else appendMessage('ai', '[SYSTEM ERROR]: ' + data.error);
+                        } catch (error) {
+                appendMessage('ai', '[CONNECTION FAILURE]: Unable to reach Engine.');
+            } finally {
+                const dynamicInd = document.querySelector('.dynamic-typing');
+                if (dynamicInd) dynamicInd.remove();
+                promptInput.disabled = false;
+                sendBtn.disabled = false;
+                promptInput.focus();
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            const pendingPrompt = sessionStorage.getItem('pendingAiPrompt');
+            if (pendingPrompt) {
+                const pInput = document.getElementById('promptInput');
+                if(pInput) {
+                    pInput.value = pendingPrompt;
+                }
+                sessionStorage.removeItem('pendingAiPrompt');
+                
+                const pendingFileName = sessionStorage.getItem('pendingAiFileName');
+                const pendingFileContent = sessionStorage.getItem('pendingAiFileContent');
+                if (pendingFileName && pendingFileContent) {
+                    window.attachedFileName = pendingFileName;
+                    window.attachedFileContent = pendingFileContent;
+                    if(pInput) {
+                        pInput.placeholder = "File attached: " + pendingFileName;
+                    }
+                    sessionStorage.removeItem('pendingAiFileName');
+                    sessionStorage.removeItem('pendingAiFileContent');
+                }
+            }
+        });
+
+    </script>
+<script src="/js/livevoice.js"></script><script>
+document.addEventListener('DOMContentLoaded', () => {
+  const collBtn = document.querySelector('.collapse');
+  const side = document.querySelector('.side');
+  if(collBtn && side) {
+    collBtn.addEventListener('click', () => {
+      side.classList.toggle('collapsed');
+    });
+  }
+});
+</script>
+</body>
+</html>

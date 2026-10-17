@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeOS | The Cyber Vault</title>
+    
+    <!-- Ultra-Premium Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- GSAP for Cinematic Scroll -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        :root {
+            --bg-base: #020203;
+            --accent-primary: #ffffff;
+            --text-primary: #ffffff;
+            --text-muted: #888888;
+            --glass-bg: rgba(10, 10, 12, 0.5);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent-cyber: #00e5ff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        
+        body { background-color: var(--bg-base); color: var(--text-primary); overflow-x: hidden; }
+
+        /* =========================================
+           1. PREMIUM WEBGL LIGHTFALL BACKGROUND
+           ========================================= */
+        #lightfall-canvas {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: 0; pointer-events: none;
+        }
+        
+        .vignette-overlay {
+            position: fixed; inset: 0;
+            background: radial-gradient(circle at center, transparent 20%, #020203 100%);
+            z-index: 1; pointer-events: none;
+        }
+
+        .noise-overlay {
+            position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* =========================================
+           2. NAVIGATION & HERO UI
+           ========================================= */
+        nav {
+            position: fixed; top: 0; width: 100%; padding: 30px 6%;
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 100; mix-blend-mode: difference;
+        }
+        .logo { font-family: 'Space Grotesk', sans-serif; font-size: 1.8rem; font-weight: 700; letter-spacing: -1px; }
+        .logo span { opacity: 0.5; font-weight: 300; }
+        
+        .btn-minimal {
+            border: 1px solid rgba(255,255,255,0.2); background: transparent; color: white;
+            padding: 12px 28px; border-radius: 100px; font-size: 0.85rem; font-weight: 600;
+            letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: 0.4s;
+            backdrop-filter: blur(10px);
+        }
+        .btn-minimal:hover { background: white; color: black; transform: scale(1.05); }
+
+        .hero {
+            position: relative; z-index: 10; min-height: 100vh;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 8%;
+        }
+
+        .hero-text { width: 55%; padding-top: 50px; pointer-events: none; }
+        .hero-text h1 {
+            font-family: 'Space Grotesk', sans-serif; font-size: 6.5rem; font-weight: 500;
+            line-height: 0.95; letter-spacing: -3px; margin-bottom: 30px;
+            text-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .hero-text p { font-size: 1.2rem; color: var(--text-muted); font-weight: 300; line-height: 1.6; max-width: 80%; }
+
+        /* Helpers for the Blur Text Effect */
+        .blur-word { display: inline-block; will-change: filter, opacity, transform; }
+
+        /* =========================================
+           3. TERMINAL LOGIN
+           ========================================= */
+        .terminal-wrapper { width: 400px; z-index: 10; }
+        
+        .premium-card {
+            background: var(--glass-bg); backdrop-filter: blur(40px);
+            border: 1px solid var(--glass-border); border-radius: 16px; padding: 40px 35px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+
+        .card-header { margin-bottom: 30px; }
+        .card-header h2 { font-family: 'Space Grotesk'; font-size: 1.5rem; font-weight: 500; letter-spacing: -1px; }
+        .card-header p { font-size: 0.8rem; color: var(--text-muted); margin-top: 5px; }
+
+        .btn-google {
+            width: 100%; padding: 14px; border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: white;
+            font-weight: 600; font-size: 0.95rem; cursor: pointer; display: flex;
+            justify-content: center; align-items: center; gap: 12px; text-decoration: none;
+            transition: all 0.3s ease; margin-bottom: 20px;
+        }
+        .btn-google:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.3); }
+
+        .divider { display: flex; align-items: center; text-align: center; margin: 20px 0; color: var(--text-muted); font-size: 0.75rem; letter-spacing: 1px; }
+        .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .divider::before { margin-right: .8em; } .divider::after { margin-left: .8em; }
+
+        .input-group { margin-bottom: 25px; }
+        .input-group label { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: #cbd5e1; margin-bottom: 8px; }
+        .input-field { width: 100%; height: 48px; background: rgba(14, 22, 42, 0.85); border: 1px solid rgba(99, 140, 200, 0.35); border-radius: 10px; color: #f8fafc; font-size: 0.95rem; font-weight: 500; padding: 0 16px; outline: none; transition: all 0.25s ease; box-shadow: inset 0 2px 4px rgba(0,0,0,0.25); }
+        .input-field::placeholder { color: #71829d; opacity: 1; font-size: 0.9rem; font-weight: 400; }
+        .input-field:hover { border-color: rgba(99, 140, 255, 0.55); background: rgba(18, 28, 52, 0.9); }
+        .input-field:focus { border-color: #00e5ff; background: rgba(20, 32, 60, 0.95); box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.2), 0 0 16px rgba(0, 229, 255, 0.16); }
+
+        .btn-submit { width: 100%; height: 50px; background: #ffffff; color: #020712; border: none; padding: 0 20px; border-radius: 10px; font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.5px; cursor: pointer; transition: all 0.3s ease; margin-top: 15px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(0, 229, 255, 0.2); }
+        .btn-submit:hover { background: #e0f2fe; transform: translateY(-2px); box-shadow: 0 6px 25px rgba(0, 229, 255, 0.4); }
+        .btn-submit:focus { outline: none; box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.4); }
+
+        .toggle-link { display: block; text-align: center; margin-top: 25px; font-size: 0.8rem; color: var(--text-muted); text-decoration: none; transition: 0.3s; }
+        .toggle-link:hover { color: white; }
+
+        /* =========================================
+           4. SCROLL STACK SECTION
+           ========================================= */
+        .scroll-stack-container {
+            position: relative; z-index: 10;
+            padding: 10vh 8% 10vh;
+            display: flex; flex-direction: column; gap: 100px;
+        }
+
+        .stack-header {
+            text-align: center; font-family: 'Space Grotesk', sans-serif;
+            font-size: 4rem; letter-spacing: -2px; margin-bottom: 50px;
+            color: rgba(255,255,255,0.9);
+        }
+
+        .stack-card {
+            position: sticky; top: 15vh;
+            width: 100%; height: 70vh;
+            border-radius: 30px;
+            background: rgba(10, 12, 18, 0.75);
+            backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 60px; display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 -20px 50px rgba(0,0,0,0.5);
+            transform-origin: top center; will-change: transform, filter, opacity;
+        }
+
+        .card-1 { border-top: 2px solid #A6C8FF; }
+        .card-2 { border-top: 2px solid #5227FF; }
+        .card-3 { border-top: 2px solid #00e5ff; }
+
+        .stack-card-text { width: 50%; }
+        .stack-card-text h2 { font-family: 'Space Grotesk'; font-size: 4rem; font-weight: 500; line-height: 1.1; letter-spacing: -1.5px; margin-bottom: 25px; }
+        .stack-card-text p { font-size: 1.2rem; color: var(--text-muted); line-height: 1.6; }
+
+        .stack-card-visual {
+            width: 40%; height: 100%; border-radius: 16px;
+            background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.05);
+            display: flex; justify-content: center; align-items: center;
+            font-family: 'Fira Code', monospace; color: rgba(255,255,255,0.3);
+            font-size: 1.5rem; letter-spacing: 2px;
+        }
+
+        /* =========================================
+           5. FINAL CTA & FOOTER
+           ========================================= */
+        .final-cta {
+            padding: 15vh 8%; text-align: center; position: relative; z-index: 10;
+            background: linear-gradient(to bottom, transparent, rgba(10, 12, 18, 0.95));
+        }
+        .final-cta h2 { font-family: 'Space Grotesk'; font-size: 3.5rem; margin-bottom: 20px; letter-spacing: -1px; }
+        .final-cta p { font-size: 1.2rem; color: var(--text-muted); margin-bottom: 40px; }
+        
+        .site-footer {
+            position: relative; z-index: 10; background-color: #020203;
+            border-top: 1px solid var(--glass-border); padding: 80px 8% 40px;
+        }
+        .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 60px; margin-bottom: 80px; }
+        .footer-brand p { color: var(--text-muted); font-size: 0.95rem; margin-top: 20px; line-height: 1.6; max-width: 300px; }
+        
+        .footer-links h4 { color: #fff; font-size: 0.9rem; margin-bottom: 25px; letter-spacing: 1px; text-transform: uppercase; }
+        .footer-links a { display: block; color: var(--text-muted); text-decoration: none; margin-bottom: 15px; font-size: 0.95rem; transition: 0.3s; }
+        .footer-links a:hover { color: var(--accent-cyber); }
+        
+        .footer-bottom {
+            display: flex; justify-content: space-between; align-items: center;
+            border-top: 1px solid var(--glass-border); padding-top: 30px;
+            color: #555; font-size: 0.85rem;
+        }
+        .social-links a { color: #555; font-size: 1.2rem; margin-left: 20px; transition: 0.3s; }
+        .social-links a:hover { color: white; }
+
+        /* =========================================
+           PASSWORD RESET MODAL (CYBER GLASS)
+           ========================================= */
+        .reset-modal-backdrop {
+            position: fixed; inset: 0;
+            background: rgba(2, 2, 3, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            z-index: 9999;
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reset-modal-backdrop.active {
+            opacity: 1; pointer-events: auto;
+        }
+        .reset-modal-card {
+            background: rgba(10, 12, 18, 0.94);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(0, 229, 255, 0.25);
+            border-radius: 20px;
+            box-shadow: 0 0 50px rgba(0, 229, 255, 0.15), 0 25px 60px rgba(0, 0, 0, 0.85);
+            width: 100%; max-width: 440px;
+            padding: 34px;
+            position: relative;
+            transform: scale(0.94) translateY(10px);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reset-modal-backdrop.active .reset-modal-card {
+            transform: scale(1) translateY(0);
+        }
+        .reset-modal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 6px;
+        }
+        .reset-modal-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.35rem; font-weight: 700; color: #fff;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .reset-modal-title i {
+            color: var(--accent-cyber);
+            font-size: 1.1rem;
+        }
+        .reset-modal-close {
+            background: transparent; border: none; color: var(--text-muted);
+            font-size: 1.6rem; cursor: pointer; line-height: 1; transition: 0.2s;
+            padding: 4px;
+        }
+        .reset-modal-close:hover { color: #fff; transform: rotate(90deg); }
+        .reset-modal-subtitle {
+            font-size: 0.82rem; color: var(--text-muted); line-height: 1.5;
+            margin-bottom: 22px;
+        }
+        .reset-tabs {
+            display: flex; gap: 8px; background: rgba(255, 255, 255, 0.04);
+            padding: 4px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 22px;
+        }
+        .reset-tab-btn {
+            flex: 1; padding: 10px 12px; border: 1px solid transparent; border-radius: 7px;
+            background: transparent; color: var(--text-muted); font-size: 0.82rem; font-weight: 600;
+            cursor: pointer; transition: 0.25s; display: flex; align-items: center; justify-content: center; gap: 7px;
+            font-family: 'Inter', sans-serif;
+        }
+        .reset-tab-btn:hover { color: #fff; }
+        .reset-tab-btn.active {
+            background: rgba(0, 229, 255, 0.12); color: var(--accent-cyber);
+            border-color: rgba(0, 229, 255, 0.35); box-shadow: 0 0 15px rgba(0, 229, 255, 0.1);
+        }
+        .reset-feedback {
+            margin-top: 18px; padding: 14px 16px; border-radius: 10px;
+            font-size: 0.82rem; line-height: 1.5;
+        }
+        .reset-feedback.approved {
+            background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #10b981;
+        }
+        .reset-feedback.pending {
+            background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.35);
+            color: #fbbf24;
+        }
+        .reset-feedback.error {
+            background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #ef4444;
+        }
+        .reset-feedback.info {
+            background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.25);
+            color: var(--accent-cyber);
+        }
+        .forgot-key-link:hover {
+            color: #fff !important;
+            text-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BACKGROUNDS -->
+    <canvas id="lightfall-canvas"></canvas>
+    <div class="vignette-overlay"></div>
+    <div class="noise-overlay"></div>
+
+    <nav>
+        <div class="logo">Life<span>OS</span></div>
+        <button class="btn-minimal" onclick="document.getElementById('terminal-section').scrollIntoView({behavior: 'smooth'})">Access Vault</button>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <section class="hero">
+        <div class="hero-text gsap-hero">
+            <h1 class="blur-animate">Absolute.<br>Autonomy.</h1>
+            <p class="blur-animate">A completely secure, AI-driven personal operating system. Stop typing data. Start executing life.</p>
+        </div>
+
+        <div class="terminal-wrapper gsap-terminal" id="terminal-section">
+            <div class="premium-card">
+                <div id="loginBlock">
+                    <div class="card-header">
+                        <h2>Initialize Session</h2>
+                        <p>End-to-end encrypted connection.</p>
+                    </div>
+
+                    <div th:if="${param.registered}" style="color: #10b981; margin-bottom: 15px; text-align: center;">Identity Established! Please log in.</div>
+                    <div th:if="${param.error != null and param.error[0] == 'reset_in_progress'}" style="color: #f59e0b; margin-bottom: 15px; font-size: 0.9rem; text-align: center;">Security Protocol: Google Auth is temporarily disabled while a decryption key reset is pending or awaiting manual setup.</div>
+                    <div th:if="${param.error != null and param.error[0] == 'invalid'}" style="color: #ef4444; margin-bottom: 15px; text-align: center;">Authentication Failed: Invalid Credentials</div>
+                    <div th:if="${param.error != null and param.error[0] == 'frozen'}" style="color: #ef4444; margin-bottom: 15px; text-align: center;">Account Suspended: Your access has been frozen by the administrator.</div>
+                    <div th:if="${param.error != null and param.error[0] != 'invalid' and param.error[0] != 'frozen' and param.error[0] != 'reset_in_progress'}" style="color: #ef4444; margin-bottom: 15px; text-align: center;">Authentication Failed: Invalid Credentials</div>
+
+                    <a href="/oauth2/authorization/google" class="btn-google">
+                        <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                        </svg>
+                        Continue with Google
+                    </a>
+
+                    <div class="divider">OR SECURE LOGIN</div>
+
+                    <form th:action="@{/login}" method="post">
+                        <div class="input-group">
+                            <label>Operator Email</label>
+                            <input type="email" id="loginUsername" name="username" class="input-field" placeholder="operator@lifeos.com" required autocomplete="off">
+                        </div>
+                        <div class="input-group">
+                            <label>Decryption Key</label>
+                            <input type="password" id="loginPassword" name="password" class="input-field" placeholder="••••••••••••" required>
+                        </div>
+                        <button type="submit" class="btn-submit">Authenticate</button>
+                    </form>
+                    
+                    <div style="text-align: center; margin-top: 15px;">
+                        <a href="javascript:void(0)" onclick="openResetModal()" class="forgot-key-link" style="color: var(--accent-cyber); font-size: 0.82rem; text-decoration: none; opacity: 0.85; transition: 0.2s; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 6px;">
+                            <i class="fa-solid fa-key" style="font-size: 0.72rem;"></i> Forgot Decryption Key?
+                        </a>
+                    </div>
+                    
+                    <a th:href="@{/register}" class="toggle-link">REQUEST A NEW SECURE VAULT &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- THE SCROLL STACK SECTION -->
+    <section class="scroll-stack-container">
+        <h2 class="stack-header blur-animate-scroll">Core Architecture</h2>
+        
+        <!-- Card 1 -->
+        <div class="stack-card card-1">
+            <div class="stack-card-text">
+                <h2 class="blur-animate-scroll">Omni-Format<br>AI.</h2>
+                <p>Upload any document. Our neural engine reads unstructured data, dynamically compresses payload sizes, and extracts exact financial values with absolute precision.</p>
+            </div>
+            <div class="stack-card-visual">
+                [ AI_PARSER_ACTIVE ]
+            </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="stack-card card-2">
+            <div class="stack-card-text">
+                <h2 class="blur-animate-scroll">Zero-Knowledge<br>Architecture.</h2>
+                <p>Your files, your rules. Every document uploaded to the vault is encrypted locally before it hits our database. If we can't read it, no one can.</p>
+            </div>
+            <div class="stack-card-visual">
+                [ AES_256_LOCKED ]
+            </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="stack-card card-3">
+            <div class="stack-card-text">
+                <h2 class="blur-animate-scroll">Automated<br>Failsafes.</h2>
+                <p>Military-grade dead man switches. If your account remains inactive past a defined threshold, your encrypted vault is securely transferred to a designated heir.</p>
+            </div>
+            <div class="stack-card-visual">
+                [ PROTOCOL_STANDBY ]
+            </div>
+        </div>
+    </section>
+
+    <!-- FINAL CALL TO ACTION -->
+    <section class="final-cta">
+        <h2 class="blur-animate-scroll">Reclaim your autonomy.</h2>
+        <p>Deploy your isolated instance of LifeOS today and secure your digital legacy.</p>
+        <button class="btn-submit" style="max-width: 300px; margin: 0 auto; display: block;" onclick="document.getElementById('terminal-section').scrollIntoView({behavior: 'smooth'})">Initialize Your Instance</button>
+    </section>
+
+    <!-- PREMIUM FOOTER -->
+    <footer class="site-footer">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <div class="logo">Life<span>OS</span></div>
+                <p>The world's most secure personal operating environment. Zero knowledge, zero compromise.</p>
+            </div>
+            <div class="footer-links">
+                <h4>Platform</h4>
+                <a href="#">Digital Vault</a>
+                <a href="#">Nexus AI</a>
+                <a href="#">Mental Health</a>
+                <a href="#">Career Roadmap</a>
+            </div>
+            <div class="footer-links">
+                <h4>Resources</h4>
+                <a href="#">Documentation</a>
+                <a href="#">API Reference</a>
+                <a href="#">Security Architecture</a>
+                <a href="#">System Status</a>
+            </div>
+            <div class="footer-links">
+                <h4>Legal</h4>
+                <a href="#">Privacy Policy</a>
+                <a href="#">Terms of Service</a>
+                <a href="#">Data Processing</a>
+                <a href="#">Cookie Policy</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 LifeOS Technologies Inc. All rights reserved.</p>
+            <div class="social-links">
+                <a href="#"><i class="fa-brands fa-x-twitter"></i></a>
+                <a href="#"><i class="fa-brands fa-github"></i></a>
+                <a href="#"><i class="fa-brands fa-discord"></i></a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =========================================
+         ADMIN-APPROVED PASSWORD RESET MODAL
+         ========================================= -->
+    <div id="resetKeyModal" class="reset-modal-backdrop" onclick="handleBackdropClick(event)">
+        <div class="reset-modal-card">
+            <div class="reset-modal-header">
+                <div class="reset-modal-title">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>Key Recovery Protocol</span>
+                </div>
+                <button type="button" class="reset-modal-close" onclick="closeResetModal()" title="Close">&times;</button>
+            </div>
+            
+            <p class="reset-modal-subtitle">Request an authorized decryption key reset or monitor approval telemetry.</p>
+
+            <div class="reset-tabs">
+                <button type="button" class="reset-tab-btn active" id="tabBtnRequest" onclick="switchResetTab('request')">
+                    <i class="fa-solid fa-paper-plane"></i> Request Reset
+                </button>
+                <button type="button" class="reset-tab-btn" id="tabBtnStatus" onclick="switchResetTab('status')">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Check Status
+                </button>
+            </div>
+
+            <!-- TAB 1: REQUEST RESET -->
+            <div id="tabContentRequest">
+                <div class="input-group" style="margin-bottom: 20px;">
+                    <label>Registered Operator Email</label>
+                    <input type="email" id="resetReqEmail" class="input-field" placeholder="operator@lifeos.com" autocomplete="off">
+                </div>
+                <button type="button" class="btn-submit" id="btnSubmitReset" onclick="submitResetRequest()">Transmit Reset Request</button>
+                <div id="feedbackRequest" class="reset-feedback" style="display: none;"></div>
+            </div>
+
+            <!-- TAB 2: CHECK STATUS -->
+            <div id="tabContentStatus" style="display: none;">
+                <div class="input-group" style="margin-bottom: 20px;">
+                    <label>Operator Email</label>
+                    <input type="email" id="resetStatusEmail" class="input-field" placeholder="operator@lifeos.com" autocomplete="off">
+                </div>
+                <button type="button" class="btn-submit" id="btnCheckStatus" onclick="checkResetStatus()">Scan Approval Status</button>
+                <div id="feedbackStatus" class="reset-feedback" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleForms() {
+            window.location.href = '/register';
+        }
+
+        // ==========================================
+        // ADMIN-APPROVED PASSWORD RESET CONTROLLER
+        // ==========================================
+        function openResetModal() {
+            const modal = document.getElementById('resetKeyModal');
+            if (!modal) return;
+            modal.classList.add('active');
+            const loginEmail = document.getElementById('loginUsername');
+            if (loginEmail && loginEmail.value.trim()) {
+                const val = loginEmail.value.trim();
+                const reqInput = document.getElementById('resetReqEmail');
+                const statInput = document.getElementById('resetStatusEmail');
+                if (reqInput && !reqInput.value) reqInput.value = val;
+                if (statInput && !statInput.value) statInput.value = val;
+            }
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('resetKeyModal');
+            if (modal) modal.classList.remove('active');
+        }
+
+        function handleBackdropClick(e) {
+            if (e.target.id === 'resetKeyModal') {
+                closeResetModal();
+            }
+        }
+
+        function switchResetTab(tab) {
+            const tabReq = document.getElementById('tabContentRequest');
+            const tabStat = document.getElementById('tabContentStatus');
+            const btnReq = document.getElementById('tabBtnRequest');
+            const btnStat = document.getElementById('tabBtnStatus');
+
+            if (tab === 'request') {
+                tabReq.style.display = 'block';
+                tabStat.style.display = 'none';
+                btnReq.classList.add('active');
+                btnStat.classList.remove('active');
+            } else {
+                tabReq.style.display = 'none';
+                tabStat.style.display = 'block';
+                btnStat.classList.add('active');
+                btnReq.classList.remove('active');
+            }
+        }
+
+        function submitResetRequest() {
+            const emailInput = document.getElementById('resetReqEmail');
+            const feedback = document.getElementById('feedbackRequest');
+            const btn = document.getElementById('btnSubmitReset');
+            const email = emailInput ? emailInput.value.trim() : '';
+
+            if (!email) {
+                showFeedback(feedback, 'error', 'Please enter your registered operator email.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = 'Transmitting Request...';
+
+            fetch('/api/auth/request-reset', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.disabled = false;
+                btn.innerText = 'Transmit Reset Request';
+                if (data.success) {
+                    showFeedback(feedback, 'info', data.message || 'Reset request submitted successfully. Awaiting Overwatch Admin authorization.');
+                    const statInput = document.getElementById('resetStatusEmail');
+                    if (statInput) statInput.value = email;
+                } else {
+                    showFeedback(feedback, 'error', data.message || 'Operator identity not found in databanks.');
+                }
+            })
+            .catch(err => {
+                btn.disabled = false;
+                btn.innerText = 'Transmit Reset Request';
+                showFeedback(feedback, 'error', 'Network error while transmitting request.');
+            });
+        }
+
+        function checkResetStatus() {
+            const emailInput = document.getElementById('resetStatusEmail');
+            const feedback = document.getElementById('feedbackStatus');
+            const btn = document.getElementById('btnCheckStatus');
+            const email = emailInput ? emailInput.value.trim() : '';
+
+            if (!email) {
+                showFeedback(feedback, 'error', 'Please enter your registered operator email.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = 'Scanning Telemetry...';
+
+            fetch('/api/auth/reset-status?email=' + encodeURIComponent(email))
+            .then(res => res.json())
+            .then(data => {
+                btn.disabled = false;
+                btn.innerText = 'Scan Approval Status';
+                if (data.status === 'APPROVED') {
+                    const tempKey = data.temporaryKey || '';
+                    const safeKey = encodeURIComponent(tempKey);
+                    const safeEmail = encodeURIComponent(email);
+                    const html = `
+                        <div style="font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                            <i class="fa-solid fa-circle-check"></i> Request Approved
+                        </div>
+                        <div style="margin-bottom: 4px;">Your temporary decryption key is: <strong style="color: #fff; background: rgba(16, 185, 129, 0.25); padding: 2px 8px; border-radius: 4px; font-family: 'Space Grotesk', monospace; letter-spacing: 2px;">${tempKey}</strong></div>
+                        <div style="font-size: 0.78rem; opacity: 0.85; margin-top: 6px;">Log in with this key and update your password from your profile settings.</div>
+                        <button type="button" onclick="copyKeyAndProceed(decodeURIComponent('${safeEmail}'), decodeURIComponent('${safeKey}'))" style="margin-top: 14px; width: 100%; padding: 10px; border-radius: 6px; border: none; background: #10b981; color: #000; font-weight: 700; cursor: pointer; font-size: 0.82rem; transition: 0.2s;">
+                            Copy Key &amp; Proceed to Login →
+                        </button>
+                    `;
+                    showFeedbackHtml(feedback, 'approved', html);
+                } else if (data.status === 'PENDING') {
+                    showFeedback(feedback, 'pending', 'Request Pending. Awaiting Overwatch Admin authorization.');
+                } else if (data.status === 'COMPLETED') {
+                    showFeedback(feedback, 'pending', data.message || 'Temporary key has already been retrieved. Please authenticate with your credentials.');
+                } else {
+                    showFeedback(feedback, 'error', data.message || 'No active reset request found for this operator.');
+                }
+            })
+            .catch(err => {
+                btn.disabled = false;
+                btn.innerText = 'Scan Approval Status';
+                showFeedback(feedback, 'error', 'Network error while checking status.');
+            });
+        }
+
+        function showFeedback(el, type, msg) {
+            if (!el) return;
+            el.className = 'reset-feedback ' + type;
+            el.innerText = msg;
+            el.style.display = 'block';
+        }
+
+        function showFeedbackHtml(el, type, html) {
+            if (!el) return;
+            el.className = 'reset-feedback ' + type;
+            el.innerHTML = html;
+            el.style.display = 'block';
+        }
+
+        function copyKeyAndProceed(email, key) {
+            if (key) {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(key).catch(() => {});
+                } else {
+                    try {
+                        const tempInput = document.createElement('input');
+                        tempInput.value = key;
+                        document.body.appendChild(tempInput);
+                        tempInput.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(tempInput);
+                    } catch (e) {}
+                }
+            }
+            const loginEmail = document.getElementById('loginUsername');
+            const loginPass = document.getElementById('loginPassword');
+            if (loginEmail && email) loginEmail.value = email;
+            if (loginPass && key) loginPass.value = key;
+            closeResetModal();
+            if (loginPass) loginPass.focus();
+        }
+
+        function autoFillAndClose(email, key) {
+            copyKeyAndProceed(email, key);
+        }
+
+        // ==========================================
+        // VANILLA JS WORD SPLITTER FOR BLUR TEXT
+        // ==========================================
+        function splitTextIntoWords(selector) {
+            const elements = document.querySelectorAll(selector);
+            elements.forEach(el => {
+                const nodes = Array.from(el.childNodes);
+                el.innerHTML = '';
+                nodes.forEach(node => {
+                    if (node.nodeType === 3) { // If it's a text node
+                        const words = node.textContent.split(/(\s+)/);
+                        words.forEach(word => {
+                            if (word.trim() !== '') {
+                                const span = document.createElement('span');
+                                span.className = 'blur-word';
+                                span.textContent = word;
+                                el.appendChild(span);
+                            } else {
+                                el.appendChild(document.createTextNode(word));
+                            }
+                        });
+                    } else {
+                        el.appendChild(node.cloneNode(true)); // Keep <br> tags intact
+                    }
+                });
+            });
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            gsap.registerPlugin(ScrollTrigger);
+
+            // 1. Prepare texts for Blur Animation
+            splitTextIntoWords('.blur-animate');
+            splitTextIntoWords('.blur-animate-scroll');
+
+            // 2. Initial Load Blur Animations (Hero Section)
+            gsap.from(".gsap-hero h1 .blur-word", {
+                filter: "blur(12px)", opacity: 0, y: 30,
+                duration: 1.2, stagger: 0.15, ease: "power3.out", delay: 0.2
+            });
+            gsap.from(".gsap-hero p .blur-word", {
+                filter: "blur(8px)", opacity: 0, y: 20,
+                duration: 1, stagger: 0.05, ease: "power3.out", delay: 0.8
+            });
+            gsap.from(".gsap-terminal", { 
+                x: 50, opacity: 0, duration: 1.5, ease: "power4.out", delay: 1.2 
+            });
+
+            // 3. Scroll-Triggered Blur Animations
+            const scrollTitles = gsap.utils.toArray('.blur-animate-scroll');
+            scrollTitles.forEach(title => {
+                const words = title.querySelectorAll('.blur-word');
+                gsap.from(words, {
+                    filter: "blur(12px)", opacity: 0, y: 30,
+                    duration: 1, stagger: 0.1, ease: "power3.out",
+                    scrollTrigger: {
+                        trigger: title,
+                        start: "top 85%", // Triggers when the text enters the bottom 15% of the screen
+                    }
+                });
+            });
+
+            // 4. The Scroll Stack Logic
+            const cards = gsap.utils.toArray('.stack-card');
+            cards.forEach((card, index) => {
+                if (index === cards.length - 1) return;
+                gsap.to(card, {
+                    scale: 1 - ((cards.length - 1 - index) * 0.05),
+                    filter: "blur(6px)",
+                    opacity: 0.4,
+                    ease: "none",
+                    scrollTrigger: {
+                        trigger: cards[index + 1],
+                        start: "top " + (window.innerHeight * 0.15 + 50),
+                        end: "top top",
+                        scrub: true,
+                    }
+                });
+            });
+        });
+
+        // WebGL Lightfall Engine
+        document.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('lightfall-canvas');
+            const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+            if (!gl) return;
+
+            const cfg = {
+                colors: ['#A6C8FF', '#5227FF', '#FF9FFC', '#00e5ff'],
+                backgroundColor: '#020203', speed: 0.5, streakCount: 3, streakWidth: 1.2,
+                streakLength: 1.5, glow: 1.2, density: 0.6, twinkle: 1.5, zoom: 3.0,
+                backgroundGlow: 0.5, mouseStrength: 0.5, mouseRadius: 1.5, mouseDampening: 0.15
+            };
+
+            const hexToRGB = hex => {
+                const c = hex.replace('#', '').padEnd(6, '0');
+                return [ parseInt(c.slice(0, 2), 16) / 255, parseInt(c.slice(2, 4), 16) / 255, parseInt(c.slice(4, 6), 16) / 255 ];
+            };
+
+            const prepColors = (input) => {
+                const MAX_COLORS = 8;
+                const base = input.slice(0, MAX_COLORS);
+                const count = base.length;
+                const arr = [];
+                let avg = [0, 0, 0];
+                for (let i = 0; i < MAX_COLORS; i++) {
+                    const rgb = hexToRGB(base[Math.min(i, base.length - 1)]);
+                    arr.push(rgb);
+                    if (i < count) { avg[0] += rgb[0]; avg[1] += rgb[1]; avg[2] += rgb[2]; }
+                }
+                return { arr, count, avg: [avg[0]/count, avg[1]/count, avg[2]/count] };
+            };
+
+            const colorsData = prepColors(cfg.colors);
+
+            const vsSource = `attribute vec2 position; varying vec2 vUv; void main() { vUv = position * 0.5 + 0.5; gl_Position = vec4(position, 0.0, 1.0); }`;
+            const fsSource = `
+                precision highp float;
+                uniform vec3 iResolution; uniform vec2 iMouse; uniform float iTime;
+                uniform vec3 uColor0, uColor1, uColor2, uColor3, uColor4, uColor5, uColor6, uColor7;
+                uniform int uColorCount; uniform vec3 uBgColor; uniform vec3 uMouseColor;
+                uniform float uSpeed, uStreakWidth, uStreakLength, uGlow, uDensity, uTwinkle, uZoom, uBgGlow, uMouseStrength, uMouseRadius;
+                uniform int uStreakCount; varying vec2 vUv;
+
+                vec3 palette(float h) {
+                    int count = uColorCount; if (count < 1) count = 1;
+                    int idx = int(floor(clamp(h, 0.0, 0.999999) * float(count)));
+                    if (idx <= 0) return uColor0; if (idx == 1) return uColor1; if (idx == 2) return uColor2;
+                    if (idx == 3) return uColor3; if (idx == 4) return uColor4; if (idx == 5) return uColor5;
+                    if (idx == 6) return uColor6; return uColor7;
+                }
+                vec3 tanhv(vec3 x) { vec3 e = exp(-2.0 * x); return (1.0 - e) / (1.0 + e); }
+                vec2 sceneC(vec2 frag, vec2 r) {
+                    vec2 P = (frag + frag - r) / r.x; float z = 0.0; float d = 1e3; vec4 O = vec4(0.0);
+                    for (int k = 0; k < 39; k++) {
+                        if (d <= 1e-4) break; O = z * normalize(vec4(P, uZoom, 0.0)) - vec4(0.0, 4.0, 1.0, 0.0) / 4.5;
+                        d = 1.0 - sqrt(length(O * O)); z += d;
+                    }
+                    return vec2(O.x, atan(O.z, O.y));
+                }
+                void main() {
+                    vec2 C = vUv * iResolution.xy; vec2 r = iResolution.xy; vec2 uv0 = (C + C - r) / r.x;
+                    float T = 0.1 * iTime * uSpeed + 9.0;
+                    float angRings = max(1.0, floor(6.28318530718 * max(uDensity, 0.05) + 0.5));
+                    vec2 Y = vec2(5e-3, 6.28318530718 / angRings);
+                    vec2 c0 = sceneC(C, r); vec2 cdx = sceneC(C + vec2(1.0, 0.0), r); vec2 cdy = sceneC(C + vec2(0.0, 1.0), r);
+                    vec2 dCx = cdx - c0; vec2 dCy = cdy - c0;
+                    dCx.y -= 6.28318530718 * floor(dCx.y / 6.28318530718 + 0.5); dCy.y -= 6.28318530718 * floor(dCy.y / 6.28318530718 + 0.5);
+                    vec2 fw = abs(dCx) + abs(dCy); C = c0;
+                    vec2 P = vec2(2.0, 1.0) * uv0 - (r / r.x) * vec2(0.0, 1.0);
+                    vec4 O = vec4(uBgColor * 90.0 * uBgGlow / (1e3 * dot(P, P) + 6.0), 0.0);
+                    float mGlow = 0.0; vec2 mN = (iMouse + iMouse - r) / r.x; float md = length(uv0 - mN);
+                    mGlow = exp(-md * md / max(uMouseRadius * uMouseRadius, 1e-4)) * uMouseStrength;
+                    O.rgb += uMouseColor * mGlow * 0.25;
+                    float zr = 5e-4 * uStreakWidth; vec2 rr = vec2(max(length(fw), 1e-5)); float tail = 19.0 / max(uStreakLength, 0.05);
+                    for (int m = 0; m < 16; m++) {
+                        if (m >= uStreakCount) break;
+                        float jf = float(m) + 1.0; float ic = fract(sin(dot(vec2(jf, floor(C.x / Y.x + 0.5)), vec2(7.0, 11.0)) * 73.0));
+                        vec2 Pp = C - (T + T * ic) * vec2(0.0, 1.0); Pp -= floor(Pp / Y + 0.5) * Y;
+                        float h = fract(8663.0 * ic); vec3 col = palette(h); float weight = mix(1.5, 1.0 + sin(T + 7.0 * h + 4.0), uTwinkle);
+                        weight *= (1.0 + mGlow * 2.0); vec2 inner = vec2(length(max(Pp, vec2(-1.0, 0.0))), length(Pp) - zr) - zr;
+                        vec2 sm = vec2(1.0) - smoothstep(-rr, rr, inner); O.rgb += dot(sm, vec2(exp(tail * Pp.y), 3.0)) * col * weight; C.x += Y.x / 8.0;
+                    }
+                    vec3 colr = sqrt(tanhv(max(O.rgb * uGlow - vec3(0.04, 0.08, 0.02), 0.0))); gl_FragColor = vec4(colr, 1.0);
+                }
+            `;
+
+            function compileShader(type, source) {
+                const shader = gl.createShader(type); gl.shaderSource(shader, source); gl.compileShader(shader);
+                return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
+            }
+
+            const vs = compileShader(gl.VERTEX_SHADER, vsSource); const fs = compileShader(gl.FRAGMENT_SHADER, fsSource);
+            const program = gl.createProgram(); gl.attachShader(program, vs); gl.attachShader(program, fs);
+            gl.linkProgram(program); gl.useProgram(program);
+
+            const vertices = new Float32Array([-1,-1,  1,-1,  -1,1,  -1,1,  1,-1,  1,1]);
+            const buffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+            const positionLocation = gl.getAttribLocation(program, "position"); gl.enableVertexAttribArray(positionLocation);
+            gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+
+            const uniforms = {};
+            ['iResolution', 'iMouse', 'iTime', 'uColor0', 'uColor1', 'uColor2', 'uColor3', 'uColor4', 'uColor5', 'uColor6', 'uColor7', 
+             'uColorCount', 'uBgColor', 'uMouseColor', 'uSpeed', 'uStreakCount', 'uStreakWidth', 'uStreakLength', 'uGlow', 'uDensity', 
+             'uTwinkle', 'uZoom', 'uBgGlow', 'uMouseStrength', 'uMouseRadius'].forEach(name => {
+                uniforms[name] = gl.getUniformLocation(program, name);
+            });
+
+            gl.uniform1i(uniforms.uColorCount, colorsData.count);
+            for(let i=0; i<8; i++) gl.uniform3fv(uniforms[`uColor${i}`], colorsData.arr[i]);
+            gl.uniform3fv(uniforms.uBgColor, hexToRGB(cfg.backgroundColor)); gl.uniform3fv(uniforms.uMouseColor, colorsData.avg);
+            gl.uniform1f(uniforms.uSpeed, cfg.speed); gl.uniform1i(uniforms.uStreakCount, cfg.streakCount);
+            gl.uniform1f(uniforms.uStreakWidth, cfg.streakWidth); gl.uniform1f(uniforms.uStreakLength, cfg.streakLength);
+            gl.uniform1f(uniforms.uGlow, cfg.glow); gl.uniform1f(uniforms.uDensity, cfg.density);
+            gl.uniform1f(uniforms.uTwinkle, cfg.twinkle); gl.uniform1f(uniforms.uZoom, cfg.zoom);
+            gl.uniform1f(uniforms.uBgGlow, cfg.backgroundGlow); gl.uniform1f(uniforms.uMouseStrength, cfg.mouseStrength);
+            gl.uniform1f(uniforms.uMouseRadius, cfg.mouseRadius);
+
+            let width, height;
+            const resize = () => {
+                width = window.innerWidth; height = window.innerHeight; canvas.width = width; canvas.height = height;
+                gl.viewport(0, 0, width, height); gl.uniform3f(uniforms.iResolution, width, height, 1);
+            };
+            window.addEventListener('resize', resize); resize();
+
+            let mouseTarget = [0, 0]; let currentMouse = [0, 0];
+            window.addEventListener('pointermove', (e) => { mouseTarget[0] = e.clientX; mouseTarget[1] = height - e.clientY; });
+
+            let lastTime = 0;
+            const render = (time) => {
+                const dt = (time - lastTime) / 1000 || 0; lastTime = time;
+                const tau = Math.max(1e-4, cfg.mouseDampening); const factor = Math.min(1, 1 - Math.exp(-dt / tau));
+                currentMouse[0] += (mouseTarget[0] - currentMouse[0]) * factor; currentMouse[1] += (mouseTarget[1] - currentMouse[1]) * factor;
+                gl.uniform2f(uniforms.iMouse, currentMouse[0], currentMouse[1]); gl.uniform1f(uniforms.iTime, time * 0.001);
+                gl.drawArrays(gl.TRIANGLES, 0, 6); requestAnimationFrame(render);
+            };
+            requestAnimationFrame(render);
+        });
+    </script>
+</body>
+</html>

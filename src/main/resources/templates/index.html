@@ -1,0 +1,325 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeOS 2.0 | The Intelligent Workspace</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- GSAP Libraries for Scrollytelling -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    
+    <!-- Three.js for 3D Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        :root {
+            --bg-base: #050508;
+            --accent-primary: #7F00FF;
+            --accent-secondary: #00F2FE;
+            --text-primary: #ffffff;
+            --text-muted: #9ba1a6;
+            --glass-bg: rgba(20, 20, 25, 0.5);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Outfit', sans-serif; }
+        
+        body { background-color: var(--bg-base); color: var(--text-primary); overflow-x: hidden; }
+
+        /* Subtle Grain Overlay */
+        body::after {
+            content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            opacity: 0.05; pointer-events: none; z-index: 999;
+        }
+
+        /* Navigation */
+        nav { position: fixed; top: 0; width: 100%; padding: 20px 50px; display: flex; justify-content: space-between; align-items: center; z-index: 100; backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .logo { font-size: 1.5rem; font-weight: 800; letter-spacing: -1px; }
+        .logo span { color: var(--accent-secondary); }
+        .btn-buy { background: white; color: black; padding: 12px 24px; border-radius: 30px; text-decoration: none; font-weight: 600; transition: 0.3s; }
+        .btn-buy:hover { transform: scale(1.05); box-shadow: 0 0 20px rgba(255,255,255,0.2); }
+
+        /* WebGL Background */
+        #webgl-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+        /* Split Hero Section */
+        .hero-split { min-height: 100vh; display: flex; justify-content: space-between; align-items: center; padding: 0 8%; position: relative; z-index: 10; }
+        
+        .hero-text { width: 50%; padding-top: 80px;}
+        .hero-text h1 { font-size: 5.5rem; font-weight: 800; line-height: 1; letter-spacing: -2px; background: linear-gradient(to right, #fff, var(--text-muted)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 20px;}
+        .hero-text p { font-size: 1.3rem; color: var(--text-muted); line-height: 1.6; max-width: 500px; }
+
+        /* Glassmorphic Login Terminal */
+        .hero-terminal { width: 45%; max-width: 420px; }
+        
+        .login-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+
+        .terminal-header { text-align: center; margin-bottom: 30px; }
+        .terminal-header h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: 2px; margin: 0; }
+        .terminal-header p { font-family: 'Fira Code', monospace; font-size: 0.75rem; color: var(--accent-secondary); margin-top: 8px; }
+
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-family: 'Fira Code', monospace; font-size: 0.8rem; font-weight: 600; color: #cbd5e1; margin-bottom: 8px; letter-spacing: 0.5px; }
+        input { width: 100%; height: 48px; padding: 0 16px; background: rgba(14, 22, 44, 0.85); border: 1px solid rgba(99, 140, 210, 0.35); border-radius: 12px; color: #f8fafc; font-size: 0.95rem; font-weight: 500; box-shadow: inset 0 2px 4px rgba(0,0,0,0.25); transition: all 0.25s ease; box-sizing: border-box; outline: none; }
+        input::placeholder { color: #788da8; opacity: 1; }
+        input:hover { border-color: rgba(99, 140, 255, 0.55); background: rgba(18, 28, 52, 0.9); }
+        input:focus { border-color: #00e5ff; box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.2), 0 0 16px rgba(0, 229, 255, 0.15); background: rgba(20, 32, 60, 0.95); }
+
+        .btn-primary { width: 100%; padding: 14px; border: none; border-radius: 12px; background: linear-gradient(135deg, var(--accent-secondary), var(--accent-primary)); color: white; font-weight: 600; font-size: 1rem; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 10px 20px rgba(127, 0, 255, 0.3); margin-top: 10px;}
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 15px 25px rgba(0, 242, 254, 0.4); }
+
+        .btn-google { width: 100%; padding: 14px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; background: rgba(255, 255, 255, 0.05); color: white; font-weight: 600; font-size: 1rem; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px; text-decoration: none; transition: all 0.3s ease; margin-bottom: 20px; }
+        .btn-google:hover { background: rgba(255, 255, 255, 0.1); transform: translateY(-2px); }
+
+        .divider { display: flex; align-items: center; text-align: center; margin: 20px 0; color: var(--text-muted); font-size: 0.75rem; }
+        .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .divider::before { margin-right: .5em; } .divider::after { margin-left: .5em; }
+
+        .toggle-text { text-align: center; margin-top: 20px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; transition: color 0.3s ease; }
+        .toggle-text:hover { color: var(--accent-secondary); }
+        .toggle-text a { color: var(--accent-secondary); text-decoration: none; font-weight: 600; }
+
+        /* System Messages */
+        .sys-msg { padding: 10px; border-radius: 8px; font-size: 0.85rem; font-family: 'Fira Code', monospace; margin-bottom: 20px; text-align: center; }
+        .sys-error { background: rgba(255, 75, 43, 0.1); border: 1px solid #ff4b2b; color: #ff4b2b; }
+        .sys-success { background: rgba(0, 255, 136, 0.1); border: 1px solid #00ff88; color: #00ff88; }
+
+        /* Feature Section (Scrollytelling) */
+        .features { padding: 150px 8%; min-height: 150vh; position: relative; z-index: 10; background: linear-gradient(to bottom, transparent, var(--bg-base) 10%); }
+        .feature-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 250px; opacity: 0; transform: translateY(100px); }
+        .feature-row.reverse { flex-direction: row-reverse; }
+        
+        .feature-text { width: 45%; }
+        .feature-text h2 { font-size: 3.5rem; margin-bottom: 20px; line-height: 1.1; }
+        .feature-text p { font-size: 1.2rem; color: var(--text-muted); line-height: 1.6; }
+        
+        .feature-visual { width: 45%; height: 400px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; box-shadow: 0 30px 60px rgba(0,0,0,0.5); backdrop-filter: blur(20px); position: relative; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+
+        @media (max-width: 1024px) {
+            .hero-split { flex-direction: column; text-align: center; justify-content: center; padding-top: 120px; }
+            .hero-text { width: 100%; margin-bottom: 50px; }
+            .hero-text h1 { font-size: 4rem; }
+            .hero-terminal { width: 100%; }
+            .feature-row, .feature-row.reverse { flex-direction: column; text-align: center; margin-bottom: 150px; }
+            .feature-text, .feature-visual { width: 100%; }
+            .feature-visual { margin-top: 40px; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo">Life<span>OS.</span></div>
+        <a href="#terminal" class="btn-buy">Access Terminal</a>
+    </nav>
+
+    <!-- WebGL Background -->
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Split Hero Section -->
+    <section class="hero-split">
+        <div class="hero-text">
+            <h1 id="heroTitle">Think faster.<br>Execute perfectly.</h1>
+            <p id="heroSub">The world's first autonomous personal operating system. Driven by adaptive artificial intelligence and military-grade encryption.</p>
+        </div>
+
+        <div class="hero-terminal" id="heroTerminal">
+            <div class="login-card" id="terminal">
+                
+                <!-- System Alerts -->
+                <div th:if="${param.error != null and param.error[0] == 'reset_in_progress'}" style="color: #f59e0b; margin-bottom: 15px; font-size: 0.9rem; text-align: center;">Security Protocol: Google Auth is temporarily disabled while a decryption key reset is pending or awaiting manual setup.</div>
+                <div th:if="${param.error != null and param.error[0] == 'invalid'}" style="color: #ef4444; margin-bottom: 10px;">Authentication Failed: Invalid Credentials</div>
+                <div th:if="${param.error != null and param.error[0] == 'frozen'}" style="color: #ef4444; margin-bottom: 10px;">Account Suspended: Your access has been frozen by the administrator.</div>
+                <div th:if="${param.error != null and param.error[0] != 'invalid' and param.error[0] != 'frozen' and param.error[0] != 'reset_in_progress'}" style="color: #ef4444; margin-bottom: 10px;">Authentication Failed: Invalid Credentials</div>
+                <div th:if="${param.logout}" class="sys-msg sys-success">Disconnected safely from secure server.</div>
+                <div th:if="${param.registered}" class="sys-msg sys-success">Identity created. Proceed to authenticate.</div>
+
+                <!-- LOGIN FORM -->
+                <div id="loginFormBlock">
+                    <div class="terminal-header">
+                        <h2>SYSTEM LOGIN</h2>
+                        <p>SECURE UPLINK ESTABLISHED</p>
+                    </div>
+                    
+                    <a href="/oauth2/authorization/google" class="btn-google">
+                        <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                        Continue with Google
+                    </a>
+                    
+                    <div class="divider">OR SECURE LOGIN</div>
+
+                    <form action="/login" method="post">
+                        <div class="form-group">
+                            <label>USER ID (EMAIL)</label>
+                            <input type="email" name="username" placeholder="operator@lifeos.com" required autocomplete="off">
+                        </div>
+                        <div class="form-group">
+                            <label>ACCESS KEY (PASSWORD)</label>
+                            <input type="password" name="password" placeholder="••••••••••••" required>
+                        </div>
+                        <button type="submit" class="btn-primary">AUTHENTICATE</button>
+                    </form>
+                    
+                    <div class="toggle-text">
+                        <a th:href="@{/register}">REQUEST A NEW SECURE VAULT &rarr;</a>
+                    </div>
+                </div>
+
+                <!-- REGISTER FORM (Hidden by default) -->
+                <div id="registerFormBlock" style="display: none;">
+                    <div class="terminal-header">
+                        <h2>NEW OPERATOR</h2>
+                        <p>INITIALIZE DIGI-LOCKER</p>
+                    </div>
+
+                    <form action="/register" method="post">
+                        <div class="form-group">
+                            <label>SECURE EMAIL</label>
+                            <input type="email" name="email" placeholder="Create User ID" required autocomplete="off">
+                        </div>
+                        <div class="form-group">
+                            <label>MASTER PASSKEY</label>
+                            <input type="password" name="password" placeholder="Create secure password" required>
+                        </div>
+                        <button type="submit" class="btn-primary">INITIALIZE VAULT</button>
+                    </form>
+                    
+                    <div class="toggle-text">
+                        Already registered? <a href="javascript:void(0)" onclick="toggleForms()">Return to Login</a>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+    </section>
+
+    <!-- Scrollytelling Features -->
+    <section class="features">
+        <div class="feature-row" id="feat1">
+            <div class="feature-text">
+                <h2>Omni-Format AI.<br>Zero Manual Entry.</h2>
+                <p>Upload any bill, receipt, or invoice. Our proprietary AI automatically detects currency, scales high-res images, and extracts exact financial totals using Precision Keyword Mapping.</p>
+            </div>
+            <div class="feature-visual" id="vis1">
+                <h3 style="color:var(--text-muted); font-family:'Fira Code', monospace;">> _PARSING_FINANCIAL_DATA</h3>
+            </div>
+        </div>
+
+        <div class="feature-row reverse" id="feat2">
+            <div class="feature-text">
+                <h2>Encrypted Vault.<br>Absolute Privacy.</h2>
+                <p>A secondary security layer protecting your most sensitive ID cards, passwords, and server credentials. Requires a localized PIN for military-grade AES decryption.</p>
+            </div>
+            <div class="feature-visual" id="vis2" style="background: radial-gradient(circle, rgba(0, 242, 254, 0.1), transparent);">
+                <div style="width: 100px; height: 100px; border: 2px solid var(--accent-secondary); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: var(--accent-secondary); font-family: 'Fira Code', monospace;">SECURED</div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // --- FORM TOGGLE LOGIC ---
+        function toggleForms() {
+            const loginBlock = document.getElementById('loginFormBlock');
+            const registerBlock = document.getElementById('registerFormBlock');
+            
+            if (loginBlock.style.display === 'none') {
+                loginBlock.style.display = 'block';
+                registerBlock.style.display = 'none';
+            } else {
+                loginBlock.style.display = 'none';
+                registerBlock.style.display = 'block';
+            }
+        }
+
+        // --- THREE.JS 3D ENGINE ---
+        const canvas = document.getElementById('webgl-canvas');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        const geometry = new THREE.IcosahedronGeometry(2, 2);
+        const material = new THREE.MeshBasicMaterial({ 
+            color: 0x00F2FE, 
+            wireframe: true,
+            transparent: true,
+            opacity: 0.25
+        });
+        const sphere = new THREE.Mesh(geometry, material);
+        scene.add(sphere);
+        camera.position.z = 5;
+
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+            sphere.rotation.y = elapsedTime * 0.15;
+            sphere.rotation.x = elapsedTime * 0.1;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- GSAP SCROLL ANIMATIONS ---
+        gsap.registerPlugin(ScrollTrigger);
+
+        // 1. Initial Load Animations
+        gsap.from("#heroTitle", { duration: 1.5, y: 50, opacity: 0, ease: "power4.out", delay: 0.2 });
+        gsap.from("#heroSub", { duration: 1.5, y: 30, opacity: 0, ease: "power4.out", delay: 0.4 });
+        gsap.from("#heroTerminal", { duration: 1.5, x: 50, opacity: 0, ease: "power4.out", delay: 0.6 });
+
+        // 2. Control the 3D Sphere with Scroll
+        gsap.to(sphere.scale, {
+            x: 2.5, y: 2.5, z: 2.5,
+            ease: "none",
+            scrollTrigger: { trigger: ".hero-split", start: "top top", end: "bottom top", scrub: true }
+        });
+        gsap.to(sphere.material, {
+            opacity: 0.6,
+            ease: "none",
+            scrollTrigger: { trigger: ".hero-split", start: "top top", end: "bottom top", scrub: true }
+        });
+
+        // 3. Feature 1 Scrollytelling
+        gsap.to("#feat1", {
+            y: 0, opacity: 1, duration: 1, ease: "power3.out",
+            scrollTrigger: { trigger: "#feat1", start: "top 75%" }
+        });
+        gsap.fromTo("#vis1", 
+            { y: 50 }, 
+            { y: -50, scrollTrigger: { trigger: "#feat1", start: "top bottom", end: "bottom top", scrub: 1 } }
+        );
+
+        // 4. Feature 2 Scrollytelling
+        gsap.to("#feat2", {
+            y: 0, opacity: 1, duration: 1, ease: "power3.out",
+            scrollTrigger: { trigger: "#feat2", start: "top 75%" }
+        });
+        gsap.fromTo("#vis2", 
+            { y: 50 }, 
+            { y: -50, scrollTrigger: { trigger: "#feat2", start: "top bottom", end: "bottom top", scrub: 1 } }
+        );
+    </script>
+</body>
+</html>

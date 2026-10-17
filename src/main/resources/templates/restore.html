@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Restore Identity | LifeOS</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body class="login-body">
+    <div class="login-container">
+        <div class="login-card" style="border: 1px solid #ff4b2b; box-shadow: 0 0 20px rgba(255, 75, 43, 0.2);">
+            <h1 class="logo-text" style="color: #ff4b2b;">⚠️ DEACTIVATED</h1>
+            <p class="subtitle">This identity is currently dormant.</p>
+
+            <div style="margin: 20px 0; color: #ccc; font-size: 0.9rem;">
+                <p>We found your encrypted data archives.</p>
+                <p>Would you like to initiate the <b>Phoenix Protocol</b> to restore your digital life?</p>
+            </div>
+
+            <form th:action="@{/reactivate}" method="post">
+                <button type="submit" class="cyber-btn" style="width: 100%; background: #00ff88; color: black; font-weight: bold;">
+                    ♻️ RESTORE DATA
+                </button>
+            </form>
+
+            <div class="footer-links" style="margin-top: 20px;">
+                <a th:href="@{/}" class="link">Cancel & Exit</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

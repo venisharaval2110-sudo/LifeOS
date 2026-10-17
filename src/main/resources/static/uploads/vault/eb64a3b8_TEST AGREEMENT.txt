@@ -1,0 +1,39 @@
+# TEST AGREEMENT — Independent Creator Services Contract
+
+**Contract Reference:** TEST-AG-104  
+**Date:** 14 October 2026  
+**Client:** Alpha Digital Pvt. Ltd.  
+**Service Provider:** Meet Shah  
+**Location:** Ahmedabad, Gujarat, India
+
+### Clause 1 — Services
+The Service Provider will create 10 promotional images and 5 short videos for the Client.
+
+### Clause 2 — Payment
+The Client will pay INR 20,000 within 45 days after accepting all deliverables. The agreement does not define a clear acceptance process.
+
+### Clause 3 — Scope Changes
+The Client may request unlimited revisions and additional work without additional payment. The Service Provider must comply with all requests.
+
+### Clause 4 — Late Delivery Penalty
+The Service Provider must pay a penalty of 5% of the total contract value for every day of delay. The clause does not specify a maximum penalty.
+
+### Clause 5 — Intellectual Property and Image Rights
+The Client receives an exclusive, worldwide, perpetual and irrevocable licence to use, modify, reproduce, distribute and sublicense all delivered content and photographs. The licence includes use of the Service Provider's name, likeness and image in advertising and AI training. No additional payment or separate consent is required.
+
+### Clause 6 — Liability
+The Service Provider is responsible for all losses, damages, indirect losses and third-party claims related to the project, with no stated financial cap.
+
+### Clause 7 — Termination
+The Client may terminate the agreement immediately without providing a reason. The Service Provider has no equivalent termination right. The contract does not specify payment for completed but unpaid work following termination.
+
+### Clause 8 — Confidentiality
+The Service Provider must keep all Client information confidential indefinitely. The contract does not define exceptions for information already public or disclosures required by law.
+
+### Clause 9 — Disputes and Governing Law
+Any dispute must be resolved through arbitration in London, United Kingdom, under the laws of England and Wales. Both parties are stated to operate from Ahmedabad, India. The clause does not specify the arbitration rules.
+
+### Clause 10 — Entire Agreement
+This document constitutes the entire agreement between the parties. No additional schedules or written amendments are attached.
+
+**End of Test Agreement**

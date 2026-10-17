@@ -1,0 +1,1470 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>LifeOS | Physical Sync</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+        :root { 
+            --neon-blue: #00f2fe; --neon-purple: #b000ff; --neon-teal: #00E5FF;
+            --neon-red: #ff4b2b; --neon-green: #00ff88; --neon-yellow: #ffea00; 
+            --glass-dark: rgba(10, 15, 25, 0.85); --border: rgba(255, 255, 255, 0.1); 
+        }
+        
+        body { margin: 0; font-family: 'Inter', sans-serif; background: #020305; color: white; display: flex; height: 100vh; overflow: hidden; width: 100vw; perspective: 1000px; touch-action: manipulation; }
+        
+        /* --- GLOBAL ANIMATIONS --- */
+        @keyframes slideUpFade { 
+            from { opacity: 0; transform: translateY(40px) scale(0.98); } 
+            to { opacity: 1; transform: translateY(0) scale(1); } 
+        }
+        @keyframes float { 0% { transform: translateY(0px); box-shadow: 0 0 25px rgba(0, 229, 255, 0.3); } 50% { transform: translateY(-8px); box-shadow: 0 15px 35px rgba(0, 229, 255, 0.6); } 100% { transform: translateY(0px); box-shadow: 0 0 25px rgba(0, 229, 255, 0.3); } }
+        @keyframes neonFlicker { 0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { text-shadow: 0 0 15px rgba(0, 255, 136, 0.5); opacity: 1; } 20%, 22%, 24%, 55% { text-shadow: none; opacity: 0.7; } }
+        @keyframes pulseEnergy { 0% { box-shadow: 0 0 10px var(--glow-color); } 50% { box-shadow: 0 0 25px var(--glow-color); } 100% { box-shadow: 0 0 10px var(--glow-color); } }
+        
+        /* Subtle Grid Floor */
+        .grid-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; z-index: -2; pointer-events: none; }
+        .grid-bg { content: ""; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background-image: linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px); background-size: 60px 60px; transform: rotateX(60deg) translateY(-100px) translateZ(-200px); }
+
+        /* --- MAIN VIEW --- */
+        .main-view { flex: 1; padding: 40px 50px; overflow-y: auto; overflow-x: hidden; position: relative; display: flex; flex-direction: column; gap: 35px; z-index: 1; perspective: 1500px; }
+
+        .dashboard-header { border-bottom: 1px solid var(--border); padding-bottom: 25px; display: flex; justify-content: space-between; align-items: flex-end; flex-shrink: 0; animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .header-left h1 { font-family: 'Syncopate'; font-size: 2.2rem; margin: 0; text-shadow: 0 0 20px rgba(255,255,255,0.1); }
+        .header-left p { font-size: 1rem; color: #888; margin-top: 10px; }
+        .highlight { color: var(--neon-green); animation: neonFlicker 5s infinite alternate; display: inline-block; }
+
+        /* --- SUB-NAVIGATION BAR --- */
+        .sub-nav { display: flex; gap: 15px; margin-bottom: 25px; border-bottom: 1px solid var(--border); padding-bottom: 20px; flex-wrap: wrap; animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both; }
+        .sub-nav a { color: #888; text-decoration: none; padding: 12px 25px; border-radius: 8px; font-family: 'Syncopate'; font-size: 0.85rem; font-weight: bold; transition: all 0.3s ease; white-space: nowrap; border: 1px solid transparent; display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.6); position: relative; overflow: hidden; }
+        .sub-nav a:hover { border-color: rgba(255,255,255,0.2); color: white; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+        .sub-nav a.active { background: rgba(0, 255, 136, 0.15); color: var(--neon-green); border-color: var(--neon-green); box-shadow: 0 0 20px rgba(0, 255, 136, 0.3); }
+
+        /* --- DASHBOARD GRID & 3D PANELS --- */
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 35px; padding-bottom: 50px; }
+        .full-width { grid-column: 1 / -1; }
+        
+        .module-panel { 
+            background: rgba(8, 12, 18, 0.85); border: 1px solid rgba(255,255,255,0.05); border-radius: 20px; 
+            padding: 30px; position: relative; backdrop-filter: blur(15px); 
+            display: flex; flex-direction: column; 
+            transform-style: preserve-3d; transition: transform 0.1s; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+            /* Fixed opacity ghosting bug using 'both' fill-mode */
+            animation: slideUpFade 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        
+        .module-panel:nth-child(1) { animation-delay: 0.1s; }
+        .module-panel:nth-child(2) { animation-delay: 0.2s; }
+        .module-panel:nth-child(3) { animation-delay: 0.3s; }
+        .module-panel:nth-child(4) { animation-delay: 0.4s; }
+        .module-panel:nth-child(5) { animation-delay: 0.5s; }
+        .module-panel:nth-child(6) { animation-delay: 0.6s; }
+
+        .panel-title { font-family: 'Syncopate'; font-size: 1.1rem; color: white; margin: 0 0 25px 0; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px; transform: translateZ(20px); }
+
+        .glow-btn { position: relative; overflow: hidden; transition: all 0.3s; }
+        .glow-btn::after { content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%; background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0) 100%); transform: skewX(-25deg); transition: all 0.7s ease; }
+        .glow-btn:hover::after { left: 200%; }
+
+        /* --- 1. ADVANCED POWER LEVEL TELEMETRY (PR VAULT) --- */
+        .power-header { display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.8); padding: 20px 30px; border-radius: 15px; border: 1px solid #333; margin-bottom: 25px; box-shadow: inset 0 0 20px rgba(0,0,0,0.9); transform: translateZ(30px); transition: all 0.3s ease; }
+        .power-level-box { display: flex; align-items: baseline; gap: 10px; }
+        .power-label { font-family: 'Syncopate'; font-size: 0.9rem; color: #aaa; }
+        .power-value { font-family: 'Courier New', monospace; font-size: 3.5rem; color: var(--neon-yellow); font-weight: bold; text-shadow: 0 0 15px rgba(255, 234, 0, 0.8), 0 0 30px rgba(255, 234, 0, 0.4); line-height: 1; }
+        
+        .xp-container { flex: 1; margin: 0 40px; display: flex; flex-direction: column; gap: 10px; }
+        .xp-track { width: 100%; height: 16px; background: #0a0a0a; border-radius: 8px; overflow: hidden; border: 1px solid #333; box-shadow: inset 0 2px 10px rgba(0,0,0,1); position: relative; }
+        .xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffea00, #ff8c00); transition: width 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; box-shadow: 0 0 15px rgba(255, 234, 0, 0.6); }
+        .xp-fill::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: repeating-linear-gradient(45deg, rgba(255,255,255,0.2) 0, rgba(255,255,255,0.2) 10px, transparent 10px, transparent 20px); animation: moveStripes 1s linear infinite; }
+        @keyframes moveStripes { 0% { background-position: 0 0; } 100% { background-position: 28px 0; } }
+        .xp-text { font-family: 'Courier New', monospace; font-size: 0.85rem; color: #888; text-align: right; letter-spacing: 1px; font-weight: bold; }
+
+        .pr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; transform: translateZ(10px); }
+        .pr-card { position: relative; overflow: hidden; border-radius: 12px; padding: 2px; background: #050505; transform-style: preserve-3d; transition: transform 0.1s, box-shadow 0.3s; box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+        .pr-card::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: conic-gradient(from 0deg, transparent 70%, var(--neon-yellow) 100%); animation: spinBorder 4s linear infinite; z-index: 0; opacity: 0.5; transition: opacity 0.3s; }
+        .pr-card:hover::before { opacity: 1; animation-duration: 2s; }
+        @keyframes spinBorder { 100% { transform: rotate(360deg); } }
+        .pr-card-content { background: rgba(10, 15, 20, 0.95); border-radius: 10px; padding: 20px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; position: relative; z-index: 1; backdrop-filter: blur(10px); box-sizing: border-box; }
+        .pr-card:hover { transform: translateY(-8px); box-shadow: 0 15px 30px rgba(0,0,0,0.9), 0 0 25px rgba(255, 234, 0, 0.2); }
+        .pr-name { font-family: 'Syncopate'; font-size: 0.85rem; color: #ccc; font-weight: bold; letter-spacing: 1px; display: flex; justify-content: space-between; transition: color 0.3s; }
+        .pr-card:hover .pr-name { color: white; }
+        .pr-value-container { text-align: center; margin: 15px 0; }
+        .pr-val-num { font-family: 'Courier New', monospace; font-size: 2.2rem; color: white; font-weight: bold; text-shadow: 0 0 10px rgba(255,255,255,0.4); display: inline-block; transition: transform 0.3s; }
+        .pr-card:hover .pr-val-num { transform: scale(1.1); color: var(--neon-yellow); text-shadow: 0 0 15px rgba(255,234,0,0.6); }
+        .pr-unit { font-size: 1rem; color: var(--neon-yellow); font-family: 'Syncopate'; margin-left: 5px; }
+        .pr-date { font-family: 'Inter'; font-size: 0.7rem; color: #666; text-align: center; }
+        .pr-override-btn { background: transparent; border: 1px solid #444; color: #aaa; padding: 8px 12px; border-radius: 6px; font-family: 'Syncopate'; font-size: 0.65rem; font-weight: bold; cursor: pointer; transition: all 0.3s; width: 100%; margin-top: 10px; }
+        .pr-card:hover .pr-override-btn { border-color: var(--neon-yellow); color: var(--neon-yellow); }
+        .pr-override-btn:hover { background: rgba(255, 234, 0, 0.15); box-shadow: 0 0 15px rgba(255, 234, 0, 0.5); color: white;}
+        .delete-pr-btn { color: #444; cursor: pointer; transition: 0.3s; font-size: 1rem; }
+        .pr-card:hover .delete-pr-btn { color: #888; }
+        .delete-pr-btn:hover { color: var(--neon-red) !important; text-shadow: 0 0 10px var(--neon-red); transform: scale(1.2) rotate(90deg); }
+
+        /* --- BIOLOGICAL AGE ENGINE --- */
+        .longevity-core { display: flex; flex-direction: column; gap: 20px; padding: 10px; transform: translateZ(20px); }
+        .age-box { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.6); border: 1px solid #222; border-radius: 12px; padding: 20px; }
+        .age-label { font-family: 'Syncopate'; font-size: 0.8rem; color: #888; display: flex; flex-direction: column; gap: 5px; }
+        .age-label span { font-family: 'Inter'; font-size: 0.65rem; color: #555; }
+        .age-val { font-family: 'Courier New', monospace; font-size: 2.8rem; font-weight: bold; text-shadow: 0 0 15px rgba(255,255,255,0.2); }
+        
+        .chrono-val { color: white; }
+        .bio-val { color: var(--neon-green); text-shadow: 0 0 20px rgba(0, 255, 136, 0.8); animation: pulseEnergy 2s infinite; --glow-color: rgba(0, 255, 136, 0.2); }
+        
+        .cell-health-container { margin-top: 10px; }
+        .cell-health-header { display: flex; justify-content: space-between; font-family: 'Syncopate'; font-size: 0.7rem; color: #ccc; margin-bottom: 8px; }
+        .cell-bar-bg { width: 100%; height: 8px; background: #111; border-radius: 4px; overflow: hidden; border: 1px solid #333; }
+        .cell-bar-fill { width: 92%; height: 100%; background: linear-gradient(90deg, #00ff88, #00b3ff); box-shadow: 0 0 10px #00ff88; }
+
+        /* --- REGENERATION CHAMBER (NEW DESIGN) --- */
+        .regen-core { display: flex; flex-direction: column; align-items: center; padding: 10px; transform: translateZ(20px); height: 100%; justify-content: space-between; }
+        .ecg-monitor { width: 100%; height: 110px; background: rgba(0,0,0,0.8); border: 1px solid #333; border-radius: 12px; position: relative; overflow: hidden; box-shadow: inset 0 0 20px rgba(0,0,0,1); display: flex; align-items: center; }
+        .ecg-grid { position: absolute; width: 100%; height: 100%; background-image: linear-gradient(rgba(176, 0, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(176, 0, 255, 0.1) 1px, transparent 1px); background-size: 15px 15px; z-index: 0; }
+        
+        .ecg-svg { width: 200%; height: 100%; position: relative; z-index: 1; transform: translateX(0); }
+        .ecg-line { fill: none; stroke: var(--neon-purple); stroke-width: 3; filter: drop-shadow(0 0 8px var(--neon-purple)); stroke-linecap: round; stroke-linejoin: round; transition: all 0.5s ease-in-out; }
+        
+        .readiness-hud { display: flex; justify-content: space-between; width: 100%; margin-top: 25px; align-items: stretch; }
+        .readiness-left { display: flex; flex-direction: column; justify-content: space-between; }
+        .readiness-right { display: flex; align-items: center; justify-content: center; padding-left: 25px; border-left: 1px solid #333; }
+        
+        .readiness-score { font-family: 'Courier New', monospace; font-size: 3.5rem; color: var(--neon-purple); font-weight: bold; text-shadow: 0 0 20px rgba(176, 0, 255, 0.6); transition: all 0.3s; line-height: 0.9; margin: 5px 0; }
+        .readiness-score span { font-size: 1.2rem; }
+        .scan-status-text { font-size: 0.65rem; color: #555; height: 10px; font-family: 'Inter'; letter-spacing: 1px; }
+        
+        /* Tactile Manual Button */
+        .tactile-btn { background: rgba(176, 0, 255, 0.05); border: 1px solid var(--neon-purple); color: var(--neon-purple); padding: 10px 15px; border-radius: 8px; font-family: 'Syncopate'; font-size: 0.7rem; font-weight: bold; cursor: pointer; transition: all 0.3s; margin-top: 15px; display: flex; align-items: center; gap: 8px; }
+        .tactile-btn:hover { background: var(--neon-purple); color: white; box-shadow: 0 0 15px rgba(176, 0, 255, 0.5); }
+
+        /* Hollywood Thumbprint Scanner */
+        .thumb-pad-container { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .thumb-pad { width: 75px; height: 95px; border: 2px solid #444; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 3rem; color: #444; cursor: pointer; position: relative; overflow: hidden; transition: all 0.3s; background: rgba(0,0,0,0.6); user-select: none; box-shadow: inset 0 0 15px rgba(0,0,0,1); }
+        .thumb-pad:hover { border-color: var(--neon-blue); color: var(--neon-blue); box-shadow: 0 0 20px rgba(0, 242, 254, 0.2); }
+        
+        .thumb-pad.scanning-active { border-color: var(--neon-blue); color: var(--neon-blue); box-shadow: 0 0 30px rgba(0, 242, 254, 0.5), inset 0 0 20px rgba(0, 242, 254, 0.3); transform: scale(0.95); animation: pulseEnergy 1s infinite; --glow-color: rgba(0, 242, 254, 0.6); }
+        .thumb-pad::after { content: ''; position: absolute; top: -10px; left: 0; width: 100%; height: 4px; background: var(--neon-blue); box-shadow: 0 0 15px var(--neon-blue); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+        .thumb-pad.scanning-active::after { opacity: 1; animation: thumbScan 1.2s ease-in-out infinite alternate; }
+        @keyframes thumbScan { 0% { top: 0%; } 100% { top: 95%; } }
+        
+        .thumb-pad.scan-success { border-color: var(--neon-green); color: var(--neon-green); box-shadow: 0 0 30px rgba(0, 255, 136, 0.5); }
+        .thumb-label { font-family: 'Syncopate'; font-size: 0.65rem; font-weight: bold; color: #666; text-align: center; letter-spacing: 1px; transition: color 0.3s; }
+
+        /* --- FUEL STACK INJECTOR PANEL --- */
+        .cockpit-panel { 
+            display: flex; flex-direction: column; gap: 15px; 
+            background: rgba(0,0,0,0.8); padding: 25px; border-radius: 15px; 
+            border: 1px solid #222; box-shadow: inset 0 0 30px rgba(0,0,0,1); 
+            margin-top: 10px; max-height: 380px; overflow-y: auto; transition: all 0.3s; transform: translateZ(20px);
+        }
+        .cockpit-panel:hover { border-color: rgba(0, 242, 254, 0.3); }
+        
+        .cockpit-panel::-webkit-scrollbar { width: 6px; }
+        .cockpit-panel::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 4px; }
+        .cockpit-panel::-webkit-scrollbar-thumb { background: var(--neon-blue); border-radius: 4px; }
+
+        .fuel-switch-container { 
+            display: flex; flex-direction: row; align-items: center; justify-content: space-between; 
+            background: rgba(255,255,255,0.02); padding: 12px 25px; border-radius: 10px; 
+            border-left: 4px solid #333; border-right: 1px solid #111; border-top: 1px solid #111; border-bottom: 1px solid #111;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; overflow: hidden;
+        }
+        .fuel-switch-container:hover { background: rgba(255,255,255,0.05); transform: translateX(5px); }
+        
+        .fuel-switch-container.engaged { 
+            border-left-color: var(--neon-blue); 
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.15) 0%, rgba(0,0,0,0.05) 100%);
+            background-size: 200% 100%;
+            box-shadow: inset 5px 0 20px rgba(0, 242, 254, 0.2), 0 0 15px rgba(0, 242, 254, 0.1);
+            animation: fluidShift 3s ease infinite alternate;
+        }
+        @keyframes fluidShift { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
+
+        .switch-label { font-family: 'Syncopate'; font-size: 0.9rem; color: #888; font-weight: bold; letter-spacing: 1px; transition: all 0.3s; flex: 1; position: relative; z-index: 2; }
+        .fuel-switch-container.engaged .switch-label { color: white; text-shadow: 0 0 15px rgba(0, 242, 254, 0.9); }
+        
+        .toggle-group { display: flex; align-items: center; gap: 20px; position: relative; z-index: 2; }
+
+        .fuel-toggle { 
+            appearance: none; width: 70px; height: 34px; background: #050505; 
+            border: 3px solid #111; border-radius: 6px; position: relative; 
+            cursor: pointer; transition: all 0.3s ease; box-shadow: inset 0 0 15px rgba(0,0,0,1); outline: none; margin: 0;
+        }
+        .fuel-toggle::before { 
+            content: ''; position: absolute; top: 3px; left: 3px; width: 28px; height: 22px; 
+            background: linear-gradient(to right, #444, #1a1a1a); border-radius: 3px; 
+            box-shadow: 2px 0 5px rgba(0,0,0,0.9), inset 0 1px 1px rgba(255,255,255,0.2); 
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+        }
+        .fuel-toggle:checked { border-color: var(--neon-blue); background: rgba(0, 242, 254, 0.05); box-shadow: 0 0 20px rgba(0, 242, 254, 0.3), inset 0 0 15px rgba(0, 242, 254, 0.4); }
+        .fuel-toggle:checked::before { left: 33px; background: linear-gradient(to right, var(--neon-blue), #0088cc); box-shadow: -2px 0 15px rgba(0, 242, 254, 0.8), inset 0 2px 4px rgba(255,255,255,0.8); }
+        .delete-fuel-btn { color: #444; cursor: pointer; transition: all 0.3s; font-size: 1.1rem; }
+        .delete-fuel-btn:hover { color: var(--neon-red); text-shadow: 0 0 15px var(--neon-red); transform: scale(1.3) rotate(90deg); }
+
+        /* --- AUTOPHAGY FASTING ENGINE --- */
+        .fasting-core { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px 0; transform: translateZ(25px); position: relative; }
+        .core-glow { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, rgba(0, 229, 255, 0.2) 0%, transparent 70%); opacity: 0; transition: opacity 0.5s ease, transform 0.5s ease; pointer-events: none; z-index: 0; }
+        .fasting-core.is-active .core-glow { opacity: 1; transform: translate(-50%, -50%) scale(1.5); animation: pulseEnergy 3s infinite alternate; --glow-color: rgba(0, 229, 255, 0.1); }
+        .progress-ring-container { position: relative; display: flex; justify-content: center; align-items: center; width: 280px; height: 280px; margin: 0 auto; transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 1; }
+        .progress-ring-container:hover { transform: scale(1.05) translateZ(10px); }
+        .progress-ring__circle_bg { stroke: rgba(0, 229, 255, 0.05); }
+        .progress-ring__circle { stroke: var(--neon-teal); stroke-dasharray: 816.8; stroke-dashoffset: 816.8; transition: stroke-dashoffset 1s linear; transform: rotate(-90deg); transform-origin: 50% 50%; stroke-linecap: round; filter: drop-shadow(0 0 15px rgba(0, 229, 255, 0.6)); }
+        .progress-ring__inner_spin { stroke: rgba(0, 229, 255, 0.3); transform-origin: 50% 50%; animation: spinRing 20s linear infinite; }
+        @keyframes spinRing { 100% { transform: rotate(360deg); } }
+        .timer-display { position: absolute; display: flex; flex-direction: column; align-items: center; width: 100%; z-index: 2; }
+        .time-left { font-family: 'Courier New', monospace; font-size: 3.5rem; color: white; text-shadow: 0 0 20px rgba(0, 229, 255, 0.4); font-weight: bold; line-height: 1; margin-bottom: 5px; transition: all 0.3s; }
+        .fasting-core.is-active .time-left { text-shadow: 0 0 30px rgba(0, 229, 255, 0.9), 0 0 10px white; animation: textPulse 2s infinite alternate; }
+        @keyframes textPulse { 0% { transform: scale(1); } 100% { transform: scale(1.02); } }
+        .phase-text { font-family: 'Syncopate'; font-size: 0.65rem; color: var(--neon-teal); letter-spacing: 2px; text-transform: uppercase; background: rgba(0,0,0,0.8); padding: 4px 10px; border-radius: 4px; border: 1px solid rgba(0, 229, 255, 0.3); transition: all 0.3s; }
+        .fasting-core.is-active .phase-text { border-color: var(--neon-teal); box-shadow: 0 0 15px rgba(0, 229, 255, 0.4); color: white; }
+        .fast-btn { margin-top: 35px; background: transparent; color: var(--neon-teal); border: 2px solid var(--neon-teal); padding: 15px 40px; border-radius: 12px; font-family: 'Syncopate'; font-weight: bold; font-size: 1rem; cursor: pointer; display: flex; align-items: center; gap: 10px; letter-spacing: 1px; transition: all 0.3s; }
+        .fast-btn:hover { background: rgba(0, 229, 255, 0.1); box-shadow: 0 0 25px rgba(0, 229, 255, 0.5); transform: translateY(-3px) scale(1.02); }
+        .fast-btn.active { border-color: var(--neon-red); color: var(--neon-red); animation: pulseEnergy 1.5s infinite; --glow-color: rgba(255, 75, 43, 0.6); }
+        .fast-btn.active:hover { background: rgba(255, 75, 43, 0.15); box-shadow: 0 0 35px rgba(255, 75, 43, 0.8); }
+
+        /* --- UNIFIED EXERTION LOG --- */
+        .exertion-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; transform: translateZ(15px); }
+        .exertion-btn { background: rgba(0,0,0,0.6); border: 1px solid #222; padding: 20px; border-radius: 12px; color: #ccc; font-family: 'Syncopate'; font-size: 0.8rem; font-weight: bold; cursor: pointer; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); display: flex; flex-direction: column; align-items: center; gap: 10px; position: relative; overflow: hidden; width: 100%; }
+        .exertion-btn i.main-icon { font-size: 1.5rem; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .exertion-btn:hover { border-color: var(--neon-purple); box-shadow: 0 15px 25px rgba(0,0,0,0.9), 0 0 25px rgba(176, 0, 255, 0.4); color: white; background: rgba(176, 0, 255, 0.15); transform: translateY(-5px) scale(1.02); }
+        .exertion-btn:hover i.main-icon { transform: scale(1.3); color: var(--neon-purple); text-shadow: 0 0 20px var(--neon-purple); }
+        .delete-ex-btn { position: absolute; top: 10px; right: 12px; color: #444; cursor: pointer; transition: all 0.3s; font-size: 1rem; z-index: 5; }
+        .delete-ex-btn:hover { color: var(--neon-red); text-shadow: 0 0 15px var(--neon-red); transform: scale(1.3) rotate(90deg); }
+
+        .log-history { background: rgba(0,0,0,0.8); border: 1px solid #222; border-radius: 12px; padding: 15px; max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; transition: border-color 0.3s; transform: translateZ(10px); }
+        .log-history:hover { border-color: rgba(176, 0, 255, 0.4); box-shadow: inset 0 0 20px rgba(176,0,255,0.1); }
+        .log-history::-webkit-scrollbar { width: 6px; }
+        .log-history::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 4px; }
+        .log-history::-webkit-scrollbar-thumb { background: var(--neon-purple); border-radius: 4px; }
+        .log-entry { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; background: rgba(255,255,255,0.02); border-left: 2px solid var(--neon-purple); border-radius: 6px; font-family: 'Inter'; font-size: 0.85rem; transition: all 0.3s; }
+        .log-entry:hover { background: rgba(176, 0, 255, 0.08); transform: translateX(8px); border-left-width: 4px; box-shadow: 0 5px 10px rgba(0,0,0,0.5); }
+        .log-time { font-family: 'Courier New', monospace; color: #888; font-size: 0.75rem; }
+        .log-delete { cursor: pointer; color: #555; transition: all 0.3s; }
+        .log-delete:hover { color: var(--neon-red); transform: scale(1.3) rotate(90deg); text-shadow: 0 0 10px var(--neon-red); }
+
+        .add-btn { background: transparent; color: var(--neon-yellow); border: 1px solid var(--neon-yellow); padding: 6px 14px; border-radius: 6px; font-family: 'Syncopate'; font-size: 0.7rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .add-btn:hover { background: rgba(255, 234, 0, 0.15); box-shadow: 0 0 25px rgba(255, 234, 0, 0.5); transform: translateY(-2px) scale(1.05); color: white; }
+
+        /* --- MODALS (INCLUDING TACTILE SYNC) --- */
+        .custom-modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.9); z-index: 100000; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; backdrop-filter: blur(10px); }
+        .custom-modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .custom-modal-box { background: rgba(8, 12, 16, 0.95); border: 1px solid #555; border-radius: 15px; padding: 40px; width: 100%; max-width: 400px; box-shadow: 0 20px 50px rgba(0,0,0,1); transform: translateY(100px) scale(0.9); transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); opacity: 0; }
+        .custom-modal-overlay.active .custom-modal-box { transform: translateY(0) scale(1); opacity: 1; text-align: left; }
+        
+        .purple-theme { border-color: var(--neon-purple); box-shadow: 0 0 50px rgba(176, 0, 255, 0.3); }
+        .purple-theme .modal-input:focus { border-color: var(--neon-purple); box-shadow: 0 0 20px rgba(176, 0, 255, 0.3); transform: translateY(-2px); }
+        .yellow-theme { border-color: var(--neon-yellow); box-shadow: 0 0 50px rgba(255, 234, 0, 0.3); }
+        .yellow-theme .modal-input:focus { border-color: var(--neon-yellow); box-shadow: 0 0 20px rgba(255, 234, 0, 0.3); transform: translateY(-2px); }
+        .blue-theme { border-color: var(--neon-blue); box-shadow: 0 0 50px rgba(0, 242, 254, 0.3); }
+        .blue-theme .modal-input:focus { border-color: var(--neon-blue); box-shadow: 0 0 20px rgba(0, 242, 254, 0.3); transform: translateY(-2px); }
+
+        .modal-input { width: 100%; height: 48px; background: rgba(14, 22, 44, 0.85); border: 1px solid rgba(99, 140, 210, 0.35); padding: 0 15px; border-radius: 10px; color: #f8fafc; font-family: 'Inter', sans-serif; font-size: 0.95rem; font-weight: 500; outline: none; box-shadow: inset 0 2px 4px rgba(0,0,0,0.25); transition: all 0.25s ease; box-sizing: border-box; margin-bottom: 15px; text-transform: uppercase; }
+        .modal-input::placeholder { color: #788da8; opacity: 1; }
+        .modal-input:hover { border-color: rgba(99, 140, 255, 0.55); background: rgba(18, 28, 52, 0.9); }
+        
+        .modal-btn-group { display: flex; gap: 15px; margin-top: 15px; justify-content: flex-end; }
+        .btn-cancel { background: transparent; border: 1px solid #444; color: #888; padding: 10px 20px; border-radius: 8px; font-family: 'Syncopate'; font-size: 0.8rem; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+        .btn-cancel:hover { border-color: var(--neon-red); color: var(--neon-red); transform: translateY(-2px); }
+        .btn-confirm-purple { background: rgba(176, 0, 255, 0.1); color: var(--neon-purple); border: 1px solid var(--neon-purple); padding: 10px 25px; border-radius: 8px; font-family: 'Syncopate'; font-size: 0.8rem; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+        .btn-confirm-purple:hover { background: var(--neon-purple); color: white; box-shadow: 0 0 25px rgba(176, 0, 255, 0.6); transform: translateY(-2px) scale(1.05); }
+        .btn-confirm-yellow { background: rgba(255, 234, 0, 0.1); color: var(--neon-yellow); border: 1px solid var(--neon-yellow); padding: 10px 25px; border-radius: 8px; font-family: 'Syncopate'; font-size: 0.8rem; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+        .btn-confirm-yellow:hover { background: var(--neon-yellow); color: black; box-shadow: 0 0 25px rgba(255, 234, 0, 0.6); transform: translateY(-2px) scale(1.05); }
+        .btn-confirm-blue { background: rgba(0, 242, 254, 0.1); color: var(--neon-blue); border: 1px solid var(--neon-blue); padding: 10px 25px; border-radius: 8px; font-family: 'Syncopate'; font-size: 0.8rem; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+        .btn-confirm-blue:hover { background: var(--neon-blue); color: black; box-shadow: 0 0 25px rgba(0, 242, 254, 0.6); transform: translateY(-2px) scale(1.05); }
+
+        /* Tactile Sync Specific CSS */
+        .sync-beat-effect { transform: scale(1.02); box-shadow: 0 0 50px rgba(176, 0, 255, 0.6); border-color: #d400ff !important; }
+        .sync-complete-effect { border-color: #00ff88 !important; box-shadow: 0 0 50px rgba(0, 255, 136, 0.4) !important; }
+        .sync-bpm-display { font-family: 'Courier New', monospace; font-size: 5rem; font-weight: bold; text-shadow: 0 0 20px rgba(176, 0, 255, 0.8); margin: 15px 0 5px 0; color: white; transition: all 0.3s; }
+        .sync-complete-effect .sync-bpm-display { color: #00ff88; text-shadow: 0 0 30px rgba(0, 255, 136, 0.8); }
+        .sync-status { color: #888; font-size: 0.85rem; letter-spacing: 2px; margin-bottom: 20px; min-height: 20px; transition: all 0.3s; }
+        .sync-tap-btn { background: rgba(176, 0, 255, 0.1); color: #fff; border: 2px dashed #b000ff; padding: 20px 40px; font-family: 'Syncopate'; font-weight: bold; font-size: 1.2rem; border-radius: 12px; cursor: pointer; transition: 0.1s; width: 100%; margin-top: 20px; user-select: none; }
+        .sync-tap-btn:active, .sync-tap-btn.active-state { background: #b000ff; color: white; box-shadow: 0 0 30px #b000ff; transform: scale(0.95); }
+        .sync-tap-btn:disabled { opacity: 0.5; cursor: not-allowed; border-color: #555; background: transparent; box-shadow: none; }
+        .sync-progress-container { width: 100%; height: 6px; background: #111; border-radius: 3px; margin-top: 20px; overflow: hidden; display: none; }
+        .sync-progress-fill { height: 100%; width: 0%; background: #b000ff; transition: width 0.2s; }
+        .sync-diagnostic { font-family: 'Syncopate'; font-size: 0.85rem; font-weight: bold; margin-top: 20px; margin-bottom: 10px; letter-spacing: 1px; opacity: 0; transform: translateY(10px); transition: all 0.5s ease; }
+        .sync-diagnostic.visible { opacity: 1; transform: translateY(0); }
+
+    </style>
+<style>
+:root{
+  --bg-0:#05060F; --bg-1:#0A0C18;
+  --glass:rgba(18,22,40,0.55); --glass-2:rgba(24,29,52,0.5);
+  --stroke:rgba(255,255,255,0.07); --stroke-2:rgba(255,255,255,0.15);
+  --txt:rgba(238,242,255,0.95); --txt-2:rgba(178,188,224,0.6); --txt-3:rgba(150,160,200,0.4);
+  --violet:#8B5CF6; --cyan:#2DD4F0; --magenta:#F0489B; --lime:#34E5B0;
+  --amber:#FBBF54; --blue:#3B9EFF; --red:#FF5468; --fire:#FB7324;
+}
+.side{ position: sticky; top: 12px; align-self: flex-start; width: 260px; flex-shrink: 0; box-sizing: border-box; margin:12px 0 12px 12px;padding:12px 12px;border-radius:20px;
+    background:linear-gradient(180deg,rgba(22,26,46,.65),rgba(12,15,28,.65));
+    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--stroke);
+    display:flex;flex-direction:column;gap:4px;overflow: hidden; height: calc(100vh - 24px);
+    transition: width 0.3s cubic-bezier(.22,.61,.36,1); overflow-x: hidden; z-index: 100;}
+  .side::-webkit-scrollbar{display: none;} .side { -ms-overflow-style: none; scrollbar-width: none; }
+  .side .brand{display:flex;align-items:center;gap:10px;padding:2px 4px}
+  .side .logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--violet),var(--cyan));box-shadow:0 0 22px rgba(139,92,246,.55),inset 0 0 12px rgba(255,255,255,.25)}
+  .side .logo svg{width:20px;height:20px;color:#fff}
+  .side .brand h1{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:18px;font-weight:700; margin: 0; color:#fff;}
+  .side .brand h1 b{font-weight:400;color:var(--txt-2);font-size:14px}
+
+  .side .profile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 8px;border-radius:16px;
+    background:linear-gradient(180deg, rgba(30, 26, 72, .55), rgba(20, 18, 52, .55));border:1px solid rgba(255,255,255,.05)}
+  .side .avatar{position:relative;width:54px;height:54px}
+  .side .avatar .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#8B5CF6,#2DD4F0,#F0489B,#8B5CF6);box-shadow:0 0 24px rgba(139,92,246,.5); animation: sideSpin 6s linear infinite;}
+  @keyframes sideSpin{to{transform:rotate(360deg)}}
+  .side .avatar .disk{position:absolute;inset:4px;border-radius:50%;background:#0B0D1B;display:grid;place-items:center;overflow:hidden;padding:2px;}
+  .side .avatar .disk img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
+  .side .avatar .edit{position:absolute;bottom:0px;right:0px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+    background:#181B2E;border:1px solid var(--stroke-2);color:var(--txt-2);cursor:pointer;transition:0.2s;z-index:5;}
+  .side .avatar .edit:hover{color:#fff;background:var(--violet);border-color:var(--violet);}
+  .side .avatar .edit svg{width:12px;height:12px}
+  .side .profile .nm{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:15px;font-weight:600; text-align: center; color:#fff;}
+  .side .tier{display:flex;align-items:center;gap:5px;font-family:'JetBrains Mono', monospace;font-size:9px;font-weight:600;letter-spacing:1px;padding:4px 10px;border-radius:20px;
+    color:#FDE68A;background:rgba(251,191,84,.12);border:1px solid rgba(251,191,84,.35)}
+  .side .tier svg{width:10px;height:10px}
+
+  .side nav{display:flex;flex-direction:column;gap:2px}
+  .side .nav-i{display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:10px;color:var(--txt-2);
+    font-size:13px;font-weight:500;cursor:pointer;position:relative;transition:.25s ease;border:1px solid transparent; text-decoration:none;}
+  .side .nav-i svg.mi{width:16px;height:16px;flex:none;opacity:.85}
+  .side .nav-i:hover{color:var(--txt);background:rgba(255,255,255,.04)}
+  .side .nav-i.on{color:#fff;background:linear-gradient(90deg,rgba(59,130,246,.3),rgba(139,92,246,.16));border-color:rgba(99,140,255,.4);box-shadow:0 4px 20px rgba(59,130,246,.18)}
+  .side .nav-i.on svg.mi{opacity:1}
+  .side .nav-i .chev{margin-left:auto;width:14px;height:14px;opacity:.5}
+
+  .side .storage{padding:14px;border-radius:14px;background:linear-gradient(180deg, rgba(30, 26, 72, .55), rgba(20, 18, 52, .55));border:1px solid rgba(255,255,255,.05)}
+  .side .storage .sh{display:flex;justify-content:space-between;font-size:11px;color:var(--txt-2)}
+  .side .storage .sh b{color:var(--txt);font-weight:600}
+  .side .bar{height:5px;border-radius:6px;background:rgba(255,255,255,.07);margin:8px 0 6px;overflow:hidden}
+  .side .bar span{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--cyan),var(--violet));box-shadow:0 0 10px rgba(139,92,246,.6);transition:width 1.3s ease}
+  .side .storage .sv{font-family:'JetBrains Mono', monospace;font-size:9.5px;color:var(--txt-3)}
+
+  .side .upsell{padding:14px;border-radius:14px;text-align:center;background:linear-gradient(150deg,rgba(139,92,246,.16),rgba(240,72,155,.1));border:1px solid rgba(139,92,246,.3)}
+  .side .upsell .crown{width:28px;height:28px;margin:0 auto 6px;border-radius:8px;display:grid;place-items:center;background:rgba(251,191,84,.16);color:var(--amber)}
+  .side .upsell .crown svg{width:15px;height:15px}
+  .side .upsell h5{font-size:10.5px;color:var(--txt-2);font-weight:500; margin:0;}
+  .side .upsell b{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:12.5px;display:block;margin:2px 0 3px;background:linear-gradient(90deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .side .upsell p{font-size:9.5px;color:var(--txt-3);margin-bottom:10px}
+  .side .upbtn{width:100%;padding:8px;border:none;border-radius:9px;font-family:'Inter', sans-serif;font-size:12px;font-weight:600;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+    background:linear-gradient(90deg,var(--violet),var(--magenta));box-shadow:0 6px 20px rgba(139,92,246,.4);transition:.25s ease; text-decoration:none;}
+  .side .upbtn svg{width:14px;height:14px}
+  .side .upbtn:hover{transform:translateY(-1px);box-shadow:0 8px 26px rgba(139,92,246,.55)}
+  .side .collapse{display:flex;align-items:center;justify-content:center;gap:4px;padding:10px;border-radius:10px;font-size:12px;color:var(--txt-2);cursor:pointer;border:1px solid var(--stroke);transition:.22s}
+  .side .collapse:hover{color:#fff;border-color:var(--stroke-2)}
+  .side .collapse svg{width:13px;height:13px}
+
+  /* Collapse Logic */
+  .side.collapsed { width: 84px; }
+  .side.collapsed .brand h1, .side.collapsed .profile .nm, .side.collapsed .tier, .side.collapsed .storage, .side.collapsed .upsell { display: none; }
+  .side.collapsed .nav-i { justify-content: center; font-size: 0; padding: 12px 0; }
+  .side.collapsed .nav-i .chev { display: none; }
+  .side.collapsed .collapse { font-size: 0; justify-content: center; }
+  .side.collapsed .avatar { width: 46px; height: 46px; }
+  .side.collapsed .avatar .edit { display: none; }
+  .side.collapsed .brand { justify-content: center; padding: 0; }
+</style>
+</head>
+<body>
+
+    <div class="grid-container"><div class="grid-bg"></div></div>
+
+    <div id="exerciseModalOverlay" class="custom-modal-overlay">
+        <div class="custom-modal-box purple-theme">
+            <h3 style="margin-top: 0; color: var(--neon-purple); font-family: 'Syncopate'; font-size: 1.1rem; letter-spacing: 1px;">NEW EXERCISE</h3>
+            <p style="font-size: 0.8rem; color: #aaa; margin-bottom: 20px;">Define a new physical tracking category.</p>
+            <input type="text" id="newExerciseName" class="modal-input" placeholder="e.g., SWIMMING, YOGA..." autocomplete="off">
+            <div class="modal-btn-group">
+                <button class="btn-cancel" onclick="closeExerciseModal()">CANCEL</button>
+                <button class="btn-confirm-purple glow-btn" onclick="saveNewExercise()">ADD TO GRID</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="addPrModalOverlay" class="custom-modal-overlay">
+        <div class="custom-modal-box yellow-theme">
+            <h3 style="margin-top: 0; color: var(--neon-yellow); font-family: 'Syncopate'; font-size: 1.1rem; letter-spacing: 1px;">NEW PR CATEGORY</h3>
+            <p style="font-size: 0.8rem; color: #aaa; margin-bottom: 20px;">Track a new hardware output metric.</p>
+            <input type="text" id="newPrName" class="modal-input" placeholder="e.g., BENCH PRESS" autocomplete="off">
+            <input type="text" id="newPrUnit" class="modal-input" placeholder="UNIT (e.g., KG, LBS, MIN)" autocomplete="off">
+            <div class="modal-btn-group">
+                <button class="btn-cancel" onclick="closeAddPrModal()">CANCEL</button>
+                <button class="btn-confirm-yellow glow-btn" onclick="saveNewPrCategory()">CREATE VAULT</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="updatePrModalOverlay" class="custom-modal-overlay">
+        <div class="custom-modal-box yellow-theme">
+            <h3 style="margin-top: 0; color: var(--neon-yellow); font-family: 'Syncopate'; font-size: 1.1rem; letter-spacing: 1px;">OVERRIDE PR</h3>
+            <p style="font-size: 0.8rem; color: #aaa; margin-bottom: 20px;">Input your new maximum output.</p>
+            <input type="hidden" id="updatePrId">
+            <input type="text" id="updatePrValue" class="modal-input" placeholder="Enter new record..." autocomplete="off">
+            <div class="modal-btn-group">
+                <button class="btn-cancel" onclick="closeUpdatePrModal()">CANCEL</button>
+                <button class="btn-confirm-yellow glow-btn" onclick="submitPrUpdate()">LOCK IN (+100 XP)</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="addFuelModalOverlay" class="custom-modal-overlay">
+        <div class="custom-modal-box blue-theme">
+            <h3 style="margin-top: 0; color: var(--neon-blue); font-family: 'Syncopate'; font-size: 1.1rem; letter-spacing: 1px;">NEW FUEL</h3>
+            <p style="font-size: 0.8rem; color: #aaa; margin-bottom: 20px;">Synthesize a new stack input to the breaker box.</p>
+            <input type="text" id="newFuelName" class="modal-input" placeholder="e.g., OMEGA-3, ZMA, BCAA..." autocomplete="off">
+            <div class="modal-btn-group">
+                <button class="btn-cancel" onclick="closeAddFuelModal()">CANCEL</button>
+                <button class="btn-confirm-blue glow-btn" onclick="saveNewFuel()">INJECT TO PANEL</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tactileSyncModalOverlay" class="custom-modal-overlay">
+        <div class="custom-modal-box purple-theme" id="syncModalBox" style="text-align: center;">
+            <i class="fa-solid fa-xmark" style="position: absolute; top: 20px; right: 20px; color: #555; cursor: pointer; font-size: 1.2rem; transition: color 0.2s, transform 0.25s ease;" onclick="closeTactileSync()" onmouseover="this.style.color='#ff4b2b'; this.style.transform='rotate(90deg)';" onmouseout="this.style.color='#555'; this.style.transform='rotate(0deg)';"></i>
+            
+            <h2 style="color: var(--neon-purple); margin-top: 0; transition: color 0.3s;" id="syncMainTitle">TACTILE SYNC</h2>
+            <div class="sync-status" id="syncStatusText">AWAITING INPUT...</div>
+            
+            <div class="sync-bpm-display" id="syncBpmText">--</div>
+            <div style="font-size: 0.8rem; color: #555;" id="syncSubText">BEATS PER MINUTE</div>
+            
+            <div class="sync-diagnostic" id="syncDiagnosticText"></div>
+            
+            <div class="sync-progress-container" id="syncProgressContainer">
+                <div class="sync-progress-fill" id="syncProgressFill"></div>
+            </div>
+
+            <button class="sync-tap-btn" id="syncTapBtn" onmousedown="registerTap()" ontouchstart="registerTap()">
+                [ TAP TO PULSE ]
+            </button>
+            <div id="syncHintText" style="font-size: 0.6rem; color: #666; margin-top: 15px;">* OR PRESS SPACEBAR IN RHYTHM</div>
+        </div>
+    </div>
+  <!-- ===================== ICONS ===================== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <symbol id="i-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-vault" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V12l2 1"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-1 5 3 3 0 0 0 2 4 3 3 0 0 0 5 1V4a3 3 0 0 0-1 0zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 1 5 3 3 0 0 1-2 4 3 3 0 0 1-5 1"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-chevl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/><path d="M19 4v3M20.5 5.5h-3M5 17v2M6 18H4"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></symbol>
+  </defs></svg>
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="side">
+    <div class="brand"><div class="logo"><svg><use href="#i-logo"/></svg></div><h1>LifeOS <b>2.0</b></h1></div>
+
+    <div class="profile">
+      <div class="avatar">
+          <div class="ring"></div>
+          <div class="disk" style="padding: 2px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg, #3B82F6, #8B5CF6); border-radius:50%;">
+             <th:block th:if="${session.loggedInUser != null and session.loggedInUser.profileImagePath != null and !session.loggedInUser.profileImagePath.isEmpty()}">
+                <img id="sidebarAvatar" th:src="@{'/uploads/' + ${session.loggedInUser.profileImagePath}}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;" alt="Avatar" />
+             </th:block>
+             <th:block th:unless="${session.loggedInUser != null and session.loggedInUser.profileImagePath != null and !session.loggedInUser.profileImagePath.isEmpty()}">
+                <div style="font-size:20px; font-weight:800; color:#fff;" th:text="${#strings.substring(currentUser.firstName ?: currentUser.email, 0, 1).toUpperCase()}">V</div>
+             </th:block>
+          </div>
+          <div class="edit" id="editAvatarBtn" title="Change Avatar"><svg><use href="#i-edit"/></svg></div>
+        </div>
+      <div class="nm" th:text="${currentUser.firstName ?: currentUser.email}">Meet Rathod</div>
+      <div class="tier" th:if="${currentUser.subscriptionTier == 'PRO_COMMANDER'}"><svg><use href="#i-crown"/></svg>PRO COMMANDER</div>
+    </div>
+
+    <nav>
+      <a href="/dashboard" class="nav-i"><svg class="mi"><use href="#i-grid"/></svg>Dashboard</a>
+      <a href="/digital-vault" class="nav-i"><svg class="mi"><use href="#i-vault"/></svg>Digital Vault</a>
+      <a href="/wellness" class="nav-i on"><svg class="mi"><use href="#i-brain"/></svg>Mental Health</a>
+      <a href="/career" class="nav-i"><svg class="mi"><use href="#i-chart"/></svg>Career Roadmap</a>
+      <a href="/blackbox" class="nav-i"><svg class="mi"><use href="#i-spark"/></svg>LifeOS Synapse</a>
+      <a href="/admin" th:if="${session.loggedInUser != null and session.loggedInUser.role == 'ROLE_ADMIN'}" class="nav-i"><svg class="mi"><use href="#i-terminal"/></svg>Command Deck</a>
+      <a href="/logout" class="nav-i" style="color: #ef4444; margin-top: 4px;"><svg class="mi" style="opacity: 1; color: #ef4444;"><use href="#i-logout"/></svg>Logout</a>
+    </nav>
+    <div class="storage" style="margin-top: 12px;">
+      <div class="sh"><span>Storage Used</span><b th:text="${globalStoragePercent != null ? globalStoragePercent + '%' : '72%'}">72%</b></div>
+      <div class="bar"><span th:data-w="${globalStoragePercentRaw != null ? globalStoragePercentRaw : '72'}"></span></div>
+      <div class="sv" th:text="${globalStorageDisplay != null ? globalStorageDisplay + ' / 10 GB' : '7.15 MB / 10 GB'}">7.15 MB / 10 GB</div>
+    </div>
+
+    <div class="upsell" style="margin-top: 12px;">
+      <div class="crown"><svg><use href="#i-crown"/></svg></div>
+      <h5>Upgrade to</h5><b>ENTERPRISE NEXUS</b><p>Unlock unlimited power</p>
+      <a href="/subscription" class="upbtn" style="text-decoration: none;">Upgrade Now<svg><use href="#i-chev"/></svg></a>
+    </div>
+    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px;"><div class="collapse"><svg><use href="#i-chevl"/></svg>Collapse</div></div>
+  </aside>
+
+    <main class="main-view">
+        
+        <div class="dashboard-header">
+            <div class="header-left">
+                <h1>PHYSICAL <span class="highlight">SYNC</span></h1>
+                <p>Hardware maintenance, telemetry, and execution logging.</p>
+            </div>
+        </div>
+
+        <div class="sub-nav">
+            <a th:href="@{/wellness}"><i class="fa-solid fa-satellite-dish"></i> HUB</a>
+            <a th:href="@{/wellness/sanctuary}"><i class="fa-solid fa-headphones"></i> SANCTUARY</a>
+            <a th:href="@{/wellness/vision}"><i class="fa-solid fa-eye"></i> VISION DECK</a>
+            <a th:href="@{/wellness/physical}" class="active"><i class="fa-solid fa-dumbbell"></i> PHYSICAL SYNC</a>
+        </div>
+
+        <div class="dashboard-grid">
+            
+            <div class="module-panel full-width" style="border-top: 2px solid var(--neon-yellow);">
+                <div class="panel-title">
+                    <span><i class="fa-solid fa-bolt" style="color: var(--neon-yellow);"></i> POWER LEVEL TELEMETRY (PR VAULT)</span>
+                    <button class="add-btn glow-btn" onclick="openAddPrModal()">
+                        <i class="fa-solid fa-plus"></i> ADD METRIC
+                    </button>
+                </div>
+                
+                <div class="power-header">
+                    <div class="power-level-box">
+                        <span class="power-label">LVL</span>
+                        <span class="power-value cyber-text" id="powerLvlDisplay" data-final="1">0</span>
+                    </div>
+                    
+                    <div class="xp-container">
+                        <div class="xp-track">
+                            <div class="xp-fill" id="powerXpFill"></div>
+                        </div>
+                        <div class="xp-text"><span id="powerXpDisplay" class="cyber-text" data-final="0">0</span> / 500 XP TO NEXT LEVEL</div>
+                    </div>
+                    
+                    <i class="fa-solid fa-ranking-star" style="font-size: 2.5rem; color: rgba(255, 234, 0, 0.7); text-shadow: 0 0 25px rgba(255,234,0,0.8); animation: float 3s ease-in-out infinite;"></i>
+                </div>
+
+                <div class="pr-grid" id="prGridContainer"></div>
+            </div>
+
+            <div class="module-panel" style="border-top: 2px solid var(--neon-green);">
+                <div class="panel-title">
+                    <span><i class="fa-solid fa-hourglass-half" style="color: var(--neon-green);"></i> LONGEVITY ENGINE</span>
+                </div>
+                
+                <div class="longevity-core">
+                    <div class="age-box">
+                        <div class="age-label">CHRONOLOGICAL <span>Standard Time</span></div>
+                        <div class="age-val chrono-val" id="chronoAgeDisplay">18.0000000</div>
+                    </div>
+                    
+                    <div class="age-box">
+                        <div class="age-label">BIOLOGICAL <span>Optimized Core</span></div>
+                        <div class="age-val bio-val" id="bioAgeDisplay">16.4500000</div>
+                    </div>
+                    
+                    <div class="cell-health-container">
+                        <div class="cell-health-header"><span>CELLULAR HEALTH INDEX</span> <span>92% OPTIMAL</span></div>
+                        <div class="cell-bar-bg">
+                            <div class="cell-bar-fill"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="module-panel" style="border-top: 2px solid var(--neon-purple);">
+                <div class="panel-title">
+                    <span><i class="fa-solid fa-bed-pulse" style="color: var(--neon-purple);"></i> REGENERATION CHAMBER</span>
+                </div>
+                
+                <div class="regen-core">
+                    <div class="ecg-monitor" id="dashboardEcgMonitor">
+                        <div class="ecg-grid"></div>
+                        <div class="ecg-svg" id="ecgSvgContainer" style="width: 200%; height: 100%; position: relative; z-index: 1;">
+                            <svg viewBox="0 0 500 100" preserveAspectRatio="none" style="width: 100%; height: 100%;">
+                                <path class="ecg-line" id="ecgPath" d="M0,50 L50,50 L60,20 L70,80 L80,50 L200,50 L210,10 L220,90 L230,50 L350,50 L360,30 L370,70 L380,50 L500,50" />
+                            </svg>
+                        </div>
+                    </div>
+                    
+                    <div class="readiness-hud">
+                        <div class="readiness-left">
+                            <div>
+                                <div style="font-family: 'Syncopate'; font-size: 0.7rem; color: #888;">CNS READINESS</div>
+                                <div class="readiness-score" id="dashboardReadinessScore">--<span>%</span></div>
+                                <div id="dashboardScanStatus" class="scan-status-text">AWAITING DATA</div>
+                            </div>
+                            <button class="tactile-btn" onclick="openTactileSync()">
+                                <i class="fa-solid fa-hand-pointer"></i> TACTILE SYNC
+                            </button>
+                        </div>
+                        
+                        <div class="readiness-right">
+                            <div class="thumb-pad-container">
+                                <div class="thumb-pad" id="thumbPad" onmousedown="startHoldScan(event)" onmouseup="cancelHoldScan(event)" onmouseleave="cancelHoldScan(event)" ontouchstart="startHoldScan(event)" ontouchend="cancelHoldScan(event)">
+                                    <i class="fa-solid fa-fingerprint"></i>
+                                </div>
+                                <div class="thumb-label" id="thumbLabel">HOLD TO SCAN</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="module-panel" style="border-top: 2px solid var(--neon-blue);">
+                <div class="panel-title">
+                    <span><i class="fa-solid fa-flask-vial" style="color: var(--neon-blue);"></i> FUEL STACK INJECTOR</span>
+                    <button class="add-btn glow-btn" style="color: var(--neon-blue); border-color: var(--neon-blue);" onclick="openAddFuelModal()">
+                        <i class="fa-solid fa-plus"></i> ADD FUEL
+                    </button>
+                </div>
+                <div class="cockpit-panel" id="fuelStackPanel">
+                    </div>
+            </div>
+
+            <div class="module-panel" style="border-top: 2px solid var(--neon-teal);">
+                <div class="panel-title">
+                    <span><i class="fa-solid fa-dna" style="color: var(--neon-teal);"></i> AUTOPHAGY & FASTING</span>
+                </div>
+                
+                <div class="fasting-core" id="fastingCore">
+                    <div class="core-glow"></div>
+                    <div class="progress-ring-container">
+                        <svg width="280" height="280">
+                            <circle class="progress-ring__circle_bg" cx="140" cy="140" r="130" fill="transparent" stroke-width="12" />
+                            <circle id="innerSpinRing" class="progress-ring__inner_spin" cx="140" cy="140" r="110" fill="transparent" stroke-width="2" stroke-dasharray="10 15" />
+                            <circle id="fastRing" class="progress-ring__circle" cx="140" cy="140" r="130" fill="transparent" stroke-width="12" />
+                        </svg>
+                        
+                        <div class="timer-display">
+                            <div class="time-left" id="fastTimer">16:00:00</div>
+                            <div class="phase-text" id="fastPhase">SYSTEM IDLE</div>
+                        </div>
+                    </div>
+                    
+                    <button id="fastBtn" class="fast-btn glow-btn" onclick="toggleFast()">
+                        <i class="fa-solid fa-power-off"></i> <span id="fastBtnText">INITIATE FAST (16H)</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="module-panel full-width" style="border-top: 2px solid var(--neon-purple);">
+                <div class="panel-title">
+                    <span><i class="fa-solid fa-stopwatch-20" style="color: var(--neon-purple);"></i> EXERTION & RECOVERY LOG</span>
+                    <button class="add-btn glow-btn" style="color: var(--neon-purple); border-color: var(--neon-purple);" onclick="openExerciseModal()">
+                        <i class="fa-solid fa-plus"></i> ADD CUSTOM
+                    </button>
+                </div>
+                
+                <div class="exertion-grid" id="exertionGrid"></div>
+                <div class="log-history" id="workoutLog"></div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // --- 3D PARALLAX ENGINE ---
+        function initParallax() {
+            document.querySelectorAll('.module-panel, .pr-card').forEach(panel => {
+                panel.addEventListener('mousemove', e => {
+                    let rect = panel.getBoundingClientRect();
+                    let x = e.clientX - rect.left - rect.width / 2;
+                    let y = e.clientY - rect.top - rect.height / 2;
+                    let multi = panel.classList.contains('pr-card') ? 10 : 25;
+                    panel.style.transform = `perspective(1000px) rotateX(${-y / multi}deg) rotateY(${x / multi}deg) translateY(-5px)`;
+                });
+                panel.addEventListener('mouseleave', () => {
+                    panel.style.transform = `perspective(1000px) rotateX(0) rotateY(0) translateY(0)`;
+                });
+            });
+        }
+
+        // --- CYBER-SCRAMBLE DECRYPTION EFFECT ---
+        function scrambleText(element) {
+            const finalValue = element.getAttribute('data-final');
+            if(!finalValue) return;
+            
+            const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$%^&*";
+            let iterations = 0;
+            const maxIterations = 15; 
+            
+            const interval = setInterval(() => {
+                element.innerText = finalValue.toString().split('').map(c => {
+                    if(c === ' ' || c === ':') return c;
+                    return chars[Math.floor(Math.random() * chars.length)];
+                }).join('');
+                
+                iterations++;
+                if(iterations >= maxIterations) {
+                    clearInterval(interval);
+                    element.innerText = finalValue;
+                }
+            }, 40); 
+        }
+
+        function triggerAllScrambles() {
+            document.querySelectorAll('.cyber-text').forEach(el => {
+                scrambleText(el);
+            });
+        }
+
+        // --- LONGEVITY ENGINE ANIMATOR ---
+        function initLongevityEngine() {
+            let chrono = 18.04382910; 
+            let bio = 16.45210842;    
+
+            setInterval(() => {
+                chrono += 0.00000015;
+                bio += 0.00000005; 
+                
+                document.getElementById('chronoAgeDisplay').innerText = chrono.toFixed(8);
+                document.getElementById('bioAgeDisplay').innerText = bio.toFixed(8);
+            }, 50);
+        }
+
+        // --- REGENERATION CHAMBER & SCANNERS LOGIC ---
+        let ecgAnimation;
+        
+        function animateEcg() {
+            const svg = document.getElementById('ecgSvgContainer');
+            let pos = 0;
+            ecgAnimation = setInterval(() => {
+                pos -= 2;
+                if (pos <= -100) pos = 0;
+                svg.style.transform = `translateX(${pos}%)`;
+            }, 20);
+        }
+        
+        function calculateReadinessFromBpm(bpm) {
+            if (bpm < 60) return Math.floor(Math.random() * (100 - 95 + 1)) + 95; 
+            if (bpm >= 60 && bpm <= 80) return Math.floor(Math.random() * (94 - 80 + 1)) + 80; 
+            if (bpm > 80 && bpm <= 100) return Math.floor(Math.random() * (79 - 60 + 1)) + 60; 
+            return Math.floor(Math.random() * (59 - 30 + 1)) + 30; 
+        }
+
+        // --- 1. THE HOLLYWOOD BIO-SCAN (PRESS AND HOLD) ---
+        let holdTimer;
+        let isHolding = false;
+
+        function startHoldScan(e) {
+            if(e) e.preventDefault(); 
+            if(isHolding) return;
+            isHolding = true;
+
+            const pad = document.getElementById('thumbPad');
+            const label = document.getElementById('thumbLabel');
+            const path = document.getElementById('ecgPath');
+            const statusText = document.getElementById('dashboardScanStatus');
+
+            pad.classList.add('scanning-active');
+            label.innerText = "SCANNING...";
+            label.style.color = "#00f2fe";
+
+            statusText.innerText = "ANALYZING BIOMETRICS...";
+            statusText.style.color = "#00f2fe";
+            path.style.stroke = "#00f2fe";
+            path.style.filter = "drop-shadow(0 0 10px #00f2fe)";
+            path.setAttribute('d', 'M0,50 L20,30 L40,80 L60,10 L80,90 L100,50 L120,20 L140,70 L160,10 L180,90 L200,50 L250,10 L300,90 L350,20 L400,80 L450,10 L500,90');
+
+            // Must hold for exactly 3 seconds
+            holdTimer = setTimeout(finishHoldScan, 3000); 
+        }
+
+        function cancelHoldScan(e) {
+            if(e) e.preventDefault();
+            if(!isHolding) return;
+            
+            clearTimeout(holdTimer);
+            isHolding = false;
+
+            const pad = document.getElementById('thumbPad');
+            const label = document.getElementById('thumbLabel');
+            const path = document.getElementById('ecgPath');
+            const statusText = document.getElementById('dashboardScanStatus');
+
+            pad.classList.remove('scanning-active');
+            
+            // Only show error if they didn't succeed yet
+            if(statusText.innerText === "ANALYZING BIOMETRICS...") {
+                label.innerText = "HOLD FAILED";
+                label.style.color = "#ff4b2b";
+                
+                statusText.innerText = "SCAN ABORTED";
+                statusText.style.color = "#ff4b2b";
+                path.style.stroke = "var(--neon-purple)";
+                path.style.filter = "drop-shadow(0 0 8px var(--neon-purple))";
+                path.setAttribute('d', 'M0,50 L50,50 L60,20 L70,80 L80,50 L200,50 L210,10 L220,90 L230,50 L350,50 L360,30 L370,70 L380,50 L500,50');
+
+                setTimeout(() => {
+                    label.innerText = "HOLD TO SCAN";
+                    label.style.color = "#888";
+                }, 1500);
+            }
+        }
+
+        function finishHoldScan() {
+            isHolding = false;
+            
+            const pad = document.getElementById('thumbPad');
+            const label = document.getElementById('thumbLabel');
+            const path = document.getElementById('ecgPath');
+            const scoreText = document.getElementById('dashboardReadinessScore');
+            const statusText = document.getElementById('dashboardScanStatus');
+
+            pad.classList.remove('scanning-active');
+            pad.classList.add('scan-success');
+            label.innerText = "ACCESS GRANTED";
+            label.style.color = "#00ff88";
+
+            let logs = JSON.parse(localStorage.getItem('lifeos_workouts')) || [];
+            let fakeScore = 95 - (logs.length * 8); 
+            if (fakeScore < 30) fakeScore = 34; 
+
+            statusText.innerText = "AUTO-SCAN COMPLETE";
+            statusText.style.color = "#00ff88";
+
+            path.style.stroke = "#00ff88";
+            path.style.filter = "drop-shadow(0 0 10px #00ff88)";
+            path.setAttribute('d', 'M0,50 Q25,48 50,50 T100,50 T150,50 T200,50 T250,50 T300,50 T350,50 T400,50 T450,50 T500,50');
+
+            scoreText.innerHTML = `${fakeScore}<span>%</span>`;
+            scoreText.style.color = "#00ff88";
+            scoreText.style.textShadow = "0 0 20px rgba(0, 255, 136, 0.6)";
+
+            setTimeout(() => {
+                pad.classList.remove('scan-success');
+                label.innerText = "HOLD TO SCAN";
+                label.style.color = "#888";
+            }, 3000);
+        }
+
+        // --- 2. THE REAL TACTILE SYNC ---
+        let syncTaps = [];
+        const requiredSyncTaps = 8; 
+        let syncComplete = false;
+
+        function openTactileSync() {
+            syncTaps = [];
+            syncComplete = false;
+            document.getElementById('syncBpmText').innerText = "--";
+            document.getElementById('syncBpmText').style.color = "white";
+            document.getElementById('syncBpmText').style.textShadow = "0 0 20px rgba(176, 0, 255, 0.8)";
+            
+            document.getElementById('syncStatusText').innerText = "AWAITING INPUT...";
+            document.getElementById('syncStatusText').style.color = "#888";
+            
+            document.getElementById('syncDiagnosticText').classList.remove('visible');
+            document.getElementById('syncProgressFill').style.width = "0%";
+            document.getElementById('syncProgressContainer').style.display = "none";
+            
+            const btn = document.getElementById('syncTapBtn');
+            btn.disabled = false;
+            btn.innerText = "[ TAP TO PULSE ]";
+            
+            const box = document.getElementById('syncModalBox');
+            box.className = 'custom-modal-box purple-theme';
+            box.style.borderColor = "";
+            box.style.boxShadow = "";
+            
+            document.getElementById('syncMainTitle').style.color = "var(--neon-purple)";
+            document.getElementById('syncHintText').style.display = "block";
+            
+            document.getElementById('tactileSyncModalOverlay').classList.add('active');
+        }
+
+        function closeTactileSync() { 
+            document.getElementById('tactileSyncModalOverlay').classList.remove('active'); 
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (event.code === 'Space' && document.getElementById('tactileSyncModalOverlay').classList.contains('active')) {
+                event.preventDefault(); 
+                registerTap();
+                const btn = document.getElementById('syncTapBtn');
+                btn.classList.add('active-state');
+                setTimeout(() => btn.classList.remove('active-state'), 100);
+            }
+        });
+
+        function registerTap() {
+            if (syncComplete) return;
+
+            const currentTime = Date.now();
+            const progCont = document.getElementById('syncProgressContainer');
+            const progFill = document.getElementById('syncProgressFill');
+            const box = document.getElementById('syncModalBox');
+            const bpmText = document.getElementById('syncBpmText');
+            const statusText = document.getElementById('syncStatusText');
+            
+            progCont.style.display = "block";
+            box.classList.add('sync-beat-effect');
+            setTimeout(() => box.classList.remove('sync-beat-effect'), 100);
+
+            if (syncTaps.length > 0 && currentTime - syncTaps[syncTaps.length - 1] > 3000) {
+                syncTaps = [];
+                bpmText.innerText = "--";
+                statusText.innerText = "CONNECTION LOST. RETRYING...";
+                statusText.style.color = "#ff4b2b";
+                progFill.style.width = "0%";
+            }
+            
+            syncTaps.push(currentTime);
+            progFill.style.width = `${(syncTaps.length / requiredSyncTaps) * 100}%`;
+            
+            if (syncTaps.length >= 2) {
+                let totalDuration = 0;
+                for (let i = 1; i < syncTaps.length; i++) {
+                    totalDuration += (syncTaps[i] - syncTaps[i - 1]);
+                }
+                
+                const averageInterval = totalDuration / (syncTaps.length - 1);
+                const bpm = Math.round(60000 / averageInterval);
+                
+                if (bpm > 30 && bpm < 220) {
+                    bpmText.innerText = bpm;
+                    statusText.innerText = `SYNC LOCKED. TRACKING... (${syncTaps.length}/${requiredSyncTaps})`;
+                    statusText.style.color = "#b000ff";
+                }
+
+                // If Complete
+                if (syncTaps.length >= requiredSyncTaps) {
+                    syncComplete = true;
+                    document.getElementById('syncTapBtn').disabled = true;
+                    document.getElementById('syncTapBtn').innerText = "[ DATA SECURED ]";
+                    document.getElementById('syncHintText').style.display = "none";
+                    progCont.style.display = "none";
+                    
+                    box.classList.add('sync-complete-effect');
+                    statusText.innerText = "BIOMETRIC SCAN COMPLETE";
+                    statusText.style.color = "#00ff88";
+                    document.getElementById('syncMainTitle').style.color = "#00ff88";
+
+                    let finalBpm = parseInt(bpmText.innerText);
+                    let diagMsg = "";
+                    let diagColor = "";
+
+                    if (finalBpm < 50) { diagMsg = "[ DEEP RECOVERY / LOW METABOLIC STATE ]"; diagColor = "#00f2fe"; }
+                    else if (finalBpm >= 50 && finalBpm <= 100) { diagMsg = "[ OPTIMAL RESTING RHYTHM ]"; diagColor = "#00ff88"; }
+                    else if (finalBpm > 100 && finalBpm <= 140) { diagMsg = "[ ELEVATED OUTPUT / ACTIVE ZONE ]"; diagColor = "#ffea00"; }
+                    else { diagMsg = "[ HIGH EXERTION / ANAEROBIC LOAD ]"; diagColor = "#ff4b2b"; }
+
+                    const diagText = document.getElementById('syncDiagnosticText');
+                    diagText.innerText = diagMsg;
+                    diagText.style.color = diagColor;
+                    diagText.style.textShadow = `0 0 15px ${diagColor}`;
+                    
+                    setTimeout(() => {
+                        diagText.classList.add('visible');
+                        box.style.borderColor = diagColor;
+                        box.style.boxShadow = `0 0 50px ${diagColor}66`; 
+                        bpmText.style.color = diagColor;
+                        bpmText.style.textShadow = `0 0 30px ${diagColor}CC`;
+                        document.getElementById('syncMainTitle').style.color = diagColor;
+                        
+                        // APPLY TO MAIN DASHBOARD AFTER 2 SECONDS
+                        setTimeout(() => {
+                            closeTactileSync();
+                            
+                            // Calculate Readiness
+                            let readiness = calculateReadinessFromBpm(finalBpm);
+                            
+                            // Update Dashboard UI
+                            const scoreText = document.getElementById('dashboardReadinessScore');
+                            const path = document.getElementById('ecgPath');
+                            const dashStatusText = document.getElementById('dashboardScanStatus');
+                            
+                            scoreText.innerHTML = `${readiness}<span>%</span>`;
+                            scoreText.style.color = diagColor;
+                            scoreText.style.textShadow = `0 0 20px ${diagColor}`;
+                            
+                            dashStatusText.innerText = `MANUAL SYNC: ${finalBpm} BPM`;
+                            dashStatusText.style.color = diagColor;
+                            
+                            path.style.stroke = diagColor;
+                            path.style.filter = `drop-shadow(0 0 10px ${diagColor})`;
+                            path.setAttribute('d', 'M0,50 Q25,48 50,50 T100,50 T150,50 T200,50 T250,50 T300,50 T350,50 T400,50 T450,50 T500,50');
+                            
+                        }, 2500);
+
+                    }, 300);
+                }
+            } else {
+                statusText.innerText = "CALCULATING INTERVAL...";
+                statusText.style.color = "#ffea00";
+            }
+        }
+
+        // --- 1. POWER LEVEL TELEMETRY (PR VAULT) ---
+        let totalXp = 0;
+
+        function initPowerVault() {
+            totalXp = parseInt(localStorage.getItem('lifeos_power_xp')) || 0;
+            updatePowerUI();
+
+            let prs = JSON.parse(localStorage.getItem('lifeos_pr_metrics'));
+            if (!prs || prs.length === 0) {
+                prs = [
+                    { id: 1, name: "BENCH PRESS", value: "100", unit: "KG", date: "PENDING" },
+                    { id: 2, name: "FASTEST 5K", value: "00:00", unit: "MIN", date: "PENDING" }
+                ];
+                localStorage.setItem('lifeos_pr_metrics', JSON.stringify(prs));
+            }
+            renderPrGrid(prs);
+        }
+
+        function updatePowerUI() {
+            let level = Math.floor(totalXp / 500) + 1;
+            let currentXp = totalXp % 500;
+            let fillPercent = (currentXp / 500) * 100;
+
+            let lvlDisplay = document.getElementById('powerLvlDisplay');
+            let xpDisplay = document.getElementById('powerXpDisplay');
+            
+            lvlDisplay.setAttribute('data-final', level);
+            xpDisplay.setAttribute('data-final', currentXp);
+            
+            scrambleText(lvlDisplay);
+            scrambleText(xpDisplay);
+            
+            document.getElementById('powerXpFill').style.width = fillPercent + "%";
+        }
+
+        function renderPrGrid(prs) {
+            const container = document.getElementById('prGridContainer');
+            container.innerHTML = '';
+
+            prs.forEach(pr => {
+                container.innerHTML += `
+                    <div class="pr-card">
+                        <div class="pr-card-content">
+                            <div class="pr-name">
+                                ${pr.name}
+                                <i class="fa-solid fa-xmark delete-pr-btn" onclick="deletePrMetric(${pr.id})" title="Delete Metric"></i>
+                            </div>
+                            <div class="pr-value-container">
+                                <div class="pr-val-num cyber-text" data-final="${pr.value}">${pr.value}</div>
+                                <span class="pr-unit">${pr.unit}</span>
+                            </div>
+                            <div class="pr-date">RECORD SET: ${pr.date}</div>
+                            <button class="pr-override-btn glow-btn" onclick="openUpdatePrModal(${pr.id})">
+                                [ OVERRIDE PR ]
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            triggerAllScrambles();
+            setTimeout(() => initParallax(), 100);
+        }
+
+        function openAddPrModal() {
+            document.getElementById('newPrName').value = '';
+            document.getElementById('newPrUnit').value = '';
+            document.getElementById('addPrModalOverlay').classList.add('active');
+        }
+        function closeAddPrModal() { document.getElementById('addPrModalOverlay').classList.remove('active'); }
+
+        function saveNewPrCategory() {
+            let name = document.getElementById('newPrName').value.trim().toUpperCase();
+            let unit = document.getElementById('newPrUnit').value.trim().toUpperCase();
+            
+            if (name && unit) {
+                let prs = JSON.parse(localStorage.getItem('lifeos_pr_metrics')) || [];
+                prs.push({ id: Date.now(), name: name, value: "0", unit: unit, date: "PENDING" });
+                localStorage.setItem('lifeos_pr_metrics', JSON.stringify(prs));
+                renderPrGrid(prs);
+                closeAddPrModal();
+            } else {
+                alert("Please provide a name and a unit.");
+            }
+        }
+
+        function deletePrMetric(id) {
+            let prs = JSON.parse(localStorage.getItem('lifeos_pr_metrics')) || [];
+            prs = prs.filter(pr => pr.id !== id);
+            localStorage.setItem('lifeos_pr_metrics', JSON.stringify(prs));
+            renderPrGrid(prs);
+        }
+
+        function openUpdatePrModal(id) {
+            document.getElementById('updatePrId').value = id;
+            document.getElementById('updatePrValue').value = '';
+            document.getElementById('updatePrModalOverlay').classList.add('active');
+        }
+        function closeUpdatePrModal() { document.getElementById('updatePrModalOverlay').classList.remove('active'); }
+
+        function submitPrUpdate() {
+            let id = parseInt(document.getElementById('updatePrId').value);
+            let newVal = document.getElementById('updatePrValue').value.trim();
+            
+            if (newVal) {
+                let prs = JSON.parse(localStorage.getItem('lifeos_pr_metrics')) || [];
+                let pr = prs.find(p => p.id === id);
+                if (pr) {
+                    pr.value = newVal;
+                    pr.date = new Date().toLocaleDateString();
+                    localStorage.setItem('lifeos_pr_metrics', JSON.stringify(prs));
+                    
+                    totalXp += 100;
+                    localStorage.setItem('lifeos_power_xp', totalXp);
+                    
+                    updatePowerUI();
+                    renderPrGrid(prs);
+                    closeUpdatePrModal();
+                }
+            }
+        }
+
+        // --- 2. FUEL STACK INJECTOR ---
+        function initFuelStack() {
+            const today = new Date().toLocaleDateString();
+            const lastFuelDate = localStorage.getItem('lifeos_fuel_date');
+            
+            if (lastFuelDate !== today) {
+                localStorage.removeItem('lifeos_fuel_state');
+                localStorage.setItem('lifeos_fuel_date', today);
+            }
+
+            let fuels = JSON.parse(localStorage.getItem('lifeos_custom_fuels'));
+            if (!fuels || fuels.length === 0) {
+                fuels = [
+                    { id: 'whey', name: 'WHEY PRO' },
+                    { id: 'creatine', name: 'CREATINE' },
+                    { id: 'multi', name: 'VITAMINS' },
+                    { id: 'pre', name: 'PRE-WORKOUT' }
+                ];
+                localStorage.setItem('lifeos_custom_fuels', JSON.stringify(fuels));
+            }
+
+            let fuelState = JSON.parse(localStorage.getItem('lifeos_fuel_state')) || {};
+            const panel = document.getElementById('fuelStackPanel');
+            panel.innerHTML = '';
+
+            fuels.forEach(fuel => {
+                const isEngaged = fuelState[fuel.id] ? 'checked' : '';
+                const engagedClass = fuelState[fuel.id] ? 'engaged' : '';
+                
+                panel.innerHTML += `
+                    <div class="fuel-switch-container ${engagedClass}" id="container_${fuel.id}">
+                        <span class="switch-label">${fuel.name}</span>
+                        <div class="toggle-group">
+                            <input type="checkbox" id="fuel_${fuel.id}" class="fuel-toggle" ${isEngaged} onchange="engageFuel('${fuel.id}')">
+                            <i class="fa-solid fa-xmark delete-fuel-btn" onclick="deleteFuel('${fuel.id}')" title="Delete Fuel"></i>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function openAddFuelModal() {
+            document.getElementById('newFuelName').value = '';
+            document.getElementById('addFuelModalOverlay').classList.add('active');
+        }
+        function closeAddFuelModal() { document.getElementById('addFuelModalOverlay').classList.remove('active'); }
+
+        function saveNewFuel() {
+            let name = document.getElementById('newFuelName').value.trim().toUpperCase();
+            if (name) {
+                let fuels = JSON.parse(localStorage.getItem('lifeos_custom_fuels')) || [];
+                let newId = 'fuel_' + Date.now();
+                fuels.push({ id: newId, name: name });
+                localStorage.setItem('lifeos_custom_fuels', JSON.stringify(fuels));
+                initFuelStack();
+                closeAddFuelModal();
+            }
+        }
+
+        function deleteFuel(id) {
+            let fuels = JSON.parse(localStorage.getItem('lifeos_custom_fuels')) || [];
+            fuels = fuels.filter(f => f.id !== id);
+            localStorage.setItem('lifeos_custom_fuels', JSON.stringify(fuels));
+            
+            let fuelState = JSON.parse(localStorage.getItem('lifeos_fuel_state')) || {};
+            delete fuelState[id];
+            localStorage.setItem('lifeos_fuel_state', JSON.stringify(fuelState));
+            
+            initFuelStack();
+        }
+
+        function engageFuel(fuelId) {
+            const toggle = document.getElementById(`fuel_${fuelId}`);
+            const container = document.getElementById(`container_${fuelId}`);
+            let fuelState = JSON.parse(localStorage.getItem('lifeos_fuel_state')) || {};
+            
+            fuelState[fuelId] = toggle.checked;
+            localStorage.setItem('lifeos_fuel_state', JSON.stringify(fuelState));
+
+            if (toggle.checked) {
+                container.classList.add('engaged');
+            } else {
+                container.classList.remove('engaged');
+            }
+
+            if (navigator.vibrate) {
+                navigator.vibrate(toggle.checked ? [40, 30, 40] : [30]);
+            }
+        }
+
+        // --- 3. AUTOPHAGY & FASTING ENGINE ---
+        let fastInterval;
+        const FAST_TARGET_HOURS = 16;
+        const FAST_TARGET_MS = FAST_TARGET_HOURS * 60 * 60 * 1000;
+        const RING_CIRCUMFERENCE = 816.8; 
+
+        function initFasting() {
+            const startTime = localStorage.getItem('lifeos_fast_start');
+            if (startTime) {
+                startFastingTimer(parseInt(startTime));
+            } else {
+                resetFastingUI();
+            }
+        }
+
+        function toggleFast() {
+            const startTime = localStorage.getItem('lifeos_fast_start');
+            if (startTime) {
+                localStorage.removeItem('lifeos_fast_start');
+                clearInterval(fastInterval);
+                resetFastingUI();
+            } else {
+                const now = Date.now();
+                localStorage.setItem('lifeos_fast_start', now);
+                startFastingTimer(now);
+            }
+        }
+
+        function startFastingTimer(startTime) {
+            const btn = document.getElementById('fastBtn');
+            const core = document.getElementById('fastingCore');
+            const spinRing = document.getElementById('innerSpinRing');
+            
+            document.getElementById('fastBtnText').innerText = "TERMINATE FAST";
+            btn.classList.add('active');
+            core.classList.add('is-active'); 
+            spinRing.style.animationDuration = '4s'; 
+
+            processFastingTick(startTime);
+            fastInterval = setInterval(() => {
+                processFastingTick(startTime);
+            }, 1000);
+        }
+
+        function processFastingTick(startTime) {
+            const now = Date.now();
+            const elapsedMs = now - startTime;
+            const remainingMs = FAST_TARGET_MS - elapsedMs;
+
+            if (remainingMs <= 0) {
+                updateFastingUI(FAST_TARGET_MS, 0, true);
+            } else {
+                updateFastingUI(elapsedMs, remainingMs, false);
+            }
+        }
+
+        function updateFastingUI(elapsedMs, remainingMs, isComplete) {
+            const elapsedHours = elapsedMs / (1000 * 60 * 60);
+
+            let phase = "SYSTEM IDLE";
+            if (elapsedHours < 2) phase = "BLOOD SUGAR NORMALIZING";
+            else if (elapsedHours >= 2 && elapsedHours < 8) phase = "DIGESTION & ABSORPTION";
+            else if (elapsedHours >= 8 && elapsedHours < 12) phase = "GLYCOGEN DEPLETION";
+            else if (elapsedHours >= 12 && elapsedHours < 14) phase = "FAT BURNING / KETOSIS";
+            else if (elapsedHours >= 14) phase = "AUTOPHAGY & CELL REPAIR";
+
+            if (isComplete) phase = "AUTOPHAGY ACHIEVED";
+            document.getElementById('fastPhase').innerText = phase;
+
+            let totalSeconds = Math.floor(remainingMs / 1000);
+            if (totalSeconds < 0) totalSeconds = 0;
+            let hours = Math.floor(totalSeconds / 3600);
+            let minutes = Math.floor((totalSeconds % 3600) / 60);
+            let seconds = totalSeconds % 60;
+
+            document.getElementById('fastTimer').innerText = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+            const circle = document.getElementById('fastRing');
+            let percent = elapsedMs / FAST_TARGET_MS;
+            if (percent > 1) percent = 1;
+            
+            const offset = RING_CIRCUMFERENCE - (percent * RING_CIRCUMFERENCE);
+            circle.style.strokeDashoffset = offset;
+        }
+
+        function resetFastingUI() {
+            document.getElementById('fastBtnText').innerText = "INITIATE FAST (16H)";
+            document.getElementById('fastBtn').classList.remove('active');
+            document.getElementById('fastingCore').classList.remove('is-active');
+            document.getElementById('fastTimer').innerText = "16:00:00";
+            document.getElementById('fastPhase').innerText = "SYSTEM IDLE";
+            
+            document.getElementById('innerSpinRing').style.animationDuration = '20s';
+
+            const circle = document.getElementById('fastRing');
+            circle.style.strokeDashoffset = RING_CIRCUMFERENCE; 
+        }
+
+        // --- 4. UNIFIED EXERTION GRID WITH DELETE ICONS ---
+        function getIconForExercise(name) {
+            const n = name.toLowerCase();
+            if (n.includes('zumba') || n.includes('dance')) return 'fa-music';
+            if (n.includes('box') || n.includes('mma') || n.includes('martial')) return 'fa-hand-fist';
+            if (n.includes('yoga') || n.includes('stretch') || n.includes('pilates')) return 'fa-om';
+            if (n.includes('swim') || n.includes('pool')) return 'fa-person-swimming';
+            if (n.includes('basket')) return 'fa-basketball';
+            if (n.includes('foot') || n.includes('soccer')) return 'fa-futbol';
+            if (n.includes('bike') || n.includes('cycl')) return 'fa-person-biking';
+            if (n.includes('walk') || n.includes('hike')) return 'fa-person-walking';
+            if (n.includes('run') || n.includes('jog') || n.includes('cardio')) return 'fa-person-running';
+            if (n.includes('lift') || n.includes('weight')) return 'fa-dumbbell';
+            if (n.includes('recover') || n.includes('sauna')) return 'fa-spa';
+            if (n.includes('hiit') || n.includes('circuit')) return 'fa-heart-pulse';
+            return 'fa-fire-flame-curved'; 
+        }
+
+        function initExertionGrid() {
+            let customEx = JSON.parse(localStorage.getItem('lifeos_custom_exercises'));
+            
+            if (customEx === null) {
+                customEx = [
+                    { id: 1, name: 'HEAVY LIFTING' },
+                    { id: 2, name: 'HIIT / CIRCUIT' },
+                    { id: 3, name: 'CARDIO / RUN' },
+                    { id: 4, name: 'ACTIVE RECOVERY' }
+                ];
+                localStorage.setItem('lifeos_custom_exercises', JSON.stringify(customEx));
+            }
+            renderExertionGrid();
+        }
+
+        function renderExertionGrid() {
+            const grid = document.getElementById('exertionGrid');
+            let customEx = JSON.parse(localStorage.getItem('lifeos_custom_exercises')) || [];
+            let html = '';
+            
+            customEx.forEach(ex => {
+                let iconClass = getIconForExercise(ex.name);
+                html += `
+                    <div style="position:relative; width:100%; display:flex;">
+                        <button class="exertion-btn" style="width:100%;" onclick="logWorkout('${ex.name}')">
+                            <i class="fa-solid ${iconClass} main-icon"></i> ${ex.name}
+                        </button>
+                        <i class="fa-solid fa-xmark delete-ex-btn" onclick="deleteCustomExercise(${ex.id})" title="Remove Exercise"></i>
+                    </div>
+                `;
+            });
+            
+            grid.innerHTML = html;
+        }
+
+        function openExerciseModal() {
+            document.getElementById('newExerciseName').value = '';
+            document.getElementById('exerciseModalOverlay').classList.add('active');
+        }
+        function closeExerciseModal() { document.getElementById('exerciseModalOverlay').classList.remove('active'); }
+
+        function saveNewExercise() {
+            let name = document.getElementById('newExerciseName').value.trim();
+            if (name) {
+                name = name.toUpperCase(); 
+                let customEx = JSON.parse(localStorage.getItem('lifeos_custom_exercises')) || [];
+                customEx.push({ id: Date.now(), name: name });
+                localStorage.setItem('lifeos_custom_exercises', JSON.stringify(customEx));
+                
+                renderExertionGrid();
+                closeExerciseModal();
+            }
+        }
+
+        function deleteCustomExercise(id) {
+            let customEx = JSON.parse(localStorage.getItem('lifeos_custom_exercises')) || [];
+            customEx = customEx.filter(ex => ex.id !== id);
+            localStorage.setItem('lifeos_custom_exercises', JSON.stringify(customEx));
+            renderExertionGrid();
+        }
+
+        // --- EXERTION LOG ---
+        function initWorkouts() {
+            let logs = JSON.parse(localStorage.getItem('lifeos_workouts')) || [];
+            renderWorkouts(logs);
+        }
+
+        function logWorkout(name) {
+            let logs = JSON.parse(localStorage.getItem('lifeos_workouts')) || [];
+            
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            const dateString = now.toLocaleDateString();
+            
+            logs.unshift({
+                id: Date.now(),
+                name: name,
+                timestamp: `${dateString} - ${timeString}`
+            });
+
+            if (logs.length > 20) logs.pop();
+
+            localStorage.setItem('lifeos_workouts', JSON.stringify(logs));
+            renderWorkouts(logs);
+        }
+
+        function deleteWorkout(id) {
+            let logs = JSON.parse(localStorage.getItem('lifeos_workouts')) || [];
+            logs = logs.filter(log => log.id !== id);
+            localStorage.setItem('lifeos_workouts', JSON.stringify(logs));
+            renderWorkouts(logs);
+        }
+
+        function renderWorkouts(logs) {
+            const container = document.getElementById('workoutLog');
+            container.innerHTML = '';
+            
+            if (logs.length === 0) {
+                container.innerHTML = '<div style="color: #555; text-align: center; font-family: Courier New; padding: 10px;">[ NO EXERTION DETECTED TODAY ]</div>';
+                return;
+            }
+
+            logs.forEach(log => {
+                container.innerHTML += `
+                    <div class="log-entry">
+                        <div>
+                            <strong>${log.name}</strong>
+                            <div class="log-time">${log.timestamp}</div>
+                        </div>
+                        <i class="fa-solid fa-xmark log-delete" onclick="deleteWorkout(${log.id})" title="Remove Log"></i>
+                    </div>
+                `;
+            });
+        }
+
+        // --- SYSTEM BOOT ---
+        window.onload = () => {
+            initPowerVault();
+            initLongevityEngine(); 
+            animateEcg(); 
+            initFuelStack(); 
+            initFasting();
+            initExertionGrid(); 
+            initWorkouts();
+            
+            setTimeout(() => {
+                initParallax();
+            }, 500);
+        };
+    </script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const collBtn = document.querySelector('.collapse');
+  const side = document.querySelector('.side');
+  if(collBtn && side) {
+    collBtn.addEventListener('click', () => {
+      side.classList.toggle('collapsed');
+    });
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeOS | System Lockdown</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #07090D;
+            --topbar-bg: #080B10;
+            --surface-card: rgba(12, 16, 23, 0.92);
+            --surface-btn-sec: #11161E;
+            --primary-red: #FF3038;
+            --primary-red-btn: #E5242A;
+            --primary-red-hover: #FF3B43;
+            --text-bright: #F5F7FA;
+            --text-dim: #AAB6C6;
+            --text-muted: #78869A;
+            --border-subtle: rgba(255, 255, 255, 0.1);
+            --border-card: rgba(148, 163, 184, 0.16);
+            --font-main: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-display: 'Space Grotesk', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-bright);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            position: relative;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 50% 25%, rgba(200, 25, 35, 0.16) 0%, rgba(90, 10, 18, 0.06) 40%, transparent 70%),
+                radial-gradient(circle at 50% 85%, rgba(15, 20, 30, 0.5) 0%, transparent 60%);
+        }
+
+        /* Subtle Background HUD Grid & World Map Layer */
+        .bg-grid-overlay {
+            position: absolute;
+            inset: 0;
+            background-image: 
+                linear-gradient(to right, rgba(255, 48, 56, 0.02) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 48, 56, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-map-dots {
+            position: absolute;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 1100px;
+            height: 380px;
+            opacity: 0.13;
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(ellipse at center, transparent 30%, var(--bg-main) 75%);
+        }
+
+        /* Top Navigation Bar */
+        .top-navbar {
+            width: 100%;
+            height: 48px;
+            background: var(--topbar-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 32px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .top-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #FFFFFF;
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+        }
+
+        .brand-logo svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        .nav-divider {
+            color: rgba(255, 255, 255, 0.2);
+            font-size: 0.8rem;
+            user-select: none;
+        }
+
+        .section-label {
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+        }
+
+        .top-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+        }
+
+        .status-dot-wrap {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            color: var(--primary-red);
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--primary-red);
+            box-shadow: 0 0 8px var(--primary-red);
+            animation: pulseDot 2.2s infinite ease-in-out;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.9); }
+        }
+
+        .ref-code {
+            color: var(--text-muted);
+            letter-spacing: 0.8px;
+        }
+
+        /* Main Workspace Container */
+        .main-container {
+            width: 100%;
+            max-width: 1060px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 20px 40px;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Upper Telemetry Section */
+        .telemetry-section {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 22px;
+        }
+
+        /* HUD Panels (Left & Right) with Corner Brackets */
+        .hud-panel {
+            position: relative;
+            padding: 18px 22px;
+            width: 270px;
+            box-sizing: border-box;
+        }
+
+        /* Corner Brackets */
+        .hud-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 8px;
+            height: 8px;
+            border-top: 1.5px solid rgba(255, 255, 255, 0.28);
+            border-left: 1.5px solid rgba(255, 255, 255, 0.28);
+        }
+
+        .hud-panel::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 8px;
+            height: 8px;
+            border-bottom: 1.5px solid rgba(255, 255, 255, 0.28);
+            border-right: 1.5px solid rgba(255, 255, 255, 0.28);
+        }
+
+        .corner-tr {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 8px;
+            height: 8px;
+            border-top: 1.5px solid rgba(255, 255, 255, 0.28);
+            border-right: 1.5px solid rgba(255, 255, 255, 0.28);
+        }
+
+        .corner-bl {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 8px;
+            height: 8px;
+            border-bottom: 1.5px solid rgba(255, 255, 255, 0.28);
+            border-left: 1.5px solid rgba(255, 255, 255, 0.28);
+        }
+
+        .hud-header {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .hud-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 9px;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+        }
+
+        .hud-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .hud-lbl {
+            color: var(--text-muted);
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+
+        .hud-val {
+            color: #CBD5E1;
+            font-weight: 500;
+            letter-spacing: 0.8px;
+        }
+
+        .val-crit {
+            color: var(--primary-red);
+            font-weight: 700;
+        }
+
+        /* Center Padlock & Rings Visual */
+        .center-lock-wrap {
+            position: relative;
+            width: 170px;
+            height: 170px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .ring-outer {
+            position: absolute;
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            border: 1px dashed rgba(255, 48, 56, 0.32);
+        }
+
+        .ring-mid {
+            position: absolute;
+            width: 138px;
+            height: 138px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 48, 56, 0.2);
+        }
+
+        .ring-inner {
+            width: 106px;
+            height: 106px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(160, 20, 30, 0.5) 0%, rgba(18, 5, 9, 0.96) 80%);
+            border: 1.5px solid var(--primary-red);
+            box-shadow: 0 0 35px rgba(255, 48, 56, 0.38), inset 0 0 20px rgba(255, 48, 56, 0.28);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .ring-inner svg {
+            width: 40px;
+            height: 40px;
+            fill: var(--primary-red);
+            filter: drop-shadow(0 0 10px rgba(255, 48, 56, 0.6));
+        }
+
+        /* Main Alert Area */
+        .alert-eyebrow {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .headline-group {
+            text-align: center;
+            margin-bottom: 14px;
+        }
+
+        .main-headline {
+            font-family: var(--font-display);
+            font-size: 2.3rem;
+            font-weight: 800;
+            letter-spacing: 4px;
+            color: var(--text-bright);
+            line-height: 1.1;
+            text-transform: uppercase;
+        }
+
+        .main-headline span.highlight {
+            color: var(--primary-red);
+            text-shadow: 0 0 25px rgba(255, 48, 56, 0.4);
+        }
+
+        .sub-headline {
+            font-family: var(--font-display);
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: 14px;
+            color: var(--text-bright);
+            margin-top: 8px;
+            text-transform: uppercase;
+            padding-left: 14px; /* balance wide letter-spacing */
+        }
+
+        /* Severity Badge */
+        .severity-badge {
+            display: inline-block;
+            background: rgba(255, 48, 56, 0.06);
+            border: 1px solid rgba(255, 48, 56, 0.38);
+            border-radius: 4px;
+            padding: 5px 16px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            letter-spacing: 2px;
+            color: #FF444B;
+            text-align: center;
+            margin-bottom: 18px;
+            text-transform: uppercase;
+        }
+
+        .severity-badge strong {
+            color: var(--primary-red);
+            font-weight: 700;
+        }
+
+        /* Description text */
+        .alert-description {
+            max-width: 650px;
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 0.92rem;
+            line-height: 1.62;
+            margin-bottom: 24px;
+        }
+
+        /* Security Details Panel */
+        .details-panel {
+            width: 100%;
+            max-width: 580px;
+            background: var(--surface-card);
+            border: 1px solid var(--border-card);
+            border-radius: 12px;
+            padding: 16px 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            margin-bottom: 18px;
+        }
+
+        .details-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 11px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.82rem;
+        }
+
+        .details-row:last-child {
+            border-bottom: none;
+            padding-bottom: 4px;
+        }
+
+        .details-row:first-child {
+            padding-top: 4px;
+        }
+
+        .details-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-dim);
+            font-weight: 500;
+        }
+
+        .details-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94A3B8;
+        }
+
+        .details-right {
+            font-family: var(--font-main);
+            color: var(--text-dim);
+            font-size: 0.82rem;
+            font-weight: 500;
+        }
+
+        .details-right.status-crit {
+            color: #FF3B43;
+            font-weight: 600;
+        }
+
+        .details-right.mono {
+            font-family: var(--font-mono);
+            letter-spacing: 0.5px;
+        }
+
+        /* Action Buttons */
+        .actions-row {
+            width: 100%;
+            max-width: 580px;
+            display: flex;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .btn {
+            flex: 1;
+            height: 48px;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-decoration: none;
+            font-family: var(--font-main);
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+
+        .btn-primary {
+            background: var(--primary-red-btn);
+            color: #FFFFFF;
+            border: 1px solid rgba(255, 48, 56, 0.3);
+            box-shadow: 0 4px 18px rgba(229, 36, 42, 0.35);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-red-hover);
+            box-shadow: 0 6px 24px rgba(255, 48, 56, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--surface-btn-sec);
+            color: #D5DCE6;
+            border: 1px solid #343C48;
+        }
+
+        .btn-secondary:hover {
+            background: #171E2A;
+            border-color: #4B5565;
+            color: #FFFFFF;
+            transform: translateY(-1px);
+        }
+
+        /* Footer Notice */
+        .footer-notice {
+            width: 100%;
+            max-width: 580px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            line-height: 1.55;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .footer-notice strong {
+            color: #CBD5E1;
+            font-weight: 600;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 860px) {
+            .telemetry-section {
+                flex-direction: column;
+                gap: 20px;
+            }
+            .hud-panel {
+                width: 100%;
+                max-width: 440px;
+            }
+            .top-navbar {
+                padding: 0 16px;
+            }
+            .main-headline {
+                font-size: 1.8rem;
+                letter-spacing: 2px;
+            }
+            .sub-headline {
+                font-size: 0.95rem;
+                letter-spacing: 8px;
+            }
+            .actions-row {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Grid -->
+    <div class="bg-grid-overlay"></div>
+
+    <!-- Background World Map SVG Dots Texture -->
+    <svg class="bg-map-dots" viewBox="0 0 1000 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g fill="#FF3038" opacity="0.6">
+            <!-- Simplified Dotted Continents Projection -->
+            <!-- North America -->
+            <circle cx="160" cy="110" r="1.5"/><circle cx="180" cy="110" r="1.5"/><circle cx="200" cy="100" r="1.5"/><circle cx="220" cy="90" r="1.5"/>
+            <circle cx="150" cy="130" r="1.5"/><circle cx="170" cy="130" r="1.5"/><circle cx="190" cy="120" r="1.5"/><circle cx="210" cy="120" r="1.5"/><circle cx="230" cy="110" r="1.5"/>
+            <circle cx="160" cy="150" r="1.5"/><circle cx="180" cy="150" r="1.5"/><circle cx="200" cy="140" r="1.5"/><circle cx="220" cy="140" r="1.5"/><circle cx="240" cy="130" r="1.5"/>
+            <circle cx="180" cy="170" r="1.5"/><circle cx="200" cy="170" r="1.5"/><circle cx="220" cy="160" r="1.5"/><circle cx="240" cy="160" r="1.5"/>
+            <circle cx="200" cy="190" r="1.5"/><circle cx="210" cy="190" r="1.5"/>
+            
+            <!-- South America -->
+            <circle cx="250" cy="230" r="1.5"/><circle cx="270" cy="230" r="1.5"/>
+            <circle cx="260" cy="250" r="1.5"/><circle cx="280" cy="250" r="1.5"/><circle cx="300" cy="250" r="1.5"/>
+            <circle cx="270" cy="270" r="1.5"/><circle cx="290" cy="270" r="1.5"/><circle cx="310" cy="270" r="1.5"/>
+            <circle cx="280" cy="290" r="1.5"/><circle cx="290" cy="310" r="1.5"/><circle cx="285" cy="330" r="1.5"/>
+
+            <!-- Europe -->
+            <circle cx="480" cy="100" r="1.5"/><circle cx="500" cy="90" r="1.5"/><circle cx="520" cy="95" r="1.5"/>
+            <circle cx="470" cy="120" r="1.5"/><circle cx="490" cy="115" r="1.5"/><circle cx="510" cy="110" r="1.5"/><circle cx="530" cy="120" r="1.5"/>
+            <circle cx="480" cy="135" r="1.5"/><circle cx="500" cy="130" r="1.5"/><circle cx="520" cy="130" r="1.5"/>
+
+            <!-- Africa -->
+            <circle cx="480" cy="170" r="1.5"/><circle cx="500" cy="165" r="1.5"/><circle cx="520" cy="170" r="1.5"/><circle cx="540" cy="175" r="1.5"/>
+            <circle cx="490" cy="195" r="1.5"/><circle cx="510" cy="195" r="1.5"/><circle cx="530" cy="200" r="1.5"/><circle cx="550" cy="200" r="1.5"/>
+            <circle cx="500" cy="225" r="1.5"/><circle cx="520" cy="225" r="1.5"/><circle cx="540" cy="230" r="1.5"/>
+            <circle cx="510" cy="255" r="1.5"/><circle cx="530" cy="255" r="1.5"/><circle cx="520" cy="280" r="1.5"/>
+
+            <!-- Asia -->
+            <circle cx="570" cy="95" r="1.5"/><circle cx="600" cy="90" r="1.5"/><circle cx="630" cy="85" r="1.5"/><circle cx="660" cy="85" r="1.5"/><circle cx="700" cy="95" r="1.5"/>
+            <circle cx="580" cy="115" r="1.5"/><circle cx="610" cy="110" r="1.5"/><circle cx="640" cy="110" r="1.5"/><circle cx="670" cy="115" r="1.5"/><circle cx="710" cy="115" r="1.5"/><circle cx="740" cy="120" r="1.5"/>
+            <circle cx="600" cy="140" r="1.5"/><circle cx="630" cy="135" r="1.5"/><circle cx="660" cy="135" r="1.5"/><circle cx="690" cy="140" r="1.5"/><circle cx="720" cy="145" r="1.5"/>
+            <circle cx="640" cy="165" r="1.5"/><circle cx="670" cy="165" r="1.5"/><circle cx="700" cy="170" r="1.5"/>
+            <circle cx="660" cy="195" r="1.5"/><circle cx="690" cy="195" r="1.5"/>
+
+            <!-- Australia -->
+            <circle cx="770" cy="260" r="1.5"/><circle cx="800" cy="255" r="1.5"/><circle cx="830" cy="265" r="1.5"/>
+            <circle cx="780" cy="285" r="1.5"/><circle cx="810" cy="285" r="1.5"/><circle cx="820" cy="305" r="1.5"/>
+        </g>
+    </svg>
+
+    <!-- Top Navigation Bar -->
+    <header class="top-navbar">
+        <div class="top-left">
+            <div class="brand-logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2l9 5v10l-9 5-9-5V7z"/>
+                    <path d="M3 7l9 5 9-5M12 12v10"/>
+                </svg>
+                <span>LifeOS</span>
+            </div>
+            <span class="nav-divider">|</span>
+            <span class="section-label">SECURITY ENFORCEMENT</span>
+        </div>
+        <div class="top-right">
+            <div class="status-dot-wrap">
+                <span class="status-dot"></span>
+                <span>SYSTEM LOCKDOWN</span>
+            </div>
+            <span class="nav-divider">|</span>
+            <span class="ref-code">REF: SEC-LOCKDOWN-403</span>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="main-container">
+
+        <!-- Upper Telemetry (Left HUD, Center Lock, Right HUD) -->
+        <section class="telemetry-section">
+
+            <!-- Left HUD Panel -->
+            <div class="hud-panel">
+                <div class="corner-tr"></div>
+                <div class="corner-bl"></div>
+                <div class="hud-row">
+                    <span class="hud-lbl">THREAT LEVEL</span>
+                    <span class="hud-val val-crit">CRITICAL</span>
+                </div>
+                <div class="hud-row">
+                    <span class="hud-lbl">SECURITY PROTOCOL</span>
+                    <span class="hud-val">LOCKDOWN v3.2</span>
+                </div>
+                <div class="hud-row">
+                    <span class="hud-lbl">SYSTEMS AFFECTED</span>
+                    <span class="hud-val">ALL SESSIONS</span>
+                </div>
+                <div class="hud-row">
+                    <span class="hud-lbl">ENFORCED BY</span>
+                    <span class="hud-val">OVERWATCH COMMAND</span>
+                </div>
+            </div>
+
+            <!-- Center Visual Padlock Radar -->
+            <div class="center-lock-wrap">
+                <div class="ring-outer"></div>
+                <div class="ring-mid"></div>
+                <div class="ring-inner">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Right HUD Panel -->
+            <div class="hud-panel">
+                <div class="corner-tr"></div>
+                <div class="corner-bl"></div>
+                <div class="hud-header">STATUS</div>
+                <div class="hud-row">
+                    <span class="hud-lbl">USER SESSIONS</span>
+                    <span class="hud-val val-crit">TERMINATED</span>
+                </div>
+                <div class="hud-row">
+                    <span class="hud-lbl">ACCESS TO MAINFRAME</span>
+                    <span class="hud-val val-crit">RESTRICTED</span>
+                </div>
+                <div class="hud-row">
+                    <span class="hud-lbl">NETWORK SERVICES</span>
+                    <span class="hud-val val-crit">QUARANTINED</span>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Main Alert -->
+        <div class="alert-eyebrow">SECURITY ENFORCEMENT</div>
+
+        <div class="headline-group">
+            <h1 class="main-headline">SYSTEM <span class="highlight">LOCKDOWN</span></h1>
+            <div class="sub-headline">I N I T I A T E D</div>
+        </div>
+
+        <div class="severity-badge">
+            SEVERITY CLASSIFICATION: <strong>CRITICAL</strong>
+        </div>
+
+        <p class="alert-description">
+            Access to the LifeOS Mainframe has been unilaterally restricted by Overwatch Command.<br>
+            All standard operator sessions have been intercepted, quarantined, and locked pending a mandatory security review.
+        </p>
+
+        <!-- Security Details Panel -->
+        <div class="details-panel">
+            <div class="details-row">
+                <div class="details-left">
+                    <div class="details-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                    </div>
+                    <span>Policy Status</span>
+                </div>
+                <div class="details-right status-crit">Administrative Lockdown</div>
+            </div>
+
+            <div class="details-row">
+                <div class="details-left">
+                    <div class="details-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </div>
+                    <span>Session State</span>
+                </div>
+                <div class="details-right">Suspended</div>
+            </div>
+
+            <div class="details-row">
+                <div class="details-left">
+                    <div class="details-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+                            <polyline points="2 17 12 22 22 17"/>
+                            <polyline points="2 12 12 17 22 12"/>
+                        </svg>
+                    </div>
+                    <span>Enforcement Scope</span>
+                </div>
+                <div class="details-right">Standard Identity Tier</div>
+            </div>
+
+            <div class="details-row">
+                <div class="details-left">
+                    <div class="details-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                            <line x1="16" y1="13" x2="8" y2="13"/>
+                            <line x1="16" y1="17" x2="8" y2="17"/>
+                        </svg>
+                    </div>
+                    <span>Reference ID</span>
+                </div>
+                <div class="details-right mono">SEC-LOCKDOWN-403</div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="actions-row">
+            <a th:href="@{/logout}" class="btn btn-primary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 8 16 12 12 16"/>
+                    <line x1="8" y1="12" x2="16" y2="12"/>
+                </svg>
+                <span>RETURN TO LOGIN</span>
+            </a>
+            <a href="mailto:support@lifeos.internal" class="btn btn-secondary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+                    <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+                </svg>
+                <span>CONTACT SUPPORT</span>
+            </a>
+        </div>
+
+        <!-- Footer Notice -->
+        <footer class="footer-notice">
+            If you believe this restriction was applied in error, please quote reference <strong>SEC-LOCKDOWN-403</strong> to your organization's IT Security Operations.
+        </footer>
+
+    </main>
+
+</body>
+</html>

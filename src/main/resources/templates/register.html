@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeOS | Initialize Identity</title>
+    
+    <!-- Google Fonts for Cyber Matrix Aesthetics -->
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #020712;
+            --card-bg: rgba(6, 12, 24, 0.85);
+            --card-border: rgba(0, 170, 255, 0.25);
+            --cyan-primary: #00d2ff;
+            --cyan-glow: rgba(0, 210, 255, 0.4);
+            --blue-gradient-start: #00d2ff;
+            --blue-gradient-end: #0066ff;
+            --text-label: #cbd5e1;
+            --text-muted: #94a3b8;
+            --input-bg: rgba(14, 22, 42, 0.85);
+            --input-border: rgba(99, 140, 200, 0.35);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background-color: var(--bg-color);
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+            padding: 24px;
+        }
+
+        /* =========================================
+           1. CYBER GRID & AMBIENT GLOW BACKGROUND
+           ========================================= */
+        .bg-cyber-grid {
+            position: fixed;
+            inset: 0;
+            background-size: 48px 48px;
+            background-image: 
+                linear-gradient(to right, rgba(0, 140, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 140, 255, 0.04) 1px, transparent 1px);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Grid intersection nodes */
+        .bg-cyber-grid::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-size: 48px 48px;
+            background-image: radial-gradient(circle, rgba(0, 210, 255, 0.18) 1px, transparent 1.5px);
+            pointer-events: none;
+        }
+
+        /* Ambient diffuse glow behind the card */
+        .ambient-backglow {
+            position: fixed;
+            width: 700px;
+            height: 700px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle, rgba(0, 140, 255, 0.14) 0%, rgba(0, 60, 160, 0.06) 45%, transparent 70%);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* Circuit line overlay */
+        .circuits-svg {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        /* =========================================
+           2. CENTRAL GLASSMORPHISM CARD
+           ========================================= */
+        .login-card {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 480px;
+            padding: 44px 38px 36px 38px;
+            background: var(--card-bg);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--card-border);
+            border-radius: 22px;
+            box-shadow: 
+                0 0 45px rgba(0, 120, 255, 0.15),
+                0 25px 60px rgba(0, 0, 0, 0.85),
+                inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            text-align: center;
+        }
+
+        /* Signature glowing flare at the top-center edge */
+        .login-card::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: 20%;
+            right: 20%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(0, 210, 255, 0.6) 20%, #ffffff 50%, rgba(0, 210, 255, 0.6) 80%, transparent);
+            box-shadow: 0 0 12px 1px #00d2ff, 0 0 25px 2px rgba(0, 210, 255, 0.5);
+            border-radius: 2px;
+            z-index: 12;
+        }
+
+        .login-card::after {
+            content: '';
+            position: absolute;
+            top: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 14px;
+            background: radial-gradient(ellipse at center, rgba(0, 229, 255, 0.85) 0%, rgba(0, 140, 255, 0.25) 50%, transparent 80%);
+            filter: blur(3px);
+            pointer-events: none;
+            z-index: 11;
+        }
+
+        /* =========================================
+           3. LOGO & HEADER STYLING
+           ========================================= */
+        .logo-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .logo-text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.55rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: #ffffff;
+        }
+
+        .logo-accent {
+            color: var(--cyan-primary);
+        }
+
+        .terminal-header {
+            margin-bottom: 28px;
+        }
+
+        .terminal-header h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.45rem;
+            font-weight: 700;
+            letter-spacing: 4px;
+            margin: 0;
+            color: #ffffff;
+            text-transform: uppercase;
+            text-shadow: 0 0 25px rgba(255, 255, 255, 0.2);
+        }
+
+        .terminal-header p {
+            font-family: 'Space Grotesk', 'Fira Code', monospace;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--cyan-primary);
+            margin-top: 8px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        /* =========================================
+           4. FORM FIELDS & INPUTS
+           ========================================= */
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            font-family: 'Space Grotesk', 'Fira Code', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-label);
+            margin-bottom: 8px;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+
+        .input-wrapper {
+            position: relative;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 10px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            gap: 12px;
+            transition: all 0.25s ease;
+        }
+
+        .input-wrapper:hover {
+            border-color: rgba(99, 140, 255, 0.55);
+            background: rgba(18, 28, 52, 0.9);
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--cyan-primary);
+            box-shadow: 0 0 0 3px rgba(0, 210, 255, 0.2), 0 0 16px rgba(0, 210, 255, 0.24);
+            background: rgba(20, 32, 60, 0.95);
+        }
+
+        .field-icon {
+            color: var(--text-muted);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.25s ease;
+        }
+
+        .input-wrapper:focus-within .field-icon {
+            color: var(--cyan-primary);
+        }
+
+        input {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #ffffff;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            letter-spacing: 0.3px;
+        }
+
+        input::placeholder {
+            color: #71829d;
+            opacity: 1;
+            font-size: 0.92rem;
+        }
+
+        /* Eye toggle button for password */
+        .eye-toggle-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .eye-toggle-btn:hover {
+            color: var(--cyan-primary);
+        }
+
+        /* =========================================
+           5. CALL TO ACTION BUTTON
+           ========================================= */
+        .btn-submit {
+            width: 100%;
+            height: 50px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(90deg, var(--blue-gradient-start) 0%, var(--blue-gradient-end) 100%);
+            color: #ffffff;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 0.88rem;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 20px rgba(0, 150, 255, 0.45);
+            transition: all 0.3s ease;
+            margin-top: 26px;
+        }
+
+        .btn-submit:hover {
+            box-shadow: 0 6px 28px rgba(0, 210, 255, 0.65);
+            transform: translateY(-1px);
+            filter: brightness(1.05);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: none;
+            filter: grayscale(0.6);
+            pointer-events: auto;
+            transform: none !important;
+        }
+
+        .btn-submit:disabled:hover {
+            box-shadow: none;
+            transform: none !important;
+            filter: grayscale(0.6);
+        }
+
+        .btn-submit:disabled .btn-arrow {
+            transform: none !important;
+        }
+
+        #password-strength-text {
+            font-size: 0.78rem;
+            font-family: 'Space Grotesk', 'Fira Code', monospace;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-top: 8px;
+            display: none;
+            transition: color 0.25s ease, text-shadow 0.25s ease;
+            line-height: 1.4;
+        }
+
+        .btn-arrow {
+            font-size: 1.1rem;
+            line-height: 1;
+            transition: transform 0.25s ease;
+        }
+
+        .btn-submit:hover .btn-arrow {
+            transform: translateX(3px);
+        }
+
+        /* =========================================
+           6. FOOTER BACK LINK
+           ========================================= */
+        .back-link-row {
+            margin-top: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            width: 100%;
+        }
+
+        .divider-line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+        }
+
+        .back-to-login {
+            color: var(--text-muted);
+            font-family: 'Space Grotesk', 'Fira Code', sans-serif;
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-decoration: none;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+        }
+
+        .back-to-login:hover {
+            color: var(--cyan-primary);
+            text-shadow: 0 0 10px rgba(0, 210, 255, 0.4);
+        }
+
+        /* =========================================
+           7. ERROR NOTIFICATION BANNER
+           ========================================= */
+        .error-banner {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #fca5a5;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-family: 'Space Grotesk', sans-serif;
+            letter-spacing: 0.5px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        @media (max-width: 480px) {
+            .login-card {
+                padding: 32px 24px 28px 24px;
+            }
+            .terminal-header h1 {
+                font-size: 1.25rem;
+                letter-spacing: 2.5px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Cyber Matrix Grid Background -->
+    <div class="bg-cyber-grid"></div>
+
+    <!-- Soft Cyan Ambient Glow behind card -->
+    <div class="ambient-backglow"></div>
+
+    <!-- Glowing Cyber Circuit Board Vector Traces -->
+    <svg class="circuits-svg" viewBox="0 0 1920 1080" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <filter id="circuitGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feMerge>
+                    <feMergeNode in="blur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+            </filter>
+        </defs>
+
+        <!-- Bottom Left Main Circuit Trace -->
+        <path d="M 0 890 L 360 890 L 420 830 L 620 830" stroke="#0077b6" stroke-width="1.2" fill="none" opacity="0.5"/>
+        <path d="M 0 890 L 360 890 L 420 830 L 540 830" stroke="#00d2ff" stroke-width="1.8" fill="none" filter="url(#circuitGlow)" opacity="0.95"/>
+        <circle cx="540" cy="830" r="3.5" fill="#00d2ff" filter="url(#circuitGlow)"/>
+
+        <!-- Bottom Left Vertical Branch -->
+        <path d="M 180 890 L 180 940 L 240 940" stroke="#0077b6" stroke-width="1" fill="none" opacity="0.6"/>
+        <rect x="238" y="938" width="4" height="4" fill="#00d2ff" opacity="0.85"/>
+        
+        <!-- Left Side Vertical Trace -->
+        <path d="M 160 120 L 160 300 L 100 360 L 100 520" stroke="#0077b6" stroke-width="1" fill="none" opacity="0.45"/>
+        <circle cx="160" cy="120" r="3" fill="#00d2ff" opacity="0.75"/>
+        <circle cx="100" cy="520" r="3" fill="#00d2ff" opacity="0.75"/>
+        <rect x="160" y="700" width="3" height="3" fill="#00d2ff" opacity="0.65"/>
+
+        <!-- Bottom Right Main Circuit Trace -->
+        <path d="M 1920 890 L 1560 890 L 1500 830 L 1300 830" stroke="#0077b6" stroke-width="1.2" fill="none" opacity="0.5"/>
+        <path d="M 1920 890 L 1560 890 L 1500 830 L 1380 830" stroke="#00d2ff" stroke-width="1.8" fill="none" filter="url(#circuitGlow)" opacity="0.95"/>
+        <circle cx="1380" cy="830" r="3.5" fill="#00d2ff" filter="url(#circuitGlow)"/>
+
+        <!-- Bottom Right Vertical Branch -->
+        <path d="M 1740 890 L 1740 940 L 1680 940" stroke="#0077b6" stroke-width="1" fill="none" opacity="0.6"/>
+        <rect x="1678" y="938" width="4" height="4" fill="#00d2ff" opacity="0.85"/>
+
+        <!-- Right Side Vertical Trace -->
+        <path d="M 1760 120 L 1760 300 L 1820 360 L 1820 520" stroke="#0077b6" stroke-width="1" fill="none" opacity="0.45"/>
+        <circle cx="1760" cy="120" r="3" fill="#00d2ff" opacity="0.75"/>
+        <circle cx="1820" cy="520" r="3" fill="#00d2ff" opacity="0.75"/>
+        <rect x="1760" y="700" width="3" height="3" fill="#00d2ff" opacity="0.65"/>
+    </svg>
+
+    <!-- Main Registration Glass Card -->
+    <div class="login-card">
+        <!-- LifeOS Isometric Logo -->
+        <div class="logo-box">
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M16 2L29 9.5V22.5L16 30L3 22.5V9.5L16 2Z" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M16 16V30M16 16L29 9.5M16 16L3 9.5" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M16 8.5L23 12.5V19.5L16 23.5L9 19.5V12.5L16 8.5Z" stroke="#00d2ff" stroke-width="1.6" stroke-linejoin="round" opacity="0.9"/>
+            </svg>
+            <span class="logo-text">Life<span class="logo-accent">OS</span></span>
+        </div>
+
+        <!-- Terminal Header -->
+        <div class="terminal-header">
+            <h1>INITIALIZE USER</h1>
+            <p>SECURE IDENTITY PROTOCOL</p>
+        </div>
+
+        <!-- Error Notification -->
+        <div th:if="${param.error != null and param.error[0] == 'weak_password'}" class="error-banner">
+            Security Policy: Password must be at least 6 characters and include at least one lowercase letter, one number, and one special character.
+        </div>
+        <div th:if="${param.error != null and param.error[0] == 'email_exists'}" class="error-banner">
+            Email already registered. Try logging in.
+        </div>
+        <div th:if="${param.error != null and param.error[0] != 'weak_password' and param.error[0] != 'email_exists'}" class="error-banner">
+            Registration failed. Please check your credentials and try again.
+        </div>
+
+        <!-- Registration Form -->
+        <form th:action="@{/register}" method="post">
+            <!-- Full Designation -->
+            <div class="input-group">
+                <label>FULL DESIGNATION (NAME)</label>
+                <div class="input-wrapper">
+                    <span class="field-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                    </span>
+                    <input type="text" name="fullName" placeholder="Operator Name" required autocomplete="name">
+                </div>
+            </div>
+
+            <!-- Communication ID -->
+            <div class="input-group">
+                <label>COMMUNICATION ID (EMAIL)</label>
+                <div class="input-wrapper">
+                    <span class="field-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                        </svg>
+                    </span>
+                    <input type="email" name="email" placeholder="operator@lifeos.com" required autocomplete="email">
+                </div>
+            </div>
+
+            <!-- Secret Key -->
+            <div class="input-group">
+                <label>SECRET KEY (PASSWORD)</label>
+                <div class="input-wrapper">
+                    <span class="field-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                    </span>
+                    <input type="password" id="passwordField" name="password" placeholder="••••••••" required autocomplete="new-password">
+                    <button type="button" class="eye-toggle-btn" id="eyeToggle" onclick="togglePasswordVisibility()" aria-label="Toggle password visibility">
+                        <svg id="eyeOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                            <line x1="1" y1="1" x2="23" y2="23"></line>
+                        </svg>
+                        <svg id="eyeOn" style="display: none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                    </button>
+                </div>
+                <!-- Real-time Password Strength Indicator -->
+                <div id="password-strength-text"></div>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="btn-submit btn-login" id="submitBtn" disabled>
+                <span>ESTABLISH IDENTITY</span>
+                <span class="btn-arrow">&rarr;</span>
+            </button>
+        </form>
+
+        <!-- Back to Login with Flanking Divider Lines -->
+        <div class="links back-link-row">
+            <span class="divider-line"></span>
+            <a th:href="@{/}" class="back-to-login">
+                <span>&larr;</span> BACK TO LOGIN
+            </a>
+            <span class="divider-line"></span>
+        </div>
+    </div>
+
+    <!-- Password Visibility & Live Strength Meter Script -->
+    <script>
+        function togglePasswordVisibility() {
+            const pwdInput = document.getElementById('passwordField');
+            const eyeOff = document.getElementById('eyeOff');
+            const eyeOn = document.getElementById('eyeOn');
+
+            if (pwdInput.type === 'password') {
+                pwdInput.type = 'text';
+                eyeOff.style.display = 'none';
+                eyeOn.style.display = 'block';
+            } else {
+                pwdInput.type = 'password';
+                eyeOff.style.display = 'block';
+                eyeOn.style.display = 'none';
+            }
+        }
+
+        const passwordInput = document.getElementById('passwordField');
+        const strengthText = document.getElementById('password-strength-text');
+        const submitBtn = document.getElementById('submitBtn');
+
+        function checkPasswordStrength() {
+            if (!passwordInput || !strengthText || !submitBtn) return;
+            const val = passwordInput.value;
+            if (!val || val.length === 0) {
+                strengthText.style.display = 'none';
+                strengthText.textContent = '';
+                submitBtn.disabled = true;
+                return;
+            }
+
+            strengthText.style.display = 'block';
+
+            const hasLower = /[a-z]/.test(val);
+            const hasUpper = /[A-Z]/.test(val);
+            const hasNumber = /[0-9]/.test(val);
+            const hasSpecial = /[^A-Za-z0-9]/.test(val);
+            const minLength = val.length >= 6;
+            const ultraLength = val.length >= 10;
+
+            const isMinimumMet = minLength && hasLower && hasNumber && hasSpecial;
+            const isUltraMet = ultraLength && hasLower && hasUpper && hasNumber && hasSpecial;
+
+            if (isUltraMet) {
+                strengthText.textContent = 'Password Strength: Ultra Strong';
+                strengthText.style.color = '#10b981';
+                strengthText.style.textShadow = '0 0 10px rgba(16, 185, 129, 0.45)';
+                submitBtn.disabled = false;
+            } else if (isMinimumMet) {
+                strengthText.textContent = 'Password Strength: Strong';
+                strengthText.style.color = '#f59e0b';
+                strengthText.style.textShadow = '0 0 10px rgba(245, 158, 11, 0.45)';
+                submitBtn.disabled = false;
+            } else {
+                strengthText.textContent = 'Password Strength: Weak';
+                strengthText.style.color = '#ef4444';
+                strengthText.style.textShadow = '0 0 10px rgba(239, 68, 68, 0.45)';
+                submitBtn.disabled = true;
+            }
+        }
+
+        if (passwordInput) {
+            passwordInput.addEventListener('input', checkPasswordStrength);
+        }
+        document.addEventListener('DOMContentLoaded', checkPasswordStrength);
+    </script>
+</body>
+</html>

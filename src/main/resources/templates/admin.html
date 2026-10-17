@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>LifeOS | Overwatch Command</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+        :root { 
+            --neon-blue: #3b82f6; --neon-purple: #8b5cf6; --neon-teal: #06b6d4; --neon-red: #ef4444; 
+            --neon-green: #10b981; --neon-yellow: #f59e0b; --bg-main: #060814; --panel-bg: rgba(13, 17, 38, 0.7);
+            --border: rgba(59, 130, 246, 0.2); --text-muted: #8b949e;
+            --font-main: 'Inter', sans-serif; --font-display: 'Syncopate', sans-serif; --font-mono: 'JetBrains Mono', monospace;
+        }
+        body { margin: 0; font-family: var(--font-main); background: var(--bg-main); color: white; display: flex; height: 100vh; overflow: hidden; }
+        
+        .side { flex-shrink: 0; }
+        .main-view { flex: 1; padding: 24px 32px; overflow-y: auto; position: relative; z-index: 1; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+        
+        /* Dark Neon Scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(5, 8, 20, 0.5); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(59, 130, 246, 0.35); border-radius: 4px; border: 1px solid rgba(59, 130, 246, 0.2); }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(139, 92, 246, 0.65); box-shadow: 0 0 10px rgba(139, 92, 246, 0.5); }
+        * { scrollbar-width: thin; scrollbar-color: rgba(59, 130, 246, 0.35) rgba(5, 8, 20, 0.5); }
+
+        /* Header Area */
+        .dashboard-header { width: 100%; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; box-sizing: border-box; }
+        .header-left { flex-shrink: 0; }
+        .header-left p.sub { color: var(--text-muted); font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 6px 0; font-family: var(--font-mono); }
+        .header-left h1 { font-family: var(--font-display); font-size: 2rem; margin: 0; color: white; letter-spacing: 1px; font-weight: 700; }
+        .header-left h1 span { color: var(--neon-red); }
+        .header-left p.desc { color: #a1a1aa; margin: 6px 0 0 0; font-size: 0.9rem; }
+        
+        .header-right { display: flex; gap: 15px; align-items: center; flex-wrap: nowrap; margin-left: auto; flex-shrink: 0; }
+        .btn-purge { background: transparent; border: 1px solid rgba(239, 68, 68, 0.5); color: var(--neon-red); padding: 10px 20px; border-radius: 8px; font-family: var(--font-display); font-weight: 700; font-size: 0.72rem; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.3s; }
+        .btn-purge:hover { background: rgba(239, 68, 68, 0.12); border-color: var(--neon-red); box-shadow: 0 0 20px rgba(239, 68, 68, 0.25); transform: translateY(-1px); }
+        .sys-status { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; gap: 12px; }
+        .sys-status .dot { width: 8px; height: 8px; background: var(--neon-green); border-radius: 50%; box-shadow: 0 0 10px var(--neon-green); animation: pulse 2s infinite; }
+        .sys-status-text { display: flex; flex-direction: column; }
+        .sys-status-text strong { font-size: 0.82rem; color: white; }
+        .sys-status-text span { font-size: 0.68rem; color: var(--text-muted); }
+        
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+        
+        /* Unified Metrics Grid */
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; }
+        .metric-card { 
+            background: var(--panel-bg); 
+            border: 1px solid rgba(255,255,255,0.07); 
+            border-radius: 14px; 
+            padding: 20px 22px; 
+            display: flex; 
+            align-items: center; 
+            gap: 18px; 
+            position: relative; 
+            overflow: hidden; 
+            min-height: 105px; 
+            box-sizing: border-box; 
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(16px);
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .metric-card:hover { transform: translateY(-2px); border-color: rgba(59, 130, 246, 0.4); box-shadow: 0 6px 25px rgba(0,0,0,0.4); }
+        .metric-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
+        .m-blue { background: rgba(59, 130, 246, 0.12); color: var(--neon-blue); border: 1px solid rgba(59, 130, 246, 0.25); box-shadow: inset 0 0 12px rgba(59, 130, 246, 0.12); }
+        .m-purple { background: rgba(139, 92, 246, 0.12); color: var(--neon-purple); border: 1px solid rgba(139, 92, 246, 0.25); box-shadow: inset 0 0 12px rgba(139, 92, 246, 0.12); }
+        .m-green { background: rgba(16, 185, 129, 0.12); color: var(--neon-green); border: 1px solid rgba(16, 185, 129, 0.25); box-shadow: inset 0 0 12px rgba(16, 185, 129, 0.12); }
+        .m-teal { background: rgba(6, 182, 212, 0.12); color: var(--neon-teal); border: 1px solid rgba(6, 182, 212, 0.25); box-shadow: inset 0 0 12px rgba(6, 182, 212, 0.12); }
+        .metric-info { flex: 1; min-width: 0; }
+        .metric-info h3 { margin: 0; font-size: 1.75rem; font-weight: 700; font-family: var(--font-display); letter-spacing: -0.5px; color: #fff; line-height: 1.1; }
+        .metric-info p { margin: 6px 0 0 0; font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-display); font-weight: 700; letter-spacing: 1px; }
+        .metric-trend { position: absolute; top: 14px; right: 16px; font-size: 0.72rem; font-weight: 600; font-family: var(--font-mono); display: flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 20px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: var(--text-muted); }
+        
+        /* Main Structured Grid */
+        .main-grid { display: grid; grid-template-columns: 1.45fr 1.15fr; gap: 1.5rem; align-items: start; width: 100%; box-sizing: border-box; }
+        .col-left { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+        .col-right { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+        .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; width: 100%; box-sizing: border-box; margin-top: 1.5rem; }
+        
+        /* Panels */
+        .panel { 
+            background: var(--panel-bg); 
+            border: 1px solid rgba(255,255,255,0.06); 
+            border-radius: 14px; 
+            padding: 22px; 
+            display: flex; 
+            flex-direction: column; 
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(16px);
+            box-sizing: border-box;
+        }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+        .panel-title { display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 700; font-size: 0.88rem; color: white; letter-spacing: 0.5px; }
+        .panel-title i { font-size: 1.15rem; }
+        .panel-title.t-blue i { color: var(--neon-blue); }
+        .panel-title.t-red i { color: var(--neon-red); }
+        .panel-title.t-purple i { color: var(--neon-purple); }
+        .panel-title.t-green i { color: var(--neon-green); }
+        
+        .panel-subtitle { font-family: var(--font-main); color: var(--text-muted); font-size: 0.72rem; font-weight: 400; text-transform: none; letter-spacing: 0; display: block; margin-top: 3px; }
+        
+        /* User Governance Table & Container */
+        .table-container { 
+            max-height: 380px; 
+            overflow-y: auto; 
+            padding-right: 8px; 
+            border-radius: 8px;
+        }
+        .reset-table-container { 
+            max-height: 240px; 
+            overflow-y: auto; 
+            padding-right: 8px; 
+            border-radius: 8px;
+        }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        thead th { 
+            color: var(--text-muted); 
+            font-size: 0.72rem; 
+            font-family: var(--font-mono); 
+            font-weight: 600; 
+            padding: 8px 6px 12px 6px; 
+            border-bottom: 1px solid rgba(255,255,255,0.08); 
+            text-transform: uppercase; 
+            position: sticky; 
+            top: 0; 
+            background: #0b0f24; 
+            z-index: 2; 
+        }
+        td { padding: 12px 6px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+        .sys-id { color: var(--text-muted); font-family: var(--font-mono); font-size: 0.8rem; }
+        .identity { display: flex; align-items: center; gap: 10px; }
+        .ident-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue)); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.85rem; flex-shrink: 0; overflow: hidden; }
+        .ident-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+        .ident-info h4 { margin: 0; font-size: 0.85rem; font-weight: 600; }
+        .ident-info p { margin: 2px 0 0 0; font-size: 0.72rem; color: var(--text-muted); }
+        .role-text { font-family: var(--font-mono); font-size: 0.8rem; color: #cbd5e1; }
+        .status-pill { background: rgba(16, 185, 129, 0.1); border: 1px solid var(--neon-green); color: var(--neon-green); padding: 3px 8px; border-radius: 20px; font-size: 0.7rem; font-weight: 600; font-family: var(--font-mono); display: inline-block; }
+        .status-pill.frozen { background: rgba(239, 68, 68, 0.1); border-color: var(--neon-red); color: var(--neon-red); }
+        .actions-col { display: flex; gap: 8px; align-items: center; }
+        .btn-edit { background: transparent; border: 1px solid rgba(255,255,255,0.18); color: white; padding: 6px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 6px; font-family: var(--font-main); }
+        .btn-edit:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.3); }
+        .btn-dot { background: transparent; border: 1px solid rgba(255,255,255,0.18); color: white; width: 30px; height: 30px; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
+        .btn-dot:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.3); color: var(--neon-yellow); }
+        
+        /* Lockdown Panel */
+        .lockdown-panel { border-color: rgba(239, 68, 68, 0.25); background: linear-gradient(180deg, rgba(239,68,68,0.06) 0%, rgba(13,17,38,0.75) 100%); }
+        .status-normal { background: rgba(16, 185, 129, 0.1); border: 1px solid var(--neon-green); color: var(--neon-green); padding: 3px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; font-family: var(--font-mono); }
+        .status-locked { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--neon-red); color: var(--neon-red); padding: 3px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; font-family: var(--font-mono); box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
+        .lockdown-warn { color: var(--text-muted); font-size: 0.8rem; line-height: 1.5; margin: 12px 0 16px 0; }
+        .lockdown-warn strong { color: white; }
+        .toggle-row { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+        .toggle-switch { width: 54px; height: 28px; background: rgba(255,255,255,0.1); border-radius: 14px; position: relative; cursor: pointer; transition: 0.3s; border: 1px solid rgba(255,255,255,0.12); }
+        .toggle-switch.active { background: rgba(239, 68, 68, 0.25); border-color: var(--neon-red); box-shadow: inset 0 0 10px rgba(239, 68, 68, 0.25); }
+        .toggle-thumb { width: 20px; height: 20px; background: #666; border-radius: 50%; position: absolute; top: 3px; left: 4px; transition: 0.3s; }
+        .toggle-switch.active .toggle-thumb { left: 28px; background: var(--neon-red); box-shadow: 0 0 10px var(--neon-red); }
+        .status-text { font-family: var(--font-mono); font-size: 0.8rem; color: #888; font-weight: 600; }
+        
+        /* Global Override */
+        .input-dark { background: rgba(14, 22, 44, 0.85); border: 1px solid rgba(99, 140, 210, 0.35); color: #f8fafc; padding: 12px 14px; border-radius: 8px; width: 100%; font-family: var(--font-main); font-size: 0.9rem; font-weight: 500; outline: none; margin-bottom: 10px; box-sizing: border-box; box-shadow: inset 0 2px 4px rgba(0,0,0,0.25); transition: all 0.25s ease; }
+        .input-dark::placeholder { color: #788da8; opacity: 1; }
+        .input-dark:hover { border-color: rgba(99, 140, 255, 0.55); background: rgba(18, 28, 52, 0.9); }
+        .input-dark:focus { border-color: #00e5ff; box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.2), 0 0 16px rgba(0, 229, 255, 0.15); background: rgba(20, 32, 60, 0.95); }
+        .btn-deploy { background: rgba(139, 92, 246, 0.18); border: 1px solid var(--neon-purple); color: white; padding: 10px; border-radius: 8px; width: 100%; font-weight: 600; font-family: var(--font-display); font-size: 0.72rem; cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px; }
+        .btn-deploy:hover { background: var(--neon-purple); box-shadow: 0 0 15px rgba(139, 92, 246, 0.45); transform: translateY(-1px); }
+        .btn-clear { background: transparent; border: 1px solid rgba(255,255,255,0.12); color: #888; padding: 8px; border-radius: 8px; width: 100%; font-weight: 600; font-size: 0.7rem; cursor: pointer; transition: 0.3s; font-family: var(--font-display); }
+        .btn-clear:hover { background: rgba(255,255,255,0.06); color: white; }
+        
+        /* Security Matrix */
+        .matrix-panel { display: flex; flex-direction: column; }
+        .threat-toggle { display: flex; align-items: center; gap: 8px; }
+        .rec-label { color: var(--neon-red); font-family: var(--font-mono); font-size: 0.72rem; font-weight: bold; animation: pulse 2s infinite; border: 1px solid var(--neon-red); padding: 2px 6px; border-radius: 4px; }
+        .threat-text { color: var(--text-muted); font-size: 0.7rem; font-weight: 600; text-transform: uppercase; font-family: var(--font-display); }
+        .switch-sm { width: 34px; height: 18px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; position: relative; cursor: pointer; transition: 0.25s; }
+        .switch-sm::after { content: ''; width: 12px; height: 12px; background: #888; border-radius: 50%; position: absolute; top: 2px; left: 3px; transition: 0.25s; }
+        .switch-sm.active { background: rgba(239, 68, 68, 0.25); border-color: var(--neon-red); }
+        .switch-sm.active::after { left: 17px; background: var(--neon-red); box-shadow: 0 0 8px var(--neon-red); }
+        
+        .log-container { 
+            background: rgba(0, 0, 0, 0.2); 
+            border: 1px solid rgba(255,255,255,0.04);
+            border-radius: 10px; 
+            padding: 12px 14px; 
+            max-height: 380px; 
+            min-height: 220px;
+            overflow-y: auto; 
+            font-family: var(--font-mono); 
+            font-size: 0.78rem; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 10px; 
+            margin-top: 8px; 
+        }
+        .log-entry { display: flex; gap: 10px; color: #a1a1aa; line-height: 1.45; word-break: break-word; }
+        .log-time { color: #6b7280; flex-shrink: 0; }
+        .log-tag { color: var(--neon-yellow); font-weight: bold; flex-shrink: 0; }
+        .log-tag.alert { color: var(--neon-red); }
+        .log-tag.info { color: var(--neon-blue); }
+        .log-msg { color: #d4d4d8; }
+        
+        /* Storage Telemetry */
+        .storage-list { 
+            max-height: 260px; 
+            overflow-y: auto; 
+            padding-right: 8px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 16px; 
+            margin-top: 8px; 
+        }
+        .storage-item { display: flex; flex-direction: column; gap: 6px; }
+        .st-header { display: flex; justify-content: space-between; align-items: center; }
+        .st-user { display: flex; align-items: center; gap: 8px; color: #e4e4e7; font-size: 0.85rem; font-weight: 500; }
+        .st-user i { color: #888; font-size: 0.78rem; }
+        .st-val { color: var(--neon-green); font-family: var(--font-mono); font-size: 0.82rem; font-weight: bold; }
+        .st-bar-bg { width: 100%; height: 5px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+        .st-bar-fill { height: 100%; background: var(--neon-green); border-radius: 3px; box-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1100px) {
+            .left-column, .right-column { min-width: 100% !important; }
+            .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 768px) {
+            .metrics-grid { grid-template-columns: 1fr; }
+            .main-view { padding: 16px; }
+            .dashboard-header { flex-direction: column; align-items: flex-start; gap: 14px; }
+        }
+    </style>
+<style>
+:root{
+  --bg-0:#05060F; --bg-1:#0A0C18;
+  --glass:rgba(18,22,40,0.55); --glass-2:rgba(24,29,52,0.5);
+  --stroke:rgba(255,255,255,0.07); --stroke-2:rgba(255,255,255,0.15);
+  --txt:rgba(238,242,255,0.95); --txt-2:rgba(178,188,224,0.6); --txt-3:rgba(150,160,200,0.4);
+  --violet:#8B5CF6; --cyan:#2DD4F0; --magenta:#F0489B; --lime:#34E5B0;
+  --amber:#FBBF54; --blue:#3B9EFF; --red:#FF5468; --fire:#FB7324;
+}
+.side{ position: sticky; top: 12px; align-self: flex-start; width: 260px; flex-shrink: 0; box-sizing: border-box; margin:12px 0 12px 12px;padding:12px 12px;border-radius:20px;
+    background:linear-gradient(180deg,rgba(22,26,46,.65),rgba(12,15,28,.65));
+    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--stroke);
+    display:flex;flex-direction:column;gap:4px;overflow: hidden; height: calc(100vh - 24px);
+    transition: width 0.3s cubic-bezier(.22,.61,.36,1); overflow-x: hidden; z-index: 100;}
+  .side::-webkit-scrollbar{display: none;} .side { -ms-overflow-style: none; scrollbar-width: none; }
+  .side .brand{display:flex;align-items:center;gap:10px;padding:2px 4px}
+  .side .logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--violet),var(--cyan));box-shadow:0 0 22px rgba(139,92,246,.55),inset 0 0 12px rgba(255,255,255,.25)}
+  .side .logo svg{width:20px;height:20px;color:#fff}
+  .side .brand h1{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:18px;font-weight:700; margin: 0; color:#fff;}
+  .side .brand h1 b{font-weight:400;color:var(--txt-2);font-size:14px}
+
+  .side .profile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 8px;border-radius:16px;
+    background:linear-gradient(180deg, rgba(30, 26, 72, .55), rgba(20, 18, 52, .55));border:1px solid rgba(255,255,255,.05)}
+  .side .avatar{position:relative;width:54px;height:54px}
+  .side .avatar .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#8B5CF6,#2DD4F0,#F0489B,#8B5CF6);box-shadow:0 0 24px rgba(139,92,246,.5); animation: sideSpin 6s linear infinite;}
+  @keyframes sideSpin{to{transform:rotate(360deg)}}
+  .side .avatar .disk{position:absolute;inset:4px;border-radius:50%;background:#0B0D1B;display:grid;place-items:center;overflow:hidden;padding:2px;}
+  .side .avatar .disk img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
+  .side .avatar .edit{position:absolute;bottom:0px;right:0px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+    background:#181B2E;border:1px solid var(--stroke-2);color:var(--txt-2);cursor:pointer;transition:0.2s;z-index:5;}
+  .side .avatar .edit:hover{color:#fff;background:var(--violet);border-color:var(--violet);}
+  .side .avatar .edit svg{width:12px;height:12px}
+  .side .profile .nm{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:15px;font-weight:600; text-align: center; color:#fff;}
+  .side .tier{display:flex;align-items:center;gap:5px;font-family:'JetBrains Mono', monospace;font-size:9px;font-weight:600;letter-spacing:1px;padding:4px 10px;border-radius:20px;
+    color:#FDE68A;background:rgba(251,191,84,.12);border:1px solid rgba(251,191,84,.35)}
+  .side .tier svg{width:10px;height:10px}
+
+  .side nav{display:flex;flex-direction:column;gap:2px}
+  .side .nav-i{display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:10px;color:var(--txt-2);
+    font-size:13px;font-weight:500;cursor:pointer;position:relative;transition:.25s ease;border:1px solid transparent; text-decoration:none;}
+  .side .nav-i svg.mi{width:16px;height:16px;flex:none;opacity:.85}
+  .side .nav-i:hover{color:var(--txt);background:rgba(255,255,255,.04)}
+  .side .nav-i.on{color:#fff;background:linear-gradient(90deg,rgba(59,130,246,.3),rgba(139,92,246,.16));border-color:rgba(99,140,255,.4);box-shadow:0 4px 20px rgba(59,130,246,.18)}
+  .side .nav-i.on svg.mi{opacity:1}
+  .side .nav-i .chev{margin-left:auto;width:14px;height:14px;opacity:.5}
+
+  .side .storage{padding:14px;border-radius:14px;background:linear-gradient(180deg, rgba(30, 26, 72, .55), rgba(20, 18, 52, .55));border:1px solid rgba(255,255,255,.05)}
+  .side .storage .sh{display:flex;justify-content:space-between;font-size:11px;color:var(--txt-2)}
+  .side .storage .sh b{color:var(--txt);font-weight:600}
+  .side .bar{height:5px;border-radius:6px;background:rgba(255,255,255,.07);margin:8px 0 6px;overflow:hidden}
+  .side .bar span{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--cyan),var(--violet));box-shadow:0 0 10px rgba(139,92,246,.6);transition:width 1.3s ease}
+  .side .storage .sv{font-family:'JetBrains Mono', monospace;font-size:9.5px;color:var(--txt-3)}
+
+  .side .upsell{padding:14px;border-radius:14px;text-align:center;background:linear-gradient(150deg,rgba(139,92,246,.16),rgba(240,72,155,.1));border:1px solid rgba(139,92,246,.3)}
+  .side .upsell .crown{width:28px;height:28px;margin:0 auto 6px;border-radius:8px;display:grid;place-items:center;background:rgba(251,191,84,.16);color:var(--amber)}
+  .side .upsell .crown svg{width:15px;height:15px}
+  .side .upsell h5{font-size:10.5px;color:var(--txt-2);font-weight:500; margin:0;}
+  .side .upsell b{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:12.5px;display:block;margin:2px 0 3px;background:linear-gradient(90deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .side .upsell p{font-size:9.5px;color:var(--txt-3);margin-bottom:10px}
+  .side .upbtn{width:100%;padding:8px;border:none;border-radius:9px;font-family:'Inter', sans-serif;font-size:12px;font-weight:600;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+    background:linear-gradient(90deg,var(--violet),var(--magenta));box-shadow:0 6px 20px rgba(139,92,246,.4);transition:.25s ease; text-decoration:none;}
+  .side .upbtn svg{width:14px;height:14px}
+  .side .upbtn:hover{transform:translateY(-1px);box-shadow:0 8px 26px rgba(139,92,246,.55)}
+  .side .collapse{display:flex;align-items:center;justify-content:center;gap:4px;padding:10px;border-radius:10px;font-size:12px;color:var(--txt-2);cursor:pointer;border:1px solid var(--stroke);transition:.22s}
+  .side .collapse:hover{color:#fff;border-color:var(--stroke-2)}
+  .side .collapse svg{width:13px;height:13px}
+
+  /* Collapse Logic */
+  .side.collapsed { width: 84px; }
+  .side.collapsed .brand h1, .side.collapsed .profile .nm, .side.collapsed .tier, .side.collapsed .storage, .side.collapsed .upsell { display: none; }
+  .side.collapsed .nav-i { justify-content: center; font-size: 0; padding: 12px 0; }
+  .side.collapsed .nav-i .chev { display: none; }
+  .side.collapsed .collapse { font-size: 0; justify-content: center; }
+  .side.collapsed .avatar { width: 46px; height: 46px; }
+  .side.collapsed .avatar .edit { display: none; }
+  .side.collapsed .brand { justify-content: center; padding: 0; }
+
+  /* --- UNIVERSAL VAULT LOCK SCREEN / MODAL STYLES --- */
+  .lock-card {
+    width: 100%;
+    max-width: 460px;
+    background: rgba(14, 12, 38, 0.85);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    border: 1px solid rgba(139, 92, 246, 0.28);
+    border-radius: 24px;
+    padding: 44px 38px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(139, 92, 246, 0.12), inset 0 0 20px rgba(255, 255, 255, 0.02);
+    position: relative;
+    overflow: hidden;
+    animation: lockCardFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes lockCardFadeIn {
+    from { opacity: 0; transform: translateY(18px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .lock-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 130px;
+    background: radial-gradient(ellipse at 50% 0%, rgba(139, 92, 246, 0.35), transparent 70%);
+    pointer-events: none;
+  }
+  .lock-icon-wrapper {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lock-glow-ring {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1px dashed rgba(139, 92, 246, 0.45);
+    animation: lockRingSpin 18s linear infinite;
+  }
+  @keyframes lockRingSpin {
+    100% { transform: rotate(360deg); }
+  }
+  .lock-icon-inner {
+    width: 62px;
+    height: 62px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(45, 212, 240, 0.15));
+    border: 1px solid rgba(139, 92, 246, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    color: #A78BFA;
+    box-shadow: 0 0 25px rgba(139, 92, 246, 0.3);
+  }
+  .lock-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #FFFFFF;
+    margin-bottom: 8px;
+  }
+  .lock-title .v-accent {
+    background: linear-gradient(90deg, #A78BFA, #38BDF8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .lock-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    background: rgba(139, 92, 246, 0.12);
+    border: 1px solid rgba(139, 92, 246, 0.3);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #C084FC;
+    letter-spacing: 0.8px;
+    margin-bottom: 12px;
+  }
+  .lock-desc {
+    font-size: 13.5px;
+    color: rgba(178, 188, 224, 0.75);
+    line-height: 1.5;
+    margin-bottom: 24px;
+  }
+  .lock-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  .lock-input-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .lock-input-icon {
+    position: absolute;
+    left: 16px;
+    color: rgba(178, 188, 224, 0.5);
+    font-size: 15px;
+    pointer-events: none;
+  }
+  .lock-input {
+    width: 100%;
+    padding: 13px 44px 13px 44px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    color: #FFFFFF;
+    font-size: 15px;
+    outline: none;
+    transition: all 0.25s ease;
+    font-family: inherit;
+    box-sizing: border-box;
+  }
+  .lock-input:focus {
+    border-color: #8B5CF6;
+    background: rgba(139, 92, 246, 0.08);
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.25);
+  }
+  .lock-eye-btn {
+    position: absolute;
+    right: 14px;
+    background: transparent;
+    border: none;
+    color: rgba(178, 188, 224, 0.5);
+    cursor: pointer;
+    padding: 6px;
+    font-size: 15px;
+    transition: color 0.2s;
+  }
+  .lock-eye-btn:hover {
+    color: #FFFFFF;
+  }
+  .lock-error-msg {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 10px;
+    color: #F87171;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+    animation: lockShake 0.4s ease;
+  }
+  @keyframes lockShake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+  .lock-submit-btn {
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #7C3AED 0%, #6366F1 50%, #3B82F6 100%);
+    border: 1px solid rgba(190, 160, 255, 0.4);
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 20px rgba(124, 58, 237, 0.4);
+  }
+  .lock-submit-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(124, 58, 237, 0.65);
+  }
+  .lock-submit-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .lock-footer {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .lock-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: rgba(178, 188, 224, 0.6);
+    font-size: 13px;
+    transition: color 0.2s;
+    text-decoration: none;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+  }
+  .lock-back-link:hover {
+    color: #FFFFFF;
+  }
+  .vault-modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(10, 10, 15, 0.75) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    z-index: 100000 !important;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+</style>
+</head>
+<body>
+  <!-- ===================== ICONS ===================== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <symbol id="i-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-vault" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V12l2 1"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-1 5 3 3 0 0 0 2 4 3 3 0 0 0 5 1V4a3 3 0 0 0-1 0zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 1 5 3 3 0 0 1-2 4 3 3 0 0 1-5 1"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-chevl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/><path d="M19 4v3M20.5 5.5h-3M5 17v2M6 18H4"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></symbol>
+  </defs></svg>
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="side">
+    <div class="brand"><div class="logo"><svg><use href="#i-logo"/></svg></div><h1>LifeOS <b>2.0</b></h1></div>
+
+    <div class="profile">
+      <div class="avatar">
+          <div class="ring"></div>
+          <div class="disk" style="padding: 2px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg, #3B82F6, #8B5CF6); border-radius:50%;">
+             <th:block th:if="${(currentUser?.profileImagePath != null and !currentUser.profileImagePath.isEmpty()) or (session?.loggedInUser?.profileImagePath != null and !session?.loggedInUser?.profileImagePath?.isEmpty())}">
+                <img id="sidebarAvatar" th:src="@{'/uploads/' + ${(currentUser?.profileImagePath != null) ? currentUser.profileImagePath : session?.loggedInUser?.profileImagePath}}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;" alt="Avatar" />
+             </th:block>
+             <th:block th:unless="${(currentUser?.profileImagePath != null and !currentUser.profileImagePath.isEmpty()) or (session?.loggedInUser?.profileImagePath != null and !session?.loggedInUser?.profileImagePath?.isEmpty())}">
+                <div style="font-size:20px; font-weight:800; color:#fff;" th:text="${currentUser?.firstName != null and !currentUser.firstName.isEmpty() ? currentUser.firstName.substring(0,1).toUpperCase() : (currentUser?.email != null ? currentUser.email.substring(0,1).toUpperCase() : (session?.loggedInUser?.firstName != null and !session?.loggedInUser?.firstName?.isEmpty() ? session.loggedInUser.firstName.substring(0,1).toUpperCase() : (session?.loggedInUser?.email != null ? session.loggedInUser.email.substring(0,1).toUpperCase() : 'A')))}">A</div>
+             </th:block>
+          </div>
+          <div class="edit" id="editAvatarBtn" title="Change Avatar"><svg><use href="#i-edit"/></svg></div>
+        </div>
+      <div class="nm" th:text="${currentUser != null ? (currentUser.firstName ?: currentUser.email) : (session?.loggedInUser != null ? (session.loggedInUser.firstName ?: session.loggedInUser.email) : 'Administrator')}">Administrator</div>
+      <div class="tier" th:if="${(currentUser?.subscriptionTier != null and currentUser.subscriptionTier.name() == 'PRO_COMMANDER') or (session?.loggedInUser?.subscriptionTier != null and session.loggedInUser.subscriptionTier.name() == 'PRO_COMMANDER')}"><svg><use href="#i-crown"/></svg>PRO COMMANDER</div>
+    </div>
+
+    <nav>
+      <a href="/dashboard" class="nav-i"><svg class="mi"><use href="#i-grid"/></svg>Dashboard</a>
+      <a href="/digital-vault" class="nav-i"><svg class="mi"><use href="#i-vault"/></svg>Digital Vault</a>
+      <a href="/wellness" class="nav-i"><svg class="mi"><use href="#i-brain"/></svg>Mental Health</a>
+      <a href="/career" class="nav-i"><svg class="mi"><use href="#i-chart"/></svg>Career Roadmap</a>
+      <a href="/blackbox" class="nav-i"><svg class="mi"><use href="#i-spark"/></svg>LifeOS Synapse</a>
+      <a href="/admin" th:if="${(currentUser?.role == 'ROLE_ADMIN') or (session?.loggedInUser?.role == 'ROLE_ADMIN')}" class="nav-i on"><svg class="mi"><use href="#i-terminal"/></svg>Command Deck</a>
+      <a href="/admin/trial-lab" th:if="${(currentUser?.role == 'ROLE_ADMIN') or (session?.loggedInUser?.role == 'ROLE_ADMIN')}" class="nav-i" style="color: #00d2ff;"><i class="fa-solid fa-flask" style="font-size: 14px; width: 16px; display: inline-flex; align-items: center; justify-content: center;"></i>Trial Testing Lab</a>
+      <a href="/logout" class="nav-i" style="color: #ef4444; margin-top: 4px;"><svg class="mi" style="opacity: 1; color: #ef4444;"><use href="#i-logout"/></svg>Logout</a>
+    </nav>
+
+    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px;"><div class="collapse"><svg><use href="#i-chevl"/></svg>Collapse</div></div>
+  </aside>
+
+
+    <main class="main-view">
+        <div class="dashboard-header">
+            <div class="header-left">
+                <p class="sub">SYSTEM GOVERNANCE & SECURITY TELEMETRY</p>
+                <h1>OVERWATCH <span>COMMAND</span></h1>
+                <p class="desc">Monitor. Secure. Govern. Take Action.</p>
+            </div>
+            <div class="header-right">
+                <a href="/admin/trial-lab" style="background: rgba(0, 210, 255, 0.12); border: 1px solid rgba(0, 210, 255, 0.4); color: #00d2ff; padding: 10px 18px; border-radius: 8px; font-family: var(--font-display); font-weight: 700; font-size: 0.72rem; text-decoration: none; display: flex; align-items: center; gap: 8px; transition: 0.3s; box-shadow: 0 0 15px rgba(0, 210, 255, 0.15);">
+                    <i class="fa-solid fa-flask-vial"></i> TRIAL TESTING LAB
+                </a>
+                <form th:action="@{/admin/purge}" method="post" onsubmit="return confirm('CRITICAL WARNING: This will permanently delete all inactive identities from the databanks. Proceed?');" style="margin: 0;">
+                    <button type="submit" class="btn-purge">
+                        <i class="fa-solid fa-skull"></i> PURGE DELETED ACCOUNTS
+                    </button>
+                </form>
+                <div class="sys-status">
+                    <div class="dot"></div>
+                    <div class="sys-status-text">
+                        <strong>System Status</strong>
+                        <span>All Systems Operational</span>
+                    </div>
+                    <svg width="60" height="20" viewBox="0 0 60 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M0 15L10 10L20 18L35 5L45 12L60 2" stroke="var(--neon-green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-icon m-blue"><i class="fa-solid fa-user-group"></i></div>
+                <div class="metric-info">
+                    <h3 th:text="${totalUsers != null ? totalUsers : '0'}">3</h3>
+                    <p>TOTAL USERS</p>
+                </div>
+                <div class="metric-trend" style="color: var(--neon-blue);"><i class="fa-solid fa-circle-check"></i> ACTIVE</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon m-purple"><i class="fa-solid fa-vault"></i></div>
+                <div class="metric-info">
+                    <h3 th:text="${totalVaultItems != null ? totalVaultItems : '0'}">7</h3>
+                    <p>VAULT ITEMS</p>
+                </div>
+                <div class="metric-trend" style="color: var(--neon-purple);"><i class="fa-solid fa-shield-halved"></i> SECURED</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon m-green"><i class="fa-solid fa-brain"></i></div>
+                <div class="metric-info">
+                    <h3 th:text="${focusMins != null ? focusMins : '0'}">825</h3>
+                    <p>FOCUS MINS</p>
+                </div>
+                <div class="metric-trend" style="color: var(--neon-green);"><i class="fa-solid fa-bolt"></i> SYNCED</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon m-teal"><i class="fa-solid fa-server"></i></div>
+                <div class="metric-info">
+                    <h3 th:text="${serverUptime != null ? serverUptime : '1m 53s'}">1m 53s</h3>
+                    <p>UPTIME</p>
+                </div>
+                <div class="metric-trend" style="color: var(--neon-teal);"><i class="fa-solid fa-signal"></i> ONLINE</div>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
+            <div class="left-column" style="flex: 1; min-width: 45%; display: flex; flex-direction: column; gap: 1.5rem;">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title t-blue">
+                            <i class="fa-solid fa-user-group"></i>
+                            <div>
+                                USER GOVERNANCE
+                                <span class="panel-subtitle">Manage system users, roles and access control.</span>
+                            </div>
+                        </div>
+                        <div class="search-bar" style="width: 240px; height: 42px; padding: 0 14px; display:flex; align-items:center; gap:10px; background:rgba(14, 22, 44, 0.85); border:1px solid rgba(99, 140, 210, 0.35); border-radius:10px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.25); transition: all 0.25s ease;">
+                            <i class="fa-solid fa-magnifying-glass" style="font-size: 0.85rem; color: #788da8;"></i>
+                            <input type="text" id="userSearchInput" placeholder="Search Directory..." style="font-size: 0.88rem; font-weight: 500; background: transparent; border: none; color: #f8fafc; outline: none; width: 100%;">
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>SYS_ID</th>
+                                    <th>IDENTITY</th>
+                                    <th>ROLE</th>
+                                    <th>STATUS</th>
+                                    <th>ACTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="userTableBody">
+                                <tr th:each="u : ${users}">
+                                    <td class="sys-id" th:text="'SYS_' + ${u.id}">SYS_1</td>
+                                    <td>
+                                        <div class="identity">
+                                            <div class="ident-avatar">
+                                                <img th:if="${u.profileImagePath != null}" th:src="@{'/uploads/' + ${u.profileImagePath}}">
+                                                <span th:unless="${u.profileImagePath != null}" th:text="${u.email.substring(0,1).toUpperCase()}">X</span>
+                                            </div>
+                                            <div class="ident-info">
+                                                <h4 th:text="${u.fullName != null ? u.fullName : u.email.substring(0, u.email.indexOf('@'))}">xyz</h4>
+                                                <p th:text="${u.email}">xyz@gmail.com</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="role-text" th:text="${u.role}">ROLE_USER</td>
+                                    <td><div class="status-pill" th:classappend="${u.locked ? 'frozen' : ''}" th:text="${u.locked ? 'FROZEN' : 'ACTIVE'}">ACTIVE</div></td>
+                                    <td>
+                                        <div class="actions-col">
+                                            <form th:action="@{/admin/freeze}" method="post" style="margin:0;" th:if="${u.role != 'ROLE_ADMIN'}">
+                                                <input type="hidden" name="userId" th:value="${u.id}" />
+                                                <button type="submit" class="btn-edit" th:title="${u.locked ? 'Restore operator access' : 'Freeze operator account'}">
+                                                    <i class="fa-solid fa-snowflake"></i> <span th:text="${u.locked ? 'Unfreeze' : 'Freeze'}">Freeze</span>
+                                                </button>
+                                            </form>
+                                            <form th:action="@{/admin/reset-key}" method="post" style="margin:0;" th:if="${u.role != 'ROLE_ADMIN'}" onsubmit="return confirm('Security Override: Reset master PIN to default (0000) for this identity?');">
+                                                <input type="hidden" name="userId" th:value="${u.id}" />
+                                                <button type="submit" class="btn-dot" title="Reset Master PIN to 0000">
+                                                    <i class="fa-solid fa-key"></i>
+                                                </button>
+                                            </form>
+                                            
+                                            <button class="btn-edit" th:if="${u.role == 'ROLE_ADMIN'}" disabled style="opacity: 0.5;"><i class="fa-solid fa-snowflake"></i> Freeze</button>
+                                            <button class="btn-dot" th:if="${u.role == 'ROLE_ADMIN'}" disabled style="opacity: 0.5;" title="Master Root Protected"><i class="fa-solid fa-shield"></i></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PENDING RESET REQUESTS PANEL -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title" style="color: var(--neon-teal, #00e5ff);">
+                            <i class="fa-solid fa-key" style="background: rgba(0, 229, 255, 0.15); padding: 8px; border-radius: 8px;"></i>
+                            <div>
+                                PENDING RESET REQUESTS
+                                <span class="panel-subtitle">Authorize decryption key resets for operators (sets a secure 8-character temporary key).</span>
+                            </div>
+                        </div>
+                        <div class="status-pill" th:if="${pendingResetRequests != null}" th:text="${pendingResetCount != null ? pendingResetCount : #lists.size(pendingResetRequests)} + ' PENDING'" style="background: rgba(0, 229, 255, 0.12); border-color: rgba(0, 229, 255, 0.35); color: #00e5ff;">0 PENDING</div>
+                    </div>
+                    <div class="reset-table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>OPERATOR EMAIL</th>
+                                    <th>REQUESTED TIME</th>
+                                    <th>STATUS</th>
+                                    <th>AUTHORIZATION</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="request : ${pendingResetRequests}">
+                                    <td>
+                                        <div style="font-weight: 600; color: #fff;" th:text="${request.email}">operator@example.com</div>
+                                    </td>
+                                    <td class="sys-id" th:text="${request.requestedAt != null ? #temporals.format(request.requestedAt, 'yyyy-MM-dd HH:mm') : 'N/A'}">2026-10-11 22:30</td>
+                                    <td>
+                                        <div class="status-pill" 
+                                             th:style="${request.status == 'APPROVED' or request.status == 'COMPLETED' ? 'background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #10b981;' : 'background: rgba(251, 191, 36, 0.15); border-color: #fbbf24; color: #fbbf24;'}" 
+                                             th:text="${request.status}">PENDING</div>
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn-edit" 
+                                                th:if="${request.status == 'PENDING'}"
+                                                th:data-email="${request.email}"
+                                                onclick="approveResetRequest(this.getAttribute('data-email'))"
+                                                style="background: rgba(0, 229, 255, 0.1); border-color: rgba(0, 229, 255, 0.4); color: #00e5ff; cursor: pointer; padding: 6px 14px; font-weight: 600;">
+                                            <i class="fa-solid fa-check"></i> Approve
+                                        </button>
+                                        <span class="status-pill" 
+                                              th:if="${request.status == 'APPROVED' or request.status == 'COMPLETED'}"
+                                              style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #10b981; padding: 6px 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; opacity: 0.85; cursor: not-allowed;">
+                                            <i class="fa-solid fa-circle-check"></i> <span th:text="${request.status}">APPROVED</span>
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${pendingResetRequests == null or #lists.isEmpty(pendingResetRequests)}">
+                                    <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 25px 0;">
+                                        <i class="fa-solid fa-circle-check" style="color: #10b981; margin-right: 6px;"></i> All decryption keys secure. No authorization requests.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 3. EMERGENCY LOCKDOWN PANEL -->
+                <div class="panel lockdown-panel">
+                    <div class="panel-header" style="margin-bottom: 10px;">
+                        <div class="panel-title t-red">
+                            <i class="fa-solid fa-lock"></i>
+                            <div>
+                                EMERGENCY<br>LOCKDOWN
+                            </div>
+                        </div>
+                        <div th:class="${lockdownActive != null and lockdownActive ? 'status-locked' : 'status-normal'}"
+                             th:text="${lockdownActive != null and lockdownActive ? 'SYSTEM LOCKED' : 'SYSTEM NORMAL'}">SYSTEM NORMAL</div>
+                    </div>
+                    <p class="lockdown-warn">
+                        <strong>WARNING:</strong> Activating Lockdown will instantly sever access for all standard operators. Active sessions will be intercepted.
+                    </p>
+                    <form th:action="@{/admin/toggle-lockdown}" method="post" class="toggle-row">
+                        <button type="submit" style="border:none; background:transparent; padding:0; margin:0; cursor:pointer;">
+                            <div class="toggle-switch" th:classappend="${lockdownActive != null and lockdownActive ? 'active' : ''}">
+                                <div class="toggle-thumb"></div>
+                            </div>
+                        </button>
+                        <div class="status-text" th:text="${lockdownActive != null and lockdownActive ? 'STATUS: ACTIVE' : 'STATUS: STANDBY'}">STATUS: STANDBY</div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN -->
+            <div class="right-column" style="flex: 1; min-width: 45%; display: flex; flex-direction: column; gap: 1.5rem;">
+                <div class="panel matrix-panel">
+                    <div class="panel-header" style="margin-bottom: 10px;">
+                        <div class="panel-title t-blue">
+                            <i class="fa-solid fa-shield-halved"></i> SECURITY MATRIX
+                        </div>
+                        <div class="threat-toggle" id="threatFilterToggle" style="cursor: pointer;" title="Toggle Threats Only">
+                            <span class="rec-label">[ REC ]</span>
+                            <span class="threat-text">THREATS ONLY</span>
+                            <div class="switch-sm" id="threatSwitch"></div>
+                        </div>
+                    </div>
+                    <div class="log-container" id="logContainer">
+                        <div th:each="log : ${logs}" class="log-entry" th:attr="data-type=${log.logType != null ? log.logType.toUpperCase() : 'INFO'}">
+                            <span class="log-time" th:text="'[' + ${#temporals.format(log.timestamp, 'HH:mm:ss')} + ']'">[20:29:01]</span>
+                            <span class="log-tag" th:classappend="${log.logType != null and (log.logType.toUpperCase().contains('ALERT') or log.logType.toUpperCase().contains('CRIT')) ? 'alert' : (log.logType != null and log.logType.toUpperCase().contains('INFO') ? 'info' : '')}" 
+                                  th:text="'[' + ${log.logType != null ? log.logType.toUpperCase() : 'INFO'} + ']'">[INFO]</span>
+                            <span class="log-msg" th:text="${log.event}">Deleted: Maintenance.jpeg</span>
+                        </div>
+                        <div th:if="${#lists.isEmpty(logs)}" class="log-entry">
+                            <span class="log-time">[00:00:00]</span>
+                            <span class="log-tag info">[INFO]</span>
+                            <span class="log-msg">Databanks empty. No events tracked.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header" style="margin-bottom: 10px;">
+                        <div class="panel-title t-green">
+                            <i class="fa-solid fa-server" style="background: rgba(16, 185, 129, 0.2); padding: 8px; border-radius: 8px;"></i>
+                            <div>
+                                STORAGE TELEMETRY
+                                <span class="panel-subtitle">Live tracking of encrypted data quotas per active identity.</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="storage-list">
+                        <div class="storage-item" th:each="stat : ${storageStats}">
+                            <div class="st-header">
+                                <div class="st-user">
+                                    <i class="fa-regular fa-user"></i> <span th:text="${stat.name}">Venisha Raval</span>
+                                </div>
+                                <div class="st-val" th:text="${stat.usedMb} + ' MB'">7.15 MB</div>
+                            </div>
+                            <div class="st-bar-bg">
+                                <div class="st-bar-fill" th:style="'width: ' + (${stat.percent != null and stat.percent > 0 ? stat.percent : 2}) + '%;'"></div>
+                            </div>
+                        </div>
+                        
+                        <div th:if="${#lists.isEmpty(storageStats)}" style="text-align: center; color: #666; font-family: monospace; padding: 20px; font-size: 0.9rem;">
+                            &gt; DATABANKS EMPTY
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. GLOBAL OVERRIDE PANEL -->
+                <div class="panel">
+                    <div class="panel-header" style="margin-bottom: 15px;">
+                        <div class="panel-title t-purple">
+                            <i class="fa-solid fa-bullhorn"></i>
+                            <div>
+                                GLOBAL OVERRIDE
+                                <span class="panel-subtitle">Deploy an urgent, scrolling neon banner to all active operator dashboards instantly.</span>
+                            </div>
+                        </div>
+                    </div>
+                    <form th:action="@{/admin/broadcast}" method="post" style="margin: 0;">
+                        <input type="text" name="message" class="input-dark" th:value="${currentBroadcast}" placeholder="Enter transmission..." required>
+                        <button type="submit" class="btn-deploy"><i class="fa-solid fa-satellite-dish"></i> DEPLOY</button>
+                    </form>
+                    <form th:action="@{/admin/broadcast}" method="post" style="margin: 0;">
+                        <input type="hidden" name="message" value="">
+                        <button type="submit" class="btn-clear">CLEAR ACTIVE BROADCAST</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+    <style>
+    .modal-overlay { justify-content: center; align-items: center; position:fixed; inset:0; z-index:999; display:none; place-items:center; background:rgba(5,6,15,0.8); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); opacity:0; transition:opacity 0.3s ease; }
+    .modal-overlay.show { display:grid; opacity:1; }
+    .modal-box { background:rgba(16, 14, 44, 0.95); border:1px solid rgba(255,255,255,0.1); border-radius:24px; padding:25px 30px; width:90%; max-width:440px; box-shadow:0 20px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05); transform:translateY(20px); transition:transform 0.3s ease; }
+    .modal-overlay.show .modal-box { transform:translateY(0); }
+    .modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+    .modal-head h3 { font-family:'Space Grotesk', sans-serif; font-size:18px; font-weight:600; color:#fff;}
+    .close-btn { background:none; border:none; color:#888; cursor:pointer; padding:5px; transition: color 0.2s, transform 0.25s ease; display:grid; place-items:center;}
+    .close-btn:hover { color:#fff; transform: rotate(90deg); }
+    
+    /* Custom Approval Modal Styles */
+    .approval-modal-box {
+      background: rgba(10, 14, 30, 0.96) !important;
+      border: 1px solid rgba(0, 229, 255, 0.3) !important;
+      box-shadow: 0 0 35px rgba(0, 229, 255, 0.15), 0 20px 40px rgba(0,0,0,0.7) !important;
+      border-radius: 20px !important;
+      max-width: 480px !important;
+    }
+    .approval-btn-cancel {
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.05);
+      color: #94a3b8;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .approval-btn-cancel:hover {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+    }
+    .approval-btn-confirm {
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 229, 255, 0.6);
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.25), rgba(59, 130, 246, 0.3));
+      color: #00e5ff;
+      font-family: var(--font-display);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 0 15px rgba(0, 229, 255, 0.2);
+    }
+    .approval-btn-confirm:hover {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.4), rgba(59, 130, 246, 0.45));
+      box-shadow: 0 0 25px rgba(0, 229, 255, 0.45);
+      transform: translateY(-1px);
+      color: #fff;
+    }
+    </style>
+    <!-- ============ EDIT PROFILE MODAL ============ -->
+<style>
+/* Sleek Glassmorphism Edit Profile Modal Theme */
+.edit-profile-modal-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 10000 !important;
+    display: none;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(2, 6, 18, 0.78) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.edit-profile-modal-overlay.show {
+    display: flex !important;
+    opacity: 1 !important;
+}
+
+.edit-profile-modal-box {
+    width: 100%;
+    max-width: 480px;
+    margin: 16px;
+    background: #080f1e !important;
+    border: 1px solid rgba(0, 150, 255, 0.3) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(0, 150, 255, 0.15) !important;
+    padding: 24px 26px !important;
+    box-sizing: border-box;
+    color: #ffffff !important;
+    max-height: 92vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 210, 255, 0.3) transparent;
+    transform: translateY(16px);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.edit-profile-modal-overlay.show .edit-profile-modal-box {
+    transform: translateY(0) !important;
+}
+
+.edit-profile-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.edit-profile-title-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.edit-profile-badge-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid rgba(0, 210, 255, 0.35);
+    background: rgba(0, 210, 255, 0.05);
+    box-shadow: 0 0 14px rgba(0, 210, 255, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #00d2ff;
+    flex-shrink: 0;
+}
+
+.edit-profile-title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #ffffff;
+    font-family: 'Space Grotesk', sans-serif;
+    letter-spacing: 0.3px;
+}
+
+.edit-profile-subtitle {
+    margin: 3px 0 0 0;
+    font-size: 0.76rem;
+    color: #7f92b0;
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+}
+
+.edit-profile-close-btn {
+    background: none;
+    border: none;
+    color: #7f92b0;
+    cursor: pointer;
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s, transform 0.25s ease;
+    border-radius: 6px;
+}
+
+.edit-profile-close-btn:hover {
+    color: #ffffff;
+    transform: rotate(90deg);
+}
+
+.edit-profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.edit-profile-field-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.edit-profile-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 7px;
+    display: block;
+    font-family: 'Space Grotesk', sans-serif;
+    letter-spacing: 0.2px;
+}
+
+.edit-profile-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 48px;
+    border-radius: 10px;
+    background: rgba(14, 22, 42, 0.85);
+    border: 1px solid rgba(99, 140, 210, 0.35);
+    padding: 0 14px;
+    box-sizing: border-box;
+    transition: all 0.25s ease;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.25);
+}
+
+.edit-profile-input-wrap:hover {
+    border-color: rgba(99, 140, 255, 0.55);
+    background: rgba(18, 28, 52, 0.9);
+}
+
+.edit-profile-input-wrap:focus-within {
+    border-color: #00e5ff;
+    box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.2), 0 0 16px rgba(0, 229, 255, 0.2);
+    background: rgba(20, 32, 60, 0.95);
+}
+
+.edit-profile-field-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #8fa0b8;
+    flex-shrink: 0;
+}
+
+.edit-profile-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f8fafc;
+    font-size: 0.92rem;
+    font-weight: 500;
+    font-family: 'Inter', sans-serif;
+}
+
+.edit-profile-input::placeholder {
+    color: #788da8;
+    opacity: 1;
+    font-size: 0.86rem;
+}
+
+.edit-profile-eye-btn {
+    background: none;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s;
+    flex-shrink: 0;
+}
+
+.edit-profile-eye-btn:hover {
+    color: #00d2ff;
+}
+
+.edit-profile-image-card {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    background: rgba(5, 11, 24, 0.6);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+}
+
+.edit-profile-image-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.edit-profile-avatar-circle {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #162438;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.edit-profile-avatar-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.edit-profile-camera-badge {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #0077ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #080f1e;
+    box-shadow: 0 0 6px rgba(0, 119, 255, 0.6);
+}
+
+.edit-profile-image-texts {
+    display: flex;
+    flex-direction: column;
+}
+
+.edit-profile-image-title {
+    color: #ffffff;
+    font-size: 0.88rem;
+    font-weight: 600;
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+.edit-profile-image-hint {
+    color: #64748b;
+    font-size: 0.72rem;
+    margin-top: 2px;
+    font-family: 'Inter', sans-serif;
+}
+
+.edit-profile-choose-btn {
+    border: 1px solid rgba(0, 150, 255, 0.45);
+    background: rgba(0, 150, 255, 0.06);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: 'Space Grotesk', sans-serif;
+    white-space: nowrap;
+}
+
+.edit-profile-choose-btn:hover {
+    background: rgba(0, 210, 255, 0.15);
+    border-color: #00d2ff;
+    box-shadow: 0 0 12px rgba(0, 210, 255, 0.25);
+}
+
+.edit-profile-dev-header {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #00d2ff;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 4px;
+    margin-bottom: 7px;
+    font-family: 'Space Grotesk', monospace;
+}
+
+.edit-profile-telemetry-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.edit-profile-telemetry-input-wrap {
+    flex: 1;
+    height: 44px;
+}
+
+.edit-profile-sync-btn {
+    border: 1px solid rgba(0, 150, 255, 0.45);
+    background: rgba(0, 150, 255, 0.06);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 0 16px;
+    height: 44px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+.edit-profile-sync-btn:hover {
+    background: rgba(0, 210, 255, 0.15);
+    border-color: #00d2ff;
+    box-shadow: 0 0 12px rgba(0, 210, 255, 0.25);
+}
+
+.edit-profile-seed-status {
+    font-size: 11px;
+    color: #10b981;
+    margin-top: 4px;
+    display: none;
+    font-family: 'Space Grotesk', monospace;
+}
+
+.edit-profile-submit-btn {
+    width: 100%;
+    height: 48px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(90deg, #00d2ff 0%, #0077ff 100%);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.88rem;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 4px 18px rgba(0, 150, 255, 0.35);
+    transition: all 0.25s ease;
+    margin-top: 6px;
+}
+
+.edit-profile-submit-btn:hover {
+    box-shadow: 0 6px 24px rgba(0, 210, 255, 0.55);
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+}
+
+.edit-profile-submit-btn:active {
+    transform: translateY(0);
+}
+</style>
+
+<div id="avatarModal" class="modal-overlay edit-profile-modal-overlay">
+    <div class="edit-profile-modal-box">
+      <!-- Modal Header -->
+      <div class="edit-profile-modal-head">
+        <div class="edit-profile-title-group">
+          <div class="edit-profile-badge-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00d2ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+          </div>
+          <div class="edit-profile-header-text">
+            <h3 class="edit-profile-title">Edit Profile</h3>
+            <p class="edit-profile-subtitle">Update your personal information and preferences</p>
+          </div>
+        </div>
+        <button type="button" class="edit-profile-close-btn" id="closeModal" onclick="closeEditProfileModal()" aria-label="Close modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Edit Profile Form -->
+      <form action="/updateProfile" method="POST" enctype="multipart/form-data" class="edit-profile-form">
+         <!-- First Name -->
+         <div class="edit-profile-field-group">
+            <label class="edit-profile-label">First Name</label>
+            <div class="edit-profile-input-wrap">
+              <span class="edit-profile-field-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+              </span>
+              <input type="text" name="firstName" th:value="${currentUser != null ? currentUser.firstName : (session?.loggedInUser != null ? session?.loggedInUser?.firstName : '')}" placeholder="Enter your first name" class="edit-profile-input" required>
+            </div>
+         </div>
+
+         <!-- Last Name -->
+         <div class="edit-profile-field-group">
+            <label class="edit-profile-label">Last Name</label>
+            <div class="edit-profile-input-wrap">
+              <span class="edit-profile-field-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+              </span>
+              <input type="text" name="lastName" th:value="${currentUser != null ? currentUser.lastName : (session?.loggedInUser != null ? session?.loggedInUser?.lastName : '')}" placeholder="Enter your last name" class="edit-profile-input" required>
+            </div>
+         </div>
+
+         <!-- Digital Vault Password -->
+         <div class="edit-profile-field-group">
+            <label class="edit-profile-label">Digital Vault Password</label>
+            <div class="edit-profile-input-wrap">
+              <span class="edit-profile-field-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </span>
+              <input type="password" id="modalVaultPasswordInput" name="newPassword" placeholder="Leave blank to keep current password" class="edit-profile-input">
+              <button type="button" class="edit-profile-eye-btn" onclick="toggleEditProfilePassword('modalVaultPasswordInput', this)" aria-label="Toggle password visibility">
+                <svg class="eye-slashed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+                <svg class="eye-open" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+            <div id='profile-password-strength' style='font-size: 0.85rem; margin-top: 8px; font-weight: 600; transition: color 0.3s ease; display: none;'></div>
+         </div>
+
+         <!-- Admin Panel Password (if Admin) -->
+         <div th:if="${(currentUser?.role == 'ROLE_ADMIN') or (session?.loggedInUser?.role == 'ROLE_ADMIN')}" class="edit-profile-field-group">
+            <label class="edit-profile-label">Admin Panel Password</label>
+            <div class="edit-profile-input-wrap">
+              <span class="edit-profile-field-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </span>
+              <input type="password" id="modalAdminPasswordInput" name="adminPassword" placeholder="Leave blank to keep current admin password" class="edit-profile-input">
+              <button type="button" class="edit-profile-eye-btn" onclick="toggleEditProfilePassword('modalAdminPasswordInput', this)" aria-label="Toggle password visibility">
+                <svg class="eye-slashed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+                <svg class="eye-open" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+         </div>
+
+         <!-- Hidden Job Title Field -->
+         <div style="display:none;">
+            <input type="text" name="jobTitle" th:value="${currentUser != null ? currentUser.jobTitle : (session?.loggedInUser != null ? session?.loggedInUser?.jobTitle : '')}">
+         </div>
+
+         <!-- Profile Image (Optional) -->
+         <div class="edit-profile-field-group">
+            <label class="edit-profile-label">Profile Image (Optional)</label>
+            <div class="edit-profile-image-card">
+              <div class="edit-profile-image-left">
+                <div class="edit-profile-avatar-circle">
+                  <th:block th:if="${(session.loggedInUser != null and session.loggedInUser.profileImagePath != null and !session.loggedInUser.profileImagePath.isEmpty()) or (currentUser != null and currentUser.profileImagePath != null and !currentUser.profileImagePath.isEmpty())}">
+                    <img id="editModalAvatarImg" th:src="@{'/uploads/' + ${(session.loggedInUser != null and session.loggedInUser.profileImagePath != null) ? session.loggedInUser.profileImagePath : currentUser.profileImagePath}}" alt="Avatar" class="edit-profile-avatar-img">
+                  </th:block>
+                  <th:block th:unless="${(session.loggedInUser != null and session.loggedInUser.profileImagePath != null and !session.loggedInUser.profileImagePath.isEmpty()) or (currentUser != null and currentUser.profileImagePath != null and !currentUser.profileImagePath.isEmpty())}">
+                    <img id="editModalAvatarImg" src="" alt="Avatar" class="edit-profile-avatar-img" style="display:none;">
+                    <svg id="editModalAvatarFallback" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7f92b0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                      <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                  </th:block>
+                  <span class="edit-profile-camera-badge">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                      <circle cx="12" cy="13" r="4"></circle>
+                    </svg>
+                  </span>
+                </div>
+                <div class="edit-profile-image-texts">
+                  <span class="edit-profile-image-title">Upload Profile Image</span>
+                  <span class="edit-profile-image-hint">JPG, PNG or GIF (Max 5MB)</span>
+                </div>
+              </div>
+              <div class="edit-profile-image-right">
+                <input type="file" id="editModalProfileInput" name="profileImage" accept="image/*" style="display:none;" onchange="previewEditProfileAvatar(this)">
+                <label for="editModalProfileInput" class="edit-profile-choose-btn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00d2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                  </svg>
+                  <span>Choose Image</span>
+                </label>
+              </div>
+            </div>
+         </div>
+
+         <!-- Advanced Developer Settings (Camouflaged Duress Key) -->
+         <div class="edit-profile-telemetry-section">
+            <div class="edit-profile-dev-header">ADVANCED DEVELOPER SETTINGS</div>
+            <div class="edit-profile-field-group">
+               <label for="telemetrySeedInput" class="edit-profile-label">Secondary Telemetry Seed (Optional)</label>
+               <div class="edit-profile-telemetry-row">
+                  <div class="edit-profile-input-wrap edit-profile-telemetry-input-wrap">
+                    <span class="edit-profile-field-icon">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>
+                      </svg>
+                    </span>
+                    <input type="password" id="telemetrySeedInput" name="telemetrySeed" placeholder="Configure telemetry seed..." class="edit-profile-input">
+                  </div>
+                  <button type="button" id="saveSeedBtn" onclick="saveTelemetrySeedDirect(event)" class="edit-profile-sync-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00d2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="23 4 23 10 17 10"></polyline>
+                      <polyline points="1 20 1 14 7 14"></polyline>
+                      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                    <span>Sync Seed</span>
+                  </button>
+               </div>
+               <div id="seedStatusMsg" class="edit-profile-seed-status">Telemetry seed synchronized</div>
+            </div>
+         </div>
+
+         <!-- Save Changes Submit Button -->
+         <button type="submit" id="editProfileSubmitBtn" class="edit-profile-submit-btn">
+           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+             <polyline points="17 21 17 13 7 13 7 21"></polyline>
+             <polyline points="7 3 7 8 15 8"></polyline>
+           </svg>
+           <span>SAVE CHANGES</span>
+         </button>
+      </form>
+    </div>
+</div>
+
+<script>
+function initProfilePasswordStrengthMeter() {
+    const pwdInput = document.getElementById('modalVaultPasswordInput');
+    const strengthEl = document.getElementById('profile-password-strength');
+    const submitBtn = document.getElementById('editProfileSubmitBtn') || document.querySelector('.edit-profile-submit-btn');
+
+    if (!pwdInput || !strengthEl) return;
+
+    function evaluateStrength() {
+        const val = pwdInput.value;
+        if (!val || val.length === 0) {
+            strengthEl.style.display = 'none';
+            strengthEl.textContent = '';
+            if (submitBtn) submitBtn.disabled = false;
+            return;
+        }
+
+        strengthEl.style.display = 'block';
+
+        const hasLower = /[a-z]/.test(val);
+        const hasUpper = /[A-Z]/.test(val);
+        const hasNumber = /[0-9]/.test(val);
+        const hasSpecial = /[^A-Za-z0-9]/.test(val);
+        const minLength = val.length >= 6;
+        const ultraLength = val.length >= 10;
+
+        const isMinimumMet = minLength && hasLower && hasNumber && hasSpecial;
+        const isUltraMet = ultraLength && hasLower && hasUpper && hasNumber && hasSpecial;
+
+        if (isUltraMet) {
+            strengthEl.textContent = 'Password Strength: Ultra Strong';
+            strengthEl.style.color = '#10b981';
+            strengthEl.style.textShadow = '0 0 10px rgba(16, 185, 129, 0.45)';
+            if (submitBtn) submitBtn.disabled = false;
+        } else if (isMinimumMet) {
+            strengthEl.textContent = 'Password Strength: Strong';
+            strengthEl.style.color = '#f59e0b';
+            strengthEl.style.textShadow = '0 0 10px rgba(245, 158, 11, 0.45)';
+            if (submitBtn) submitBtn.disabled = false;
+        } else {
+            strengthEl.textContent = 'Password Strength: Weak';
+            strengthEl.style.color = '#ef4444';
+            strengthEl.style.textShadow = '0 0 10px rgba(239, 68, 68, 0.45)';
+            if (submitBtn) submitBtn.disabled = true;
+        }
+    }
+
+    pwdInput.addEventListener('input', evaluateStrength);
+    pwdInput.addEventListener('keyup', evaluateStrength);
+    pwdInput.addEventListener('change', evaluateStrength);
+
+    const form = pwdInput.closest('form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const val = pwdInput.value;
+            if (val && val.length > 0) {
+                const hasLower = /[a-z]/.test(val);
+                const hasNumber = /[0-9]/.test(val);
+                const hasSpecial = /[^A-Za-z0-9]/.test(val);
+                const minLength = val.length >= 6;
+                if (!minLength || !hasLower || !hasNumber || !hasSpecial) {
+                    e.preventDefault();
+                    evaluateStrength();
+                    return false;
+                }
+            }
+        });
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initProfilePasswordStrengthMeter);
+} else {
+    initProfilePasswordStrengthMeter();
+}
+
+function closeEditProfileModal() {
+    const modal = document.getElementById('avatarModal') || document.getElementById('profileModal');
+    if (modal) {
+        modal.classList.remove('show');
+        setTimeout(() => { modal.style.display = 'none'; }, 250);
+    }
+}
+
+function toggleEditProfilePassword(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input || !btn) return;
+    const slashed = btn.querySelector('.eye-slashed');
+    const open = btn.querySelector('.eye-open');
+    if (input.type === 'password') {
+        input.type = 'text';
+        if (slashed) slashed.style.display = 'none';
+        if (open) open.style.display = 'block';
+    } else {
+        input.type = 'password';
+        if (slashed) slashed.style.display = 'block';
+        if (open) open.style.display = 'none';
+    }
+}
+
+function previewEditProfileAvatar(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.getElementById('editModalAvatarImg');
+            const fallback = document.getElementById('editModalAvatarFallback');
+            if (preview) {
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+            }
+            if (fallback) fallback.style.display = 'none';
+            const sideAv = document.getElementById('sidebarAvatar');
+            if (sideAv) sideAv.src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+async function saveTelemetrySeedDirect(event) {
+    if (event) event.preventDefault();
+    const input = document.getElementById('telemetrySeedInput');
+    const msg = document.getElementById('seedStatusMsg');
+    const btn = document.getElementById('saveSeedBtn');
+    if (!input) return;
+    const val = input.value;
+    if (btn) {
+        btn.disabled = true;
+        const txt = btn.querySelector('span');
+        if (txt) txt.textContent = 'Syncing...';
+    }
+    try {
+        const res = await fetch('/api/user/telemetry-seed', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ telemetrySeed: val })
+        });
+        const data = await res.json();
+        if (data && data.success) {
+            if (msg) {
+                msg.textContent = 'Telemetry seed synchronized';
+                msg.style.display = 'block';
+                setTimeout(() => { msg.style.display = 'none'; }, 3000);
+            }
+        }
+    } catch (err) {
+        console.error(err);
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            const txt = btn.querySelector('span');
+            if (txt) txt.textContent = 'Sync Seed';
+        }
+    }
+}
+</script>
+
+    <!-- ===================== CUSTOM APPROVAL MODAL ===================== -->
+    <div id="custom-approval-modal" class="modal-overlay" style="z-index: 10000;">
+      <div class="modal-box approval-modal-box">
+        <!-- 1. Confirmation State -->
+        <div id="approvalPromptState">
+          <div class="modal-head" style="margin-bottom: 16px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(0, 229, 255, 0.12); border: 1px solid rgba(0, 229, 255, 0.3); display: flex; align-items: center; justify-content: center; color: #00e5ff;">
+                <i class="fa-solid fa-key" style="font-size: 16px;"></i>
+              </div>
+              <div>
+                <h3 style="margin: 0; font-family: var(--font-display); font-size: 0.95rem; color: #fff; letter-spacing: 0.5px;">OVERRIDE AUTHORIZATION</h3>
+                <span style="font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); letter-spacing: 0.5px;">TEMPORARY KEY PROVISIONING</span>
+              </div>
+            </div>
+            <button type="button" class="close-btn" id="closeApprovalModalBtn" title="Close">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <div style="margin: 18px 0; font-size: 0.88rem; line-height: 1.6; color: #cbd5e1;">
+            <p style="margin: 0 0 10px 0;">Authorize decryption key reset for operator:</p>
+            <div style="background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px;">
+              <i class="fa-regular fa-envelope" style="color: #00e5ff; font-size: 1rem;"></i>
+              <span id="targetOperatorEmail" style="font-family: var(--font-mono); font-size: 0.9rem; font-weight: 600; color: #fff; word-break: break-all;">operator@example.com</span>
+            </div>
+            
+            <div style="background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.25); border-radius: 10px; padding: 12px 14px; font-size: 0.8rem; color: #fef08a;">
+              <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 4px; font-family: var(--font-mono); color: #fbbf24;">
+                <i class="fa-solid fa-triangle-exclamation"></i> PROTOCOL ACTION:
+              </div>
+              A randomized 8-character complex temporary decryption key will be dynamically generated and assigned. You will receive the unique temporary key upon confirmation to share with the operator.
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 22px;">
+            <button type="button" id="cancelApprovalBtn" class="approval-btn-cancel">
+              CANCEL
+            </button>
+            <button type="button" id="confirmApprovalBtn" class="approval-btn-confirm">
+              <i class="fa-solid fa-shield-check"></i> CONFIRM & OVERRIDE
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Success State -->
+        <div id="approvalSuccessState" style="display: none; text-align: center; padding: 12px 6px;">
+          <div style="width: 56px; height: 56px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); display: flex; align-items: center; justify-content: center; color: #10b981; margin: 0 auto 16px auto; font-size: 24px; box-shadow: 0 0 25px rgba(16, 185, 129, 0.3);">
+            <i class="fa-solid fa-circle-check"></i>
+          </div>
+          <h3 style="font-family: var(--font-display); font-size: 1.05rem; margin: 0 0 8px 0; color: #fff; letter-spacing: 0.5px;">OVERRIDE AUTHORIZED</h3>
+          <p id="successMessageText" style="font-family: var(--font-mono); font-size: 0.88rem; color: #cbd5e1; line-height: 1.6; margin: 0 0 16px 0;">
+            Reset approved for operator. Temporary decryption key generated.
+          </p>
+          <div style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">
+            <i class="fa-solid fa-spinner fa-spin"></i> Refreshing command deck...
+          </div>
+          <div>
+            <button type="button" onclick="hideApprovalModal(); window.location.reload();" class="approval-btn-cancel" style="display: inline-block; margin-top: 14px; color: #00e5ff; border-color: rgba(0, 229, 255, 0.35); background: rgba(0, 229, 255, 0.1); cursor: pointer; padding: 6px 18px; border-radius: 8px; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600;">DONE</button>
+          </div>
+        </div>
+
+        <!-- 3. Error State -->
+        <div id="approvalErrorState" style="display: none; text-align: center; padding: 12px 6px;">
+          <div style="width: 56px; height: 56px; border-radius: 50%; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); display: flex; align-items: center; justify-content: center; color: #ef4444; margin: 0 auto 16px auto; font-size: 24px; box-shadow: 0 0 25px rgba(239, 68, 68, 0.3);">
+            <i class="fa-solid fa-circle-xmark"></i>
+          </div>
+          <h3 style="font-family: var(--font-display); font-size: 1.05rem; margin: 0 0 8px 0; color: #fff; letter-spacing: 0.5px;">AUTHORIZATION FAILED</h3>
+          <p id="errorMessageText" style="font-family: var(--font-mono); font-size: 0.85rem; color: #fca5a5; line-height: 1.6; margin: 0 0 20px 0;">
+            Network or authorization error.
+          </p>
+          <button type="button" id="dismissApprovalErrorBtn" class="approval-btn-cancel" style="color: #fff; border-color: rgba(255,255,255,0.2);">
+            DISMISS
+          </button>
+        </div>
+      </div>
+    </div>
+    <script>
+      const avatarModal = document.getElementById('avatarModal');
+      const editAvatarBtn = document.getElementById('editAvatarBtn');
+      const closeModalBtn = document.getElementById('closeModal');
+      if (editAvatarBtn) {
+          editAvatarBtn.addEventListener('click', () => {
+              avatarModal.style.display = 'grid';
+              setTimeout(() => avatarModal.classList.add('show'), 10);
+          });
+      }
+      if (closeModalBtn) {
+          closeModalBtn.addEventListener('click', () => {
+              avatarModal.classList.remove('show');
+              setTimeout(() => avatarModal.style.display = 'none', 300);
+          });
+      }
+      if (avatarModal) {
+          avatarModal.addEventListener('click', (e) => {
+              if(e.target === avatarModal) closeModalBtn.click();
+          });
+      }
+    </script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const collBtn = document.querySelector('.collapse');
+  const side = document.querySelector('.side');
+  if(collBtn && side) {
+    collBtn.addEventListener('click', () => {
+      side.classList.toggle('collapsed');
+    });
+  }
+
+  // 1. Live Operator Directory Search
+  const searchInput = document.getElementById('userSearchInput');
+  const tableBody = document.getElementById('userTableBody');
+  if (searchInput && tableBody) {
+    searchInput.addEventListener('input', (e) => {
+      const query = e.target.value.toLowerCase().trim();
+      const rows = tableBody.querySelectorAll('tr');
+      rows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(query) ? '' : 'none';
+      });
+    });
+  }
+
+  // 2. Security Matrix Threats Filter
+  const threatToggle = document.getElementById('threatFilterToggle');
+  const threatSwitch = document.getElementById('threatSwitch');
+  const logContainer = document.getElementById('logContainer');
+  let threatsOnly = false;
+
+  if (threatToggle && threatSwitch && logContainer) {
+    threatToggle.addEventListener('click', () => {
+      threatsOnly = !threatsOnly;
+      threatSwitch.classList.toggle('active', threatsOnly);
+      
+      const entries = logContainer.querySelectorAll('.log-entry');
+      entries.forEach(entry => {
+        const type = (entry.getAttribute('data-type') || '').toUpperCase();
+        const isThreat = type.includes('ALERT') || type.includes('CRIT') || type.includes('WARN');
+        if (threatsOnly) {
+          entry.style.display = isThreat ? 'flex' : 'none';
+        } else {
+          entry.style.display = 'flex';
+        }
+      });
+    });
+  }
+});
+
+// --- Custom Modal Reset Approval Flow ---
+let pendingApprovalTargetEmail = '';
+
+function approveResetRequest(email) {
+  pendingApprovalTargetEmail = email;
+  const modal = document.getElementById('custom-approval-modal');
+  const targetEmailEl = document.getElementById('targetOperatorEmail');
+  const promptState = document.getElementById('approvalPromptState');
+  const successState = document.getElementById('approvalSuccessState');
+  const errorState = document.getElementById('approvalErrorState');
+  const confirmBtn = document.getElementById('confirmApprovalBtn');
+
+  if (targetEmailEl) targetEmailEl.textContent = email;
+  if (promptState) promptState.style.display = 'block';
+  if (successState) successState.style.display = 'none';
+  if (errorState) errorState.style.display = 'none';
+  if (confirmBtn) {
+    confirmBtn.disabled = false;
+    confirmBtn.innerHTML = '<i class="fa-solid fa-shield-check"></i> CONFIRM & OVERRIDE';
+  }
+
+  if (modal) {
+    modal.style.display = 'grid';
+    setTimeout(() => modal.classList.add('show'), 10);
+  }
+}
+
+function hideApprovalModal() {
+  const modal = document.getElementById('custom-approval-modal');
+  if (modal) {
+    modal.classList.remove('show');
+    setTimeout(() => modal.style.display = 'none', 300);
+  }
+  pendingApprovalTargetEmail = '';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const approvalModal = document.getElementById('custom-approval-modal');
+  const closeBtn = document.getElementById('closeApprovalModalBtn');
+  const cancelBtn = document.getElementById('cancelApprovalBtn');
+  const confirmBtn = document.getElementById('confirmApprovalBtn');
+  const dismissErrorBtn = document.getElementById('dismissApprovalErrorBtn');
+
+  if (closeBtn) closeBtn.addEventListener('click', hideApprovalModal);
+  if (cancelBtn) cancelBtn.addEventListener('click', hideApprovalModal);
+  if (dismissErrorBtn) dismissErrorBtn.addEventListener('click', hideApprovalModal);
+
+  if (approvalModal) {
+    approvalModal.addEventListener('click', (e) => {
+      if (e.target === approvalModal) hideApprovalModal();
+    });
+  }
+
+  if (confirmBtn) {
+    confirmBtn.addEventListener('click', () => {
+      if (!pendingApprovalTargetEmail) return;
+
+      const promptState = document.getElementById('approvalPromptState');
+      const successState = document.getElementById('approvalSuccessState');
+      const errorState = document.getElementById('approvalErrorState');
+      const successMsg = document.getElementById('successMessageText');
+      const errorMsg = document.getElementById('errorMessageText');
+
+      confirmBtn.disabled = true;
+      confirmBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AUTHORIZING...';
+
+      const email = pendingApprovalTargetEmail;
+
+      fetch('/api/admin/approve-reset/' + encodeURIComponent(email), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success || data.status === 'success') {
+          const temporaryKey = data.temporaryKey || data.tempPassword || '';
+          if (promptState) promptState.style.display = 'none';
+          if (successState) successState.style.display = 'block';
+          if (successMsg) {
+            successMsg.innerHTML = 'Reset approved for <span style="color:#fff; font-weight:600;">' + email + '</span>. Temporary decryption key is set to: <span style="font-family: monospace; font-size: 1.1rem; color: #10b981; letter-spacing: 2px; padding: 4px 8px; background: rgba(0,0,0,0.3); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 4px; display: inline-block; margin-left: 4px;">' + temporaryKey + '</span>';
+          }
+
+          // Instantly update table button to APPROVED state in the UI
+          const allButtons = document.querySelectorAll('button[data-email]');
+          allButtons.forEach(btn => {
+            if (btn.getAttribute('data-email') === email) {
+              const cell = btn.parentElement;
+              if (cell) {
+                cell.innerHTML = '<span class="status-pill" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #10b981; padding: 6px 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; opacity: 0.85; cursor: not-allowed;"><i class="fa-solid fa-circle-check"></i> APPROVED</span>';
+              }
+              const row = btn.closest('tr');
+              if (row) {
+                const statusPill = row.querySelector('.status-pill');
+                if (statusPill) {
+                  statusPill.textContent = 'APPROVED';
+                  statusPill.style.background = 'rgba(16, 185, 129, 0.15)';
+                  statusPill.style.borderColor = '#10b981';
+                  statusPill.style.color = '#10b981';
+                }
+              }
+            }
+          });
+
+          setTimeout(() => {
+            hideApprovalModal();
+            window.location.reload();
+          }, 4000);
+        } else {
+          if (promptState) promptState.style.display = 'none';
+          if (errorState) errorState.style.display = 'block';
+          if (errorMsg) {
+            errorMsg.textContent = 'Authorization Failed: ' + (data.message || 'Unknown error');
+          }
+        }
+      })
+      .catch(err => {
+        console.error('Error approving reset:', err);
+        if (promptState) promptState.style.display = 'none';
+        if (errorState) errorState.style.display = 'block';
+        if (errorMsg) {
+          errorMsg.textContent = 'Network or authorization error while processing request.';
+        }
+      });
+    });
+  }
+});
+</script>
+
+<!-- VAULT UNLOCK MODAL OVERLAY -->
+<div id="vaultUnlockModal" class="vault-modal-overlay">
+    <div class="lock-card">
+        <div class="lock-icon-wrapper">
+            <div class="lock-glow-ring"></div>
+            <div class="lock-icon-inner">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+        </div>
+
+        <h2 class="lock-title">DIGITAL <span class="v-accent">VAULT</span></h2>
+        <div class="lock-badge">
+            <i class="fa-solid fa-lock"></i> AES-256 ZERO-KNOWLEDGE ENCRYPTED
+        </div>
+        <p class="lock-desc">
+            Access restricted. Enter your Master Security Password to decrypt and access your confidential vault.
+        </p>
+
+        <form id="vaultUnlockFormModal" class="lock-form" autocomplete="off" onsubmit="event.preventDefault(); verifyVaultPin();">
+            <div class="lock-input-group">
+                <i class="fa-solid fa-key lock-input-icon"></i>
+                <input 
+                    type="password" 
+                    id="vaultUnlockPin" 
+                    name="password" 
+                    placeholder="Enter Master Password" 
+                    required 
+                    autofocus 
+                    class="lock-input" 
+                    onkeypress="if(event.key === 'Enter') { event.preventDefault(); verifyVaultPin(); }"
+                />
+                <button type="button" id="toggleVaultPinBtn" class="lock-eye-btn" title="Show/Hide Password" tabindex="-1" onclick="toggleVaultPinVisibility()">
+                    <i class="fa-regular fa-eye-slash" id="toggleVaultPinIcon"></i>
+                </button>
+            </div>
+
+            <div id="vaultUnlockError" class="lock-error-msg" style="display: none;">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span id="vaultErrorText">Invalid Password</span>
+            </div>
+
+            <button type="button" id="vaultUnlockBtn" class="lock-submit-btn" onclick="verifyVaultPin()">
+                <span id="vaultBtnText"><i class="fa-solid fa-unlock-keyhole"></i> UNLOCK VAULT</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </form>
+
+        <div class="lock-footer">
+            <button type="button" onclick="closeVaultModal()" class="lock-back-link">
+                <i class="fa-solid fa-arrow-left"></i> Cancel
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+let vaultNavDestination = '/digital-vault';
+
+function openVaultModal(dest = '/digital-vault') {
+    vaultNavDestination = dest;
+    const modal = document.getElementById('vaultUnlockModal');
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.style.opacity = '1';
+        modal.style.visibility = 'visible';
+        const pinInput = document.getElementById('vaultUnlockPin');
+        if (pinInput) {
+            pinInput.value = '';
+            pinInput.type = 'password';
+            setTimeout(() => pinInput.focus(), 60);
+        }
+        const icon = document.getElementById('toggleVaultPinIcon');
+        if (icon) {
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        }
+        const err = document.getElementById('vaultUnlockError');
+        if (err) {
+            err.style.display = 'none';
+        }
+        const btn = document.getElementById('vaultUnlockBtn');
+        if (btn) btn.disabled = false;
+    }
+}
+
+function closeVaultModal() {
+    const modal = document.getElementById('vaultUnlockModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+    const pinInput = document.getElementById('vaultUnlockPin');
+    if (pinInput) {
+        pinInput.value = '';
+        pinInput.type = 'password';
+    }
+    const icon = document.getElementById('toggleVaultPinIcon');
+    if (icon) {
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+    }
+    const err = document.getElementById('vaultUnlockError');
+    if (err) err.style.display = 'none';
+}
+
+function toggleVaultPinVisibility() {
+    const input = document.getElementById('vaultUnlockPin');
+    const icon = document.getElementById('toggleVaultPinIcon');
+    if (!input) return;
+    if (input.type === 'password') {
+        input.type = 'text';
+        if (icon) {
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    } else {
+        input.type = 'password';
+        if (icon) {
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        }
+    }
+}
+
+async function verifyVaultPin() {
+    const pinInput = document.getElementById('vaultUnlockPin');
+    const pin = pinInput ? pinInput.value.trim() : '';
+    const err = document.getElementById('vaultUnlockError');
+    const errText = document.getElementById('vaultErrorText');
+    const btn = document.getElementById('vaultUnlockBtn');
+    
+    if (!pin) {
+        if (err) {
+            if (errText) errText.innerText = "Password is required";
+            err.style.display = 'flex';
+        }
+        return;
+    }
+
+    if (btn) btn.disabled = true;
+
+    try {
+        const res = await fetch('/api/vault/verify-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ password: pin, pin: pin })
+        });
+        
+        const data = await res.json();
+        if (res.ok && data && data.success) {
+            closeVaultModal();
+            window.location.href = vaultNavDestination || "/digital-vault";
+        } else {
+            if (err) {
+                if (errText) errText.innerText = "Invalid Password. Access Denied.";
+                err.style.display = 'flex';
+            }
+            if (pinInput) {
+                pinInput.value = '';
+                pinInput.focus();
+            }
+            if (btn) btn.disabled = false;
+        }
+    } catch (e) {
+        if (err) {
+            if (errText) errText.innerText = "Invalid Password";
+            err.style.display = 'flex';
+        }
+        if (btn) btn.disabled = false;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('vaultUnlockModal');
+    if (modal) {
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                closeVaultModal();
+            }
+        });
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeVaultModal();
+        }
+    });
+
+    document.addEventListener('click', function(e) {
+        const vaultAnchor = e.target.closest('a[href="/digital-vault"], a[href="/digital"]');
+        if (vaultAnchor) {
+            e.preventDefault();
+            const href = vaultAnchor.getAttribute('href') || '/digital-vault';
+            openVaultModal(href);
+            return;
+        }
+    });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LifeOS 2.0 — Digital Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<script src="https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+<style>
+  /* =========================================================
+     DESIGN TOKENS & BASE
+     ========================================================= */
+  :root {
+    --bg: #06051a; --bg-2: #0b0a26;
+    --panel: rgba(18, 16, 48, 0.72); --panel-2: rgba(24, 21, 64, 0.65); --panel-solid: #121033;
+    --border: rgba(125, 104, 255, 0.22); --border-strong: rgba(140, 110, 255, 0.55);
+    --text: #f3f1ff; --text-2: #c9c5e8; --muted: #8f8ab8;
+    --purple: #7c3aed; --violet: #8b5cf6; --indigo: #5b3df5;
+    --pink: #e04ff0; --cyan: #22d3ee; --blue: #3b82f6; --red: #ff4d5e;
+    --gold: #f5b82e; --green: #22c55e;
+    --font: "Inter", system-ui, -apple-system, sans-serif;
+    --font-display: "Montserrat", "Space Grotesk", sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font); color: var(--text);
+    background: radial-gradient(900px 420px at 58% 8%, rgba(110, 60, 255, 0.28), transparent 70%),
+                radial-gradient(700px 500px at 100% 55%, rgba(80, 40, 200, 0.18), transparent 70%),
+                radial-gradient(600px 400px at 30% 100%, rgba(60, 30, 160, 0.18), transparent 70%),
+                linear-gradient(180deg, #080722 0%, var(--bg) 100%);
+    min-height: 100vh; overflow-x: hidden; -webkit-font-smoothing: antialiased;
+  }
+  button, input, select { font-family: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+  a { text-decoration: none; color: inherit; }
+  svg { display: block; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 10px; }
+
+  #stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .star { position: absolute; border-radius: 50%; background: #fff; animation: twinkle var(--d, 4s) ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { opacity: .15 } 50% { opacity: .9 } }
+  .shooting { position: fixed; right: 36px; top: 470px; width: 70px; height: 2px; background: linear-gradient(90deg, transparent, #d86bff); transform: rotate(-28deg); border-radius: 2px; opacity: .8; z-index: 0; box-shadow: 0 0 8px #c04dff; }
+
+  .shimmer-char { display: inline-block; opacity: 0.3; animation: textShimmerWave 1.5s infinite cubic-bezier(0.4, 0, 0.2, 1); }
+  @keyframes textShimmerWave { 0%, 100% { opacity: 0.3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); color: #fff; text-shadow: 0 0 15px currentColor; } }
+
+  .app { position: relative; z-index: 1; display: flex; gap: 28px; padding: 6px 28px 16px 12px; max-width: 1600px; margin: 0 auto; height: 100vh; }
+
+  /* =========================================================
+     SIDEBAR
+     ========================================================= */
+  .sidebar { position: sticky; top: 6px; height: calc(100vh - 12px); min-height: 800px; background: linear-gradient(180deg, rgba(16, 14, 44, .92), rgba(12, 10, 34, .92)); border: 1px solid var(--border); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 14px; padding: 2px 2px 14px; }
+  .brand-logo { width: 50px; height: 50px; border-radius: 14px; background: linear-gradient(145deg, #8b5cf6 0%, #5b3df5 60%, #4c2fd8 100%); display: grid; place-items: center; box-shadow: 0 0 22px rgba(124, 58, 237, .55), inset 0 1px 0 rgba(255,255,255,.25); }
+  .brand-name { font-size: 24px; font-weight: 600; letter-spacing: -.3px; }
+  .brand-name small { font-size: 17px; font-weight: 500; color: var(--text-2); margin-left: 2px; }
+
+  .profile { background: linear-gradient(180deg, rgba(30, 26, 72, .55), rgba(20, 18, 52, .55)); border: 1px solid rgba(255,255,255,.05); border-radius: 16px; padding: 14px 10px 12px; text-align: center; margin-bottom: 14px; }
+  .avatar-ring { position: relative; width: 88px; height: 88px; margin: 0 auto 8px; border-radius: 50%; padding: 3px; background: conic-gradient(from 200deg, #22d3ee, #8b5cf6, #e04ff0, #8b5cf6, #22d3ee); box-shadow: 0 0 18px rgba(139, 92, 246, .45); }
+  .avatar-inner { width: 100%; height: 100%; border-radius: 50%; background: #0e0c2a; display: grid; place-items: center; position: relative; overflow: hidden; }
+  .avatar-inner img { width: 100%; height: 100%; object-fit: cover; }
+  .avatar-edit { position: absolute; right: 2px; bottom: 4px; width: 24px; height: 24px; border-radius: 50%; background: #1c1947; border: 1px solid rgba(255,255,255,.2); display: grid; place-items: center; cursor: pointer; transition: 0.2s; z-index: 5;}
+  .avatar-edit:hover { background: var(--violet); color: white; }
+  .profile-name { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
+  .rank-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 8px; border: 1px solid rgba(245, 184, 46, .75); border-radius: 999px; background: rgba(245, 184, 46, .07); color: var(--gold); font-size: 11px; font-weight: 700; letter-spacing: .8px; }
+
+  .nav { display: flex; flex-direction: column; gap: 3px; }
+  .nav a { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 12px; color: var(--text-2); font-size: 14px; font-weight: 500; border: 1px solid transparent; transition: .2s; }
+  .nav a:hover { background: rgba(255,255,255,.04); color: #fff; }
+  .nav a.active { color: #fff; background: linear-gradient(90deg, rgba(124, 58, 237, .85), rgba(91, 61, 245, .65)); border-color: rgba(170, 140, 255, .8); box-shadow: 0 0 20px rgba(124, 58, 237, .45), inset 0 0 12px rgba(255,255,255,.08); }
+  .nav a svg { width: 20px; height: 20px; flex: none; }
+  .nav a .spacer { flex: 1; }
+  .chev { opacity: .6; } .nav a.active .chev { opacity: 1; }
+
+  .storage-card { margin-top: auto; background: rgba(24, 21, 60, .55); border: 1px solid rgba(255,255,255,.05); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .storage-row { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-2); }
+  .storage-row b { color: #fff; font-weight: 500; font-size: 13px; }
+  .bar { height: 5px; border-radius: 999px; background: rgba(255,255,255,.1); margin: 10px 0 10px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: linear-gradient(90deg, #7c3aed, #b388ff 85%, #e9ddff); border-radius: inherit; box-shadow: 0 0 10px rgba(160, 120, 255, .8); }
+  .storage-sub { font-size: 11px; color: var(--muted); letter-spacing: .2px; }
+
+  .upgrade-card { border-radius: 16px; border: 1px solid rgba(160, 110, 255, .35); background: radial-gradient(200px 120px at 20% 0%, rgba(124, 58, 237, .35), transparent 70%), linear-gradient(180deg, rgba(40, 24, 90, .65), rgba(22, 16, 58, .75)); padding: 14px 14px 16px; }
+  .upgrade-top { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 18px; }
+  .crown { width: 42px; height: 42px; border-radius: 50%; flex: none; background: radial-gradient(circle at 50% 40%, rgba(245,184,46,.35), rgba(245,184,46,.05)); display: grid; place-items: center; }
+  .upgrade-top p { font-size: 13px; color: var(--text-2); line-height: 1.55; margin: 0;}
+  .upgrade-top p strong { display: block; color: var(--gold); font-size: 12.5px; font-weight: 800; letter-spacing: .4px; }
+  .upgrade-top p span { font-size: 12px; color: var(--text-2); }
+  .btn-upgrade { width: 100%; height: 44px; border-radius: 12px; background: linear-gradient(90deg, #7c3aed, #6d4bff); border: 1px solid rgba(190, 160, 255, .6); color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 6px 22px rgba(124, 58, 237, .45); transition: 0.2s;}
+  .btn-upgrade:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(124, 58, 237, .65); }
+
+  /* =========================================================
+     MAIN VIEW
+     ========================================================= */
+  .main { min-width: 0; padding-top: 7px; overflow-y: auto; overflow-x: hidden; padding-right: 15px; flex: 1;}
+  
+  .topbar { display: flex; align-items: center; gap: 16px; height: 46px; margin-bottom: 20px;}
+  .search-global { flex: 1; max-width: 484px; height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 16px; background: rgba(18, 16, 48, .7); border: 1px solid var(--border); border-radius: 12px; }
+  .search-global input { flex: 1; background: transparent; border: none; outline: none; font-size: 14px; color: white; }
+  .search-global input::placeholder { color: var(--text-2); opacity: .85; }
+  .kbd { font-size: 11px; font-weight: 600; color: var(--text-2); padding: 3px 7px; border-radius: 6px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.04); }
+  .topbar .grow { flex: 1; }
+  .btn-quick { height: 44px; padding: 0 24px; display: flex; align-items: center; gap: 8px; border-radius: 10px; background: linear-gradient(90deg, #6d3cf0, #7c4dff); border: 1px solid rgba(200, 170, 255, .75); color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 0 20px rgba(124, 58, 237, .55); margin-right: 10px; transition: 0.2s;}
+  .btn-quick:hover { transform: translateY(-1px); }
+  .icon-btn { position: relative; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: rgba(18, 16, 48, .7); border: 1px solid var(--border); margin-left: 6px; cursor: pointer; transition: 0.2s;}
+  .icon-btn:hover { background: rgba(255,255,255,0.05); }
+  .notif-badge { position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; border-radius: 50%; background: #ff3b4f; color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 10px rgba(255, 59, 79, .7); }
+  .user-avatar { position: relative; width: 44px; height: 44px; border-radius: 50%; margin-left: 10px; border: 2px solid rgba(190, 150, 255, .6); overflow: hidden; }
+  .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* Hero Section */
+  .hero { position: relative; display: flex; align-items: center; height: 180px; margin-top: 2px; }
+  .hero-title { position: relative; z-index: 2; padding-left: 12px; }
+  .hero-title h1 { font-family: var(--font-display); font-size: 47px; font-weight: 900; line-height: 1; letter-spacing: .5px; margin: 0;}
+  .hero-title h1 .v { background: linear-gradient(180deg, #7fdcff 0%, #3aa8ff 60%, #3b82f6 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 0 30px rgba(56, 180, 255, .25); }
+  .hero-title p { margin-top: 12px; font-size: 15px; font-weight: 500; letter-spacing: 1.3px; color: var(--text-2); opacity: .9; text-transform: uppercase; }
+  
+  .vault-art { position: absolute; left: 450px; top: -26px; width: 280px; height: 210px; z-index: 1; pointer-events: none; }
+  
+  .hero-right { margin-left: auto; display: flex; gap: 18px; align-items: center; position: relative; z-index: 2; }
+  .storage-pill { width: 260px; height: 54px; display: flex; align-items: center; gap: 14px; padding: 0 18px; border-radius: 12px; background: rgba(12, 18, 50, .75); border: 1px solid rgba(56, 189, 248, .6); box-shadow: 0 0 18px rgba(34, 211, 238, .2), inset 0 0 18px rgba(34, 211, 238, .06); }
+  .storage-pill .mini-bar { flex: 1; height: 6px; border-radius: 999px; background: rgba(255,255,255,.14); overflow: hidden; }
+  .storage-pill .mini-bar span { display: block; height: 100%; background: linear-gradient(90deg, #22d3ee, #8ce9ff); box-shadow: 0 0 10px #22d3ee; border-radius: inherit; }
+  .storage-pill strong { font-size: 16px; font-weight: 600; }
+  .btn-secure { height: 54px; padding: 0 24px; display: flex; align-items: center; gap: 10px; border-radius: 12px; background: rgba(60, 10, 24, .45); border: 1px solid rgba(255, 77, 94, .85); color: #ff5b6a; font-size: 14px; font-weight: 700; letter-spacing: .3px; box-shadow: 0 0 18px rgba(255, 77, 94, .25), inset 0 0 14px rgba(255, 77, 94, .08); cursor: pointer; transition: 0.2s;}
+  .btn-secure:hover { background: rgba(255, 77, 94, 0.2); transform: translateY(-2px); }
+
+  /* =========================================================
+     NEW: SUB-VAULT NAVIGATION ROW (REPLACES SIDEBAR LINK)
+     ========================================================= */
+  .sv-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 10px;
+      margin-bottom: 20px;
+  }
+  .sv-btn {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 16px 18px; border-radius: 14px;
+      background: rgba(18, 16, 48, 0.6); border: 1px solid var(--border);
+      color: var(--text-2); font-family: 'Space Grotesk'; font-size: 13px; font-weight: 600; 
+      text-transform: uppercase; letter-spacing: 0.5px;
+      transition: all 0.3s var(--ease); text-decoration: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .sv-btn i { font-size: 16px; }
+  .sv-gold:hover { background: rgba(245,184,46,.1); border-color: rgba(245,184,46,.4); color: var(--gold); box-shadow: 0 4px 15px rgba(245,184,46,.15); transform: translateY(-2px); }
+  .sv-blue:hover { background: rgba(59,130,246,.1); border-color: rgba(59,130,246,.4); color: var(--blue); box-shadow: 0 4px 15px rgba(59,130,246,.15); transform: translateY(-2px); }
+  .sv-red:hover { background: rgba(255,77,94,.1); border-color: rgba(255,77,94,.4); color: var(--red); box-shadow: 0 4px 15px rgba(255,77,94,.15); transform: translateY(-2px); }
+  .sv-green:hover { background: rgba(34,197,94,.1); border-color: rgba(34,197,94,.4); color: var(--green); box-shadow: 0 4px 15px rgba(34,197,94,.15); transform: translateY(-2px); }
+
+  /* Legal Banner */
+  .legal { display: flex; align-items: center; gap: 24px; padding: 20px 24px; border-radius: 16px; background: radial-gradient(500px 120px at 0% 0%, rgba(124, 58, 237, .18), transparent 70%), linear-gradient(90deg, rgba(26, 20, 70, .78), rgba(20, 16, 56, .78)); border: 1px solid rgba(140, 110, 255, .4); box-shadow: inset 0 0 30px rgba(124, 58, 237, .08); margin-bottom: 20px;}
+  .legal-text { flex: 1; }
+  .legal-text h2 { display: flex; align-items: center; gap: 14px; font-family: var(--font-display); font-size: 18px; font-weight: 800; letter-spacing: .6px; color: #9aa6ff; background: linear-gradient(90deg, #a78bfa, #7da2ff); -webkit-background-clip: text; background-clip: text; margin: 0;}
+  .legal-text h2 span { color: transparent; }
+  .legal-text p { margin-top: 8px; font-size: 13.5px; color: var(--text-2); margin-bottom: 0;}
+  .btn-audit { width: 230px; height: 50px; flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 10px; background: linear-gradient(90deg, #d17bff 0%, #9f7bff 40%, #6aa6ff 75%, #3fd3f5 100%); color: #1b1147; font-family: var(--font-display); font-size: 14px; font-weight: 800; letter-spacing: 1px; box-shadow: 0 0 24px rgba(160, 120, 255, .5); cursor: pointer; transition: 0.2s;}
+  .btn-audit:hover { transform: translateY(-2px); }
+
+  /* Toolbar / Form */
+  .toolbar { display: flex; align-items: center; gap: 16px; padding: 18px 22px; border-radius: 16px; background: rgba(16, 14, 44, .7); border: 1px solid var(--border); margin-bottom: 20px; flex-wrap: wrap;}
+  .select { position: relative; width: 150px; height: 44px; }
+  .select select { appearance: none; -webkit-appearance: none; width: 100%; height: 100%; padding: 0 35px 0 16px; background: #0a0920; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; font-size: 14px; font-weight: 500; outline: none; cursor: pointer; color: white;}
+  .select select option { background: #121033; color: white; }
+  .select svg { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+  
+  .bill-input { height: 44px; background: #0a0920; border: 1px solid rgba(255,255,255,.08); padding: 0 16px; border-radius: 10px; color: white; font-size: 13px; outline: none; }
+  .bill-input:focus { border-color: var(--violet); }
+  
+  .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.1); transition: .4s; border-radius: 34px; border: 1px solid rgba(255,255,255,0.1); }
+  .slider:before { position: absolute; content: ""; height: 12px; width: 12px; left: 3px; bottom: 3px; background: var(--muted); transition: .4s; border-radius: 50%; }
+  input:checked + .slider { background: rgba(124, 58, 237, 0.3); border-color: var(--violet); }
+  input:checked + .slider:before { transform: translateX(18px); background: var(--violet); box-shadow: 0 0 10px var(--violet); }
+
+  .btn-upload { height: 44px; padding: 0 24px; display: flex; align-items: center; gap: 10px; border-radius: 10px; background: linear-gradient(90deg, #6a2ff0, #5b3df5); border: 1px solid rgba(180, 150, 255, .85); color: #fff; font-size: 14px; font-weight: 700; letter-spacing: 1px; box-shadow: 0 0 22px rgba(124, 58, 237, .55); transition: 0.2s;}
+  .btn-upload:hover { transform: translateY(-2px); }
+  .toolbar .grow { flex: 1; }
+  
+  .search-db { width: 400px; height: 44px; display: flex; align-items: center; background: #0a0920; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; }
+  .search-db .s-icon { padding: 0 12px 0 16px; }
+  .search-db input { flex: 1; min-width: 0; background: none; border: none; outline: none; font-size: 14px; color: white;}
+  .search-db input::placeholder { color: var(--text-2); opacity: .8; }
+  .search-db .div { width: 1px; height: 24px; background: rgba(255,255,255,.12); }
+  .search-db button { width: 50px; height: 100%; display: grid; place-items: center; cursor: pointer; transition: 0.2s;}
+  .search-db button:hover svg { stroke: white; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 12px; margin: 10px 0 20px 1px; align-items: center;}
+  .tab { height: 40px; padding: 0 24px; border-radius: 10px; font-size: 13px; font-weight: 700; letter-spacing: 1px; color: var(--text-2); text-decoration: none; border: 1px solid transparent; display: flex; align-items: center;}
+  .tab:hover { color: #fff; background: rgba(255,255,255,0.05); }
+  .tab.active { color: #fff; background: linear-gradient(90deg, rgba(60, 50, 150, .8), rgba(50, 40, 120, .8)); border-color: rgba(140, 120, 255, .45); box-shadow: 0 0 16px rgba(99, 102, 241, .25); text-decoration: none;}
+
+  /* Chart for Bills */
+  .finance-chart-box { background: rgba(16, 14, 44, .7); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; height: 220px; }
+  .fc-info h3 { font-family: var(--font-display); color: var(--cyan); margin-bottom: 5px; font-size: 18px;}
+  .fc-info p { color: var(--text-2); font-size: 12px; font-weight: 500; letter-spacing: 1px; }
+
+  /* File Grid */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  
+  .card { position: relative; border-radius: 16px; padding: 12px 12px 14px; background: linear-gradient(180deg, rgba(26, 22, 72, .85), rgba(18, 16, 54, .92)); border: 1px solid rgba(110, 90, 255, .6); box-shadow: 0 0 0 1px rgba(80, 60, 200, .15), 0 0 26px rgba(99, 70, 255, .22), inset 0 0 22px rgba(110, 80, 255, .08); transition: transform .2s, box-shadow .2s; }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px rgba(120,90,255,.35), 0 0 34px rgba(124, 58, 237, .38); }
+  
+  .preview { position: relative; height: 150px; border-radius: 12px; background: linear-gradient(180deg, #1d1a44, #17153a); overflow: hidden; display: grid; place-items: center; }
+  .preview.glow::after { content: ""; position: absolute; left: -40px; bottom: -60px; width: 180px; height: 150px; border-radius: 50%; background: radial-gradient(circle, rgba(224, 79, 240, .4), transparent 65%); filter: blur(10px); pointer-events: none;}
+  .preview .vt { display: flex; flex-direction: column; align-items: center; gap: 12px; position: relative; z-index: 1; }
+  .preview .vt span { font-size: 11px; font-weight: 600; letter-spacing: 2px; color: #b6b1d8; }
+  .preview img { width: 100%; height: 100%; object-fit: cover; opacity: 0.75; transition: 0.3s; }
+  .card:hover .preview img { opacity: 1; }
+
+  .check { position: absolute; left: 10px; top: 10px; z-index: 2; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid rgba(220, 215, 255, .7); background: rgba(10, 9, 32, .5); display: grid; place-items: center; cursor: pointer;}
+  .check svg { opacity: 0; }
+  .check:checked { background: #7c3aed; border-color: #b9a2ff; }
+  .check:checked svg { opacity: 1; }
+
+  .preview.doc { background: #eceef2; padding: 0; place-items: stretch; }
+  .preview.doc .check { border-color: rgba(120, 120, 140, .5); background: rgba(160,160,175,.35); border-radius: 6px; }
+  .doc-page { padding: 12px 10px 10px 20px; font-family: "Times New Roman", serif; color: #333; font-size: 6px; line-height: 1.6; }
+  .doc-page .h { font-weight: 700; font-size: 6.5px; margin-top: 4px; }
+  .doc-page .ln { height: 2.5px; background: #8d9099; opacity: .55; margin: 3px 0; border-radius: 1px; }
+  .doc-page .ln.in { margin-left: 8px; }
+
+  .card-body { padding: 16px 8px 0; }
+  .file-name { font-size: 15px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px;}
+  .meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-2); font-family: 'JetBrains Mono';}
+  .meta .due { color: #ff4d5e; font-weight: 700; letter-spacing: .5px; }
+  .meta .sec { color: var(--violet); font-weight: 700; display: flex; align-items: center; gap: 4px; text-shadow: 0 0 10px rgba(124,58,237,0.5);}
+  .meta .paid { color: var(--green); font-weight: 700; }
+  
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px 0 0; height: 44px; border-radius: 10px; background: rgba(20, 17, 55, .85); border: 1px solid rgba(255,255,255,.05); }
+  .actions a, .actions button { display: grid; place-items: center; position: relative; color: var(--text-2); transition: 0.2s;}
+  .actions a:hover, .actions button:hover { color: #fff; background: rgba(255,255,255,0.05); border-radius: 8px;}
+  .actions *:not(:first-child)::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 1px; background: rgba(255,255,255,.08); }
+
+  /* Footer */
+  .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.08); display: flex; align-items: center; justify-content: space-between; }
+  .footer .info { font-size: 14px; color: var(--muted); display: flex; gap: 14px; align-items: center; }
+  .footer .info i { width: 1px; height: 14px; background: rgba(255,255,255,.2); }
+  .footer .info b { font-weight: 600; color: #fff; }
+  .pager { display: flex; gap: 10px; align-items: center; }
+  .pg { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: rgba(18, 16, 48, .7); border: 1px solid rgba(255,255,255,.08); font-size: 14px; font-weight: 600; transition: 0.2s;}
+  .pg:hover { background: rgba(255,255,255,0.05); color: white;}
+  .pg.active { width: 44px; background: rgba(40, 30, 110, .7); border-color: rgba(150, 120, 255, .9); box-shadow: 0 0 14px rgba(124, 58, 237, .45); color: white;}
+  .per-page { position: relative; width: 150px; height: 38px; margin-left: 5px; }
+  .per-page select { appearance: none; width: 100%; height: 100%; padding: 0 30px 0 14px; background: rgba(18, 16, 48, .7); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; font-size: 13px; color: var(--text-2); outline: none; cursor: pointer; }
+  .per-page svg { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+
+  /* =========================================================
+     MODALS
+     ========================================================= */
+  .modal-overlay { display: none; position: fixed; inset: 0; z-index: 9999; place-items: center; justify-content: center; align-items: center; background: rgba(5,6,15,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); opacity: 0; transition: opacity 0.3s; }
+  .modal-overlay.show { display: grid; opacity: 1; }
+  
+  .modal-box { background: var(--bg-2); border: 1px solid var(--border); border-radius: 20px; padding: 25px 30px; width: 90%; max-width: 460px; box-shadow: 0 20px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05); transform: translateY(20px); transition: transform 0.3s; position: relative;}
+  .modal-overlay.show .modal-box { transform: translateY(0); }
+  
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 15px;}
+  .modal-head h3 { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 10px;}
+  .close-btn { color: var(--text-2); cursor: pointer; padding: 5px; transition: 0.2s; font-size: 18px; }
+  .close-btn:hover { color: #fff; transform: scale(1.1); }
+  
+  .modal-input { width: 100%; background: rgba(0,0,0,0.4); border: 1px solid var(--border); padding: 14px; color: white; border-radius: 12px; margin-top: 8px; margin-bottom: 20px; outline: none; font-size: 14px; transition: 0.2s;}
+  .modal-input:focus { border-color: var(--violet); box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.2); }
+  .btn-primary { background: linear-gradient(90deg, var(--violet), var(--blue)); color: #fff; border: none; padding: 14px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; width: 100%; font-size: 14px; transition: 0.2s; box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3); }
+  .btn-primary:hover { box-shadow: 0 6px 20px rgba(124, 58, 237, 0.5); transform: translateY(-1px); }
+
+  /* Avatar Grid inside Modal */
+  .avatar-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px;}
+  .av-opt { background: rgba(255,255,255,0.02); border: 1px solid var(--stroke); border-radius: 16px; padding: 12px; cursor: pointer; transition: 0.3s; text-align: center; }
+  .av-opt img { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; margin-bottom: 8px; border: 2px solid transparent; transition: 0.3s; }
+  .av-opt span { display: block; font-size: 11px; color: var(--text-2); font-weight: 600; font-family: 'JetBrains Mono'; background: rgba(255,255,255,0.05); border-radius: 8px; padding: 3px 0; width: 60px; margin: 0 auto;}
+  .av-opt:hover, .av-opt.active { background: rgba(124, 58, 237, 0.1); border-color: var(--violet); transform: translateY(-2px); }
+  .av-opt:hover img, .av-opt.active img { border-color: var(--cyan); box-shadow: 0 0 15px rgba(34, 211, 238, 0.4); }
+  .av-opt:hover span, .av-opt.active span { color: #fff; background: var(--violet); }
+  
+  .custom-up { border-top: 1px solid var(--stroke); padding-top: 20px; text-align: center; display: flex; flex-direction: column; align-items: center;}
+  .custom-up p { font-size: 12px; color: var(--txt-3); margin-bottom: 12px; }
+  .up-btn { background: var(--panel); border: 1px solid var(--stroke); color: var(--text); padding: 10px 20px; border-radius: 12px; font-size: 13px; font-weight: 500; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px;}
+  .up-btn:hover { background: rgba(255,255,255,0.05); border-color: var(--stroke-2); color: #fff; }
+
+  /* Viewer Modal */
+  .viewer-modal { width: 95%; height: 90vh; max-width: none; background: #0a0f14; border: 1px solid var(--violet); display: flex; flex-direction: column; box-shadow: 0 0 50px rgba(124, 58, 237, 0.15); border-radius: 16px; overflow:hidden; padding: 0;}
+  .viewer-header { padding: 15px 25px; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.5); }
+  .viewer-content { flex: 1; padding: 0; overflow: hidden; background: #050505; position: relative; }
+  .code-text { padding: 20px; overflow: auto; font-family: 'JetBrains Mono', Courier, monospace; font-size: 13px; color: #fff; white-space: pre-wrap; line-height: 1.5; height: 100%; box-sizing: border-box; }
+  .pdf-frame { width: 100%; height: 100%; border: none; }
+
+  /* Legal Modal Specifics */
+  #legalModalBox { width: 700px; max-width: 95%; }
+  #legalModalBody { max-height: 60vh; overflow-y: auto; padding-right: 5px; font-size: 14px; }
+  #resWarningBox { background: rgba(0,0,0,0.4); border: 1px solid var(--stroke); border-left: 4px solid var(--red); padding: 15px; margin: 15px 0; border-radius: 0 8px 8px 0; font-size: 13px; color: #e2e8f0; line-height: 1.5;}
+  #resDraftLetter { width: 100%; height: 160px; background: rgba(0,0,0,0.3); border: 1px solid var(--stroke); color: #c9d1d9; padding: 15px; border-radius: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; resize: vertical; line-height: 1.5;}
+
+  /* Log List */
+  .log-list { list-style: none; max-height: 300px; overflow-y: auto; }
+  .log-item { display: flex; justify-content: space-between; border-bottom: 1px solid var(--stroke); padding: 15px 0; font-size: 13px; color: var(--text-2); }
+  .log-item:last-child { border-bottom: none; }
+  .log-time { color: var(--cyan); margin-right: 15px; font-family: 'JetBrains Mono'; font-size: 11px; }
+
+  /* Closing Animation Overlay */
+  #vaultLockOverlay { position: fixed; inset: 0; background: rgba(5,5,5,0); z-index: 99999; display: none; align-items: center; justify-content: center; flex-direction: column; perspective: 1000px; }
+
+  .rise { opacity: 0; transform: translateY(20px); }
+  .rise.in { opacity: 1; transform: none; transition: opacity .7s var(--ease), transform .7s var(--ease); }
+
+  @media (max-width: 1200px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .vault-art { display: none; } .sv-nav { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 900px) { .app { grid-template-columns: 1fr; padding: 10px; } .sidebar { display: none; } .hero { flex-direction: column; align-items: flex-start; height: auto; gap: 18px; padding: 20px 0; } .hero-right { margin-left: 0; flex-wrap: wrap; } .toolbar { flex-wrap: wrap; } .search-db { width: 100%; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .tabs { overflow-x: auto; } .footer { flex-direction: column; gap: 16px; align-items: flex-start; } .sv-nav { grid-template-columns: 1fr; } }
+  
+  /* ---------------- SUB-NAV (Matrix Nav) ---------------- */
+  .matrix-nav{
+    margin-top:10px;
+    height:50px;
+    padding:5px;
+    display:flex;align-items:center;gap:7px;
+    border:1px solid #33437277;
+    border-radius:15px;
+    background:rgba(7,13,28,.80);
+    box-shadow:0 10px 35px rgba(0,0,0,.18);
+  }
+  .matrix-tab{
+    height:38px;
+    padding:0 19px;
+    border-radius:10px;
+    display:flex;align-items:center;gap:8px;
+    color:#7885a4;
+    font-size:10px;font-weight:800;letter-spacing:.7px;
+    background:transparent;border:0;
+    transition: 0.2s;
+    text-transform: uppercase;
+    text-decoration:none;
+  }
+  .matrix-tab:hover{color:#e7eaff;background:#141d3b88; text-decoration:none;}
+  .matrix-tab.active{
+    color:#fff;
+    background:linear-gradient(90deg,#6f39ff,#7d49ff,#16d6ff);
+    box-shadow:0 0 24px #7043ff55;
+    text-decoration:none;
+  }
+  .vault-ai{
+    margin-left:auto;
+    padding:0 14px;height:38px;
+    border-radius:10px;
+    color:#cfb6ff;
+    border:1px solid #8b47ff88;
+    background:#2a0e4d55;
+    font-size:10px;font-weight:800;
+    display:flex;align-items:center;gap:7px;
+    transition: 0.2s;
+    text-decoration:none;
+  }
+  .vault-ai:hover { background: #8b47ff; color: white; transform: translateY(-1px); text-decoration:none; }
+
+  @media(max-width:850px){
+    .matrix-nav{overflow-x:auto}
+    .matrix-tab{white-space:nowrap;padding:0 13px}
+    .vault-ai{display:none}
+  }
+</style>
+  <style th:replace="~{fragments/sidebar :: sidebar-styles}">  
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+<div class="shooting"></div>
+
+<div class="app">
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside th:replace="~{fragments/sidebar :: sidebar(activeTab='vault')}"></aside>
+
+  <!-- ===================== MAIN ===================== -->
+  <main class="main">
+
+    <!-- Top bar -->
+        <header class="topbar">
+      <div class="user-circle">
+        <div th:text="${session.loggedInUser != null and session.loggedInUser.firstName != null and !session.loggedInUser.firstName.isEmpty() ? session.loggedInUser.firstName.substring(0,1).toUpperCase() : 'M'}">M</div>
+      </div>
+    </header>
+    <nav class="matrix-nav reveal" style="animation-delay:.06s; ">
+      <a class="matrix-tab active" th:href="@{/digital}">ASSET FILES</a>
+      <a class="matrix-tab" th:href="@{/digital/identity}">IDENTITY MATRIX</a>
+      <a class="matrix-tab" th:href="@{/digital/secrets}">CREDENTIAL LOCKER</a>
+      <a class="matrix-tab" th:href="@{/digital/subs}">SUBSCRIPTIONS</a>
+      <a class="matrix-tab" th:href="@{/digital/assets}">PHYSICAL ASSETS</a>
+      <a class="vault-ai" th:href="@{/blackbox}"><i class="fa-solid fa-robot"></i> VAULT AI</a>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero rise">
+      <div class="hero-title">
+        <h1>DIGITAL <span class="v">VAULT</span></h1>
+        <p>SECURE ASSET MANAGEMENT SYSTEM</p>
+      </div>
+
+      <!-- Vault 3D SVG illustration -->
+      <svg class="vault-art" viewBox="0 0 280 210" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="vFront" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2f8f"/><stop offset="1" stop-color="#101448"/></linearGradient>
+          <linearGradient id="vSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1b1d63"/><stop offset="1" stop-color="#3a2a9a"/></linearGradient>
+          <linearGradient id="vTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b56d8"/><stop offset="1" stop-color="#6a3de0"/></linearGradient>
+          <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fe6ff"/><stop offset="1" stop-color="#b56bff"/></linearGradient>
+          <radialGradient id="halo" cx="50%" cy="60%" r="55%"><stop offset="0" stop-color="#7d4dff" stop-opacity=".6"/><stop offset="1" stop-color="#7d4dff" stop-opacity="0"/></radialGradient>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <ellipse cx="140" cy="130" rx="130" ry="80" fill="url(#halo)"/>
+        <g stroke-linecap="round" filter="url(#glow)" opacity=".85">
+          <path d="M10 190 Q90 170 110 150" stroke="#a45cff" stroke-width="1.3" fill="none"/>
+          <path d="M0 175 Q80 165 105 140" stroke="#5b8cff" stroke-width="1" fill="none"/>
+          <path d="M30 205 Q100 180 120 160" stroke="#e04ff0" stroke-width="1" fill="none"/>
+          <path d="M270 190 Q200 170 185 150" stroke="#a45cff" stroke-width="1.3" fill="none"/>
+          <path d="M280 172 Q210 162 190 142" stroke="#46c8ff" stroke-width="1" fill="none"/>
+          <path d="M255 208 Q195 182 178 162" stroke="#e04ff0" stroke-width="1" fill="none"/>
+          <path d="M140 205 L140 180" stroke="#7fe6ff" stroke-width="1.2"/>
+        </g>
+        <path d="M188 58 L222 40 L222 172 L188 200 Z" fill="url(#vSide)" stroke="url(#edge)" stroke-width="1.5" filter="url(#glow)"/>
+        <path d="M78 42 L112 20 L222 40 L188 58 Z" fill="url(#vTop)" stroke="url(#edge)" stroke-width="1.5" filter="url(#glow)"/>
+        <rect x="78" y="42" width="110" height="158" rx="12" fill="url(#vFront)" stroke="url(#edge)" stroke-width="2" filter="url(#glow)"/>
+        <rect x="88" y="54" width="90" height="136" rx="9" fill="none" stroke="#6f7dff" stroke-opacity=".55" stroke-width="1.2"/>
+        <rect x="199" y="98" width="8" height="46" rx="4" fill="#23205f" stroke="#8fd9ff" stroke-width="1.2" filter="url(#glow)"/>
+        <g fill="#8fd9ff" opacity=".8"><circle cx="96" cy="64" r="1.6"/><circle cx="170" cy="64" r="1.6"/><circle cx="96" cy="180" r="1.6"/><circle cx="170" cy="180" r="1.6"/></g>
+        <path d="M133 88 L160 98 V122 C160 142 147 154 133 160 C119 154 106 142 106 122 V98 Z" fill="#16195a" stroke="#6fd6ff" stroke-width="2.4" filter="url(#glow)"/>
+        <path d="M133 96 L153 103.5 V122 C153 137 144 146 133 151 C122 146 113 137 113 122 V103.5 Z" fill="none" stroke="#5b8cff" stroke-width="1.2" opacity=".8"/>
+        <path d="M126 120 v-6 a7 7 0 0 1 14 0 v6" fill="none" stroke="#bfe9ff" stroke-width="2.4"/>
+        <rect x="122" y="119" width="22" height="18" rx="3" fill="#8fd9ff" filter="url(#glow)"/>
+        <circle cx="133" cy="126.5" r="2.4" fill="#16195a"/>
+        <rect x="132" y="127" width="2" height="5" rx="1" fill="#16195a"/>
+        <g fill="#fff"><circle cx="60" cy="30" r="1.2" opacity=".7"/><circle cx="240" cy="22" r="1" opacity=".6"/><circle cx="252" cy="110" r="1.4" opacity=".8"/><circle cx="36" cy="120" r="1" opacity=".5"/></g>
+      </svg>
+
+      <div class="hero-right">
+        <div class="storage-pill">
+          <svg width="26" height="28" viewBox="0 0 24 26" fill="none">
+            <ellipse cx="12" cy="5" rx="9" ry="3.5" fill="#22d3ee"/>
+            <path d="M3 5v5c0 2 4 3.5 9 3.5s9-1.5 9-3.5V5" fill="#1aa9c9"/>
+            <path d="M3 11v5c0 2 4 3.5 9 3.5s9-1.5 9-3.5v-5" fill="#22d3ee" opacity=".85"/>
+            <path d="M3 17v4c0 2 4 3.5 9 3.5s9-1.5 9-3.5v-4" fill="#1aa9c9"/>
+          </svg>
+          <div class="mini-bar"><span th:style="'width: ' + (${percentUsed != null ? percentUsed : 72}) + '%;'"></span></div>
+          <strong th:text="${storageDisplay != null ? storageDisplay : '2.37 MB'}">2.37 MB</strong>
+        </div>
+        <button class="btn-secure" onclick="lockVaultAnimation()">
+          <svg width="18" height="20" viewBox="0 0 24 24" fill="#ff5b6a"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="#ff5b6a" stroke-width="2.4"/><rect x="4" y="10" width="16" height="12" rx="2.5"/></svg>
+          SECURE &amp; CLOSE
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         NEW: INLINE SUB-VAULT NAVIGATION 
+         ========================================================= -->
+    <section class="sv-nav rise">
+      <a th:href="@{/digital/identity}" class="sv-btn sv-gold">
+          <i class="fa-solid fa-id-card"></i> Identity Matrix
+      </a>
+      <a th:href="@{/digital/secrets}" class="sv-btn sv-blue">
+          <i class="fa-solid fa-key"></i> Credential Locker
+      </a>
+      <a th:href="@{/digital/subs}" class="sv-btn sv-red">
+          <i class="fa-solid fa-repeat"></i> Subscription Command
+      </a>
+      <a th:href="@{/digital/assets}" class="sv-btn sv-green">
+          <i class="fa-solid fa-box"></i> Physical Assets
+      </a>
+    </section>
+
+    <!-- Legal AI Agent -->
+    <section class="legal rise">
+      <div class="legal-text">
+        <h2>
+          <svg width="30" height="26" viewBox="0 0 30 26" fill="none" stroke="#9aa6ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 2v22M8 24h14M4 6h22M15 2l-2 4h4Z"/>
+            <path d="M6 6 2 15a4.5 4.5 0 0 0 8 0L6 6ZM24 6l-4 9a4.5 4.5 0 0 0 8 0L24 6Z"/>
+          </svg>
+          <span>AUTONOMOUS LEGAL AI AGENT</span>
+        </h2>
+        <p>Upload a contract, lease, or agreement to scan for hidden financial traps and generate automated defense letters instantly.</p>
+      </div>
+      <input type="file" id="contractFileInput" style="display: none;" onchange="handleContractUpload(this)">
+      <button class="btn-audit" onclick="document.getElementById('contractFileInput').click()">
+        <svg width="20" height="24" viewBox="0 0 20 24"><path d="M3 1h9l6 6v14a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Z" fill="#1b1147"/><path d="M12 1v6h6" fill="#6b58c9"/><path d="M5 13h9M5 17h6" stroke="#c9b8ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+        AUDIT CONTRACT
+      </button>
+    </section>
+    
+    <!-- Expenditure Chart (Only for Bills) -->
+    <section th:if="${currentFolder == 'BILL'}" class="legal rise" style="background: rgba(16, 14, 44, .7); border: 1px solid var(--border); margin-top: 15px; flex-direction: row; justify-content: space-between;">
+        <div>
+            <h2 style="font-size: 18px; color: var(--green); text-shadow: 0 0 10px rgba(34, 197, 94, 0.4);"><i class="fa-solid fa-chart-bar" style="margin-right: 10px;"></i>EXPENDITURE ANALYTICS</h2>
+            <p style="font-size: 13px; color: var(--text-2); margin-top: 5px; font-weight: 500;">TRACKING LAST 6 MONTHS</p>
+        </div>
+        <div style="width: 500px; height: 160px;">
+            <canvas id="financeChart"></canvas>
+        </div>
+    </section>
+
+    <!-- Toolbar / Upload Form -->
+    <section class="toolbar rise">
+      <form id="secureUploadForm" th:action="@{/uploadDocument}" method="post" enctype="multipart/form-data" style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap; flex:1;">
+          <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+          
+          <div class="select">
+            <select name="category" id="catSelect" onchange="checkFormType(this)">
+              <option value="GENERAL">General</option>
+              <option value="IMAGE">Image</option>
+              <option value="BILL">Bill / Invoice</option>
+              <option value="IDENTITY">ID Document</option>
+              <option value="PROJECT">Code / Project</option>
+            </select>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          
+          <div id="file-upload-section" style="display: flex; gap: 10px; align-items: center;">
+              <button type="button" class="btn-upload" id="upload-btn" onclick="document.getElementById('real-file').click();">
+                <svg width="26" height="20" viewBox="0 0 26 20"><path d="M20.5 8.2A7.5 7.5 0 0 0 6 6.5 6 6 0 0 0 6.5 18.5h13.5a5 5 0 0 0 .5-10.3Z" fill="#c9a6ff"/><path d="M13 16V9M10 12l3-3 3 3" stroke="#4b1fb8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                UPLOAD
+              </button>
+              <input type="file" name="file" id="real-file" hidden onchange="handleFile(this)">
+              <span id="file-name" style="color: var(--text-2); font-size: 13px;"></span>
+          </div>
+
+          <div id="bill-inputs" style="display:none; gap:10px; align-items: center;">
+              <input type="text" name="billName" placeholder="Bill Name" style="background: #0a0920; border: 1px solid rgba(255,255,255,0.1); color: white; padding: 10px 14px; border-radius: 10px; font-size: 13px; width: 130px; outline:none;">
+              <input type="number" step="0.01" name="amount" id="billAmountInput" placeholder="₹ Auto-Scan" style="background: #0a0920; border: 1px solid rgba(255,255,255,0.1); color: white; padding: 10px 14px; border-radius: 10px; font-size: 13px; width: 110px; outline:none;">
+              <input type="date" name="dueDate" style="background: #0a0920; border: 1px solid rgba(255,255,255,0.1); color: white; padding: 9px 14px; border-radius: 10px; font-size: 13px; width: 130px; outline:none;">
+          </div>
+          
+          <div id="encryptionToggleWrapper" style="display: none; align-items: center; gap: 8px; border-left: 1px solid var(--border); padding-left: 15px;">
+              <span style="font-size: 11px; font-family: 'JetBrains Mono'; font-weight: 600; color: var(--text-2);">ENCRYPT</span>
+              <label style="position: relative; display: inline-block; width: 38px; height: 20px;">
+                  <input type="checkbox" id="encryptToggle" checked style="opacity:0; width:0; height:0;">
+                  <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.1); border-radius: 20px; transition: .4s; border: 1px solid rgba(255,255,255,0.1);"></span>
+                  <span class="dot-slider" style="position: absolute; height: 14px; width: 14px; left: 3px; bottom: 2px; background-color: var(--muted); transition: .4s; border-radius: 50%; pointer-events: none;"></span>
+              </label>
+              <style>
+                  input:checked + span { background-color: rgba(124, 58, 237, 0.3) !important; border-color: var(--violet) !important; }
+                  input:checked + span + .dot-slider { transform: translateX(18px); background-color: var(--violet) !important; box-shadow: 0 0 10px var(--violet); }
+                
+</style>
+          </div>
+
+          <button type="submit" id="confirm-btn" style="display:none; background: var(--cyan); color: #000; border:none; padding: 10px 18px; border-radius: 10px; font-weight:bold; font-family: 'Space Grotesk'; cursor:pointer; font-size: 12px; transition: 0.3s; box-shadow: 0 4px 15px rgba(34, 211, 238, 0.3);">DEPLOY</button>
+      </form>
+
+      <div class="grow"></div>
+      
+      <form th:action="@{/digital}" method="GET" style="margin: 0;">
+          <label class="search-db">
+            <span class="s-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e7e4ff" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+            <input type="text" name="query" id="dbSearch" placeholder="Search databanks..." th:value="${param.query}" onkeyup="filterGrid()" />
+            <span class="div"></span>
+            <a th:href="@{/digital(folder=${currentFolder}, sortBy='date')}" style="width: 45px; height: 100%; display: grid; place-items: center;" title="Sort by Date">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e7e4ff" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+            </a>
+            <span class="div"></span>
+            <a th:href="@{/digital(folder=${currentFolder}, sortBy='name')}" style="width: 45px; height: 100%; display: grid; place-items: center;" title="Sort A-Z">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e7e4ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4"/><path d="M14 4h3v5M14 9h6"/><path d="M14 14h6l-6 6h6"/></svg>
+            </a>
+          </label>
+      </form>
+    </section>
+
+    <!-- Tabs -->
+    <nav class="tabs rise" id="tabs">
+      <a th:href="@{/digital}" class="tab" th:classappend="${currentFolder == null or currentFolder == 'ALL'} ? 'active'">ALL</a>
+      <a th:href="@{/digital(folder='BILL')}" class="tab" th:classappend="${currentFolder == 'BILL'} ? 'active'">BILLS</a>
+      <a th:href="@{/digital(folder='IMAGE')}" class="tab" th:classappend="${currentFolder == 'IMAGE'} ? 'active'">IMAGES</a>
+      <a th:href="@{/digital(folder='PROJECT')}" class="tab" th:classappend="${currentFolder == 'PROJECT'} ? 'active'">CODE</a>
+      <a th:href="@{/digital(folder='IDENTITY')}" class="tab" th:classappend="${currentFolder == 'IDENTITY'} ? 'active'">ID DOCS</a>
+      
+      <a th:if="${currentFolder == 'BILL'}" th:href="@{/exportBills}" style="margin-left:auto; display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:var(--green); background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); padding:8px 16px; border-radius:10px;">
+          <i class="fa-solid fa-file-csv"></i> EXPORT CSV
+      </a>
+    </nav>
+
+    <!-- File grid -->
+    <section class="grid" id="grid">
+      
+      <!-- STANDARD FILE CARDS -->
+      <article th:each="doc : ${documents}" class="card doc-item rise" th:attr="data-type=${doc.category.toLowerCase()}, data-name=${doc.fileName.toLowerCase()}">
+        
+        <!-- Preview Box -->
+        <div th:classappend="${doc.category == 'PROJECT' or doc.category == 'IDENTITY' or doc.category == 'GENERAL' ? 'preview doc' : (doc.category == 'BILL' ? 'preview glow' : 'preview')}">
+            <button class="check" aria-label="Select file"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><path d="m5 12 5 5 9-10"/></svg></button>
+            
+            <!-- IMAGE PREVIEW -->
+            <img th:if="${doc.category == 'IMAGE' and !#strings.endsWith(doc.fileName.toLowerCase(), '.heic')}" 
+                 th:src="@{'/api/files/' + ${doc.id} + '?t=' + ${#dates.createNow().getTime()}}" 
+                 style="width: 100%; height: 100%; object-fit: cover;"
+                 onerror="this.onerror=null; this.style.display='none'; this.parentNode.querySelector('.vt').style.display='flex';">
+                 
+            <div class="vt" th:if="${doc.category == 'IMAGE' and !#strings.endsWith(doc.fileName.toLowerCase(), '.heic')}" style="display:none;">
+                <i class="fa-solid fa-image" style="font-size: 40px; color: #8b88a8;"></i>
+                <span>IMAGE</span>
+            </div>
+            
+            <div class="vt" th:if="${doc.category == 'IMAGE' and #strings.endsWith(doc.fileName.toLowerCase(), '.heic')}">
+                <i class="fa-solid fa-image" style="font-size: 40px; color: #8b88a8;"></i>
+                <span>HEIC (RAW)</span>
+            </div>
+
+            <!-- BILL PREVIEW -->
+            <div class="vt" th:if="${doc.category == 'BILL'}">
+                <svg width="46" height="58" viewBox="0 0 46 58"><path d="M5 1h26l14 14v37a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5V6a5 5 0 0 1 5-5Z" fill="#8b88a8"/><path d="M31 1v10a4 4 0 0 0 4 4h10" fill="#b1afc8"/><text x="22" y="44" text-anchor="middle" font-family="Inter,Arial" font-size="26" font-weight="700" fill="#1d1a44">$</text><path d="M8 18h14" stroke="#1d1a44" stroke-width="3" stroke-linecap="round"/></svg>
+                <span>VIRTUAL TRACKER</span>
+            </div>
+
+            <!-- DOC/CODE/ID PREVIEW (Generic Lines) -->
+            <div class="doc-page" th:if="${doc.category == 'PROJECT' or doc.category == 'IDENTITY' or doc.category == 'GENERAL'}">
+                <div class="h">1. DOCUMENT METADATA</div>
+                <div class="ln" style="width:92%"></div><div class="ln" style="width:70%"></div><div class="ln" style="width:85%"></div>
+                <div class="h">2. ENCRYPTION PROTOCOL</div>
+                <div class="ln in" style="width:78%"></div><div class="ln in" style="width:64%"></div><div class="ln in" style="width:72%"></div><div class="ln in" style="width:58%"></div>
+                <div class="h">3. AUTHENTICATION</div>
+                <div class="ln" style="width:95%"></div><div class="ln" style="width:40%"></div>
+                <div class="h">4. SECURE PAYLOAD</div>
+                <div class="ln in" style="width:88%"></div><div class="ln in" style="width:80%"></div><div class="ln in" style="width:90%"></div><div class="ln in" style="width:76%"></div>
+            </div>
+        </div>
+
+        <!-- Card Info -->
+        <div class="card-body">
+            <h3 class="file-name" th:text="${doc.fileName}">Filename.ext</h3>
+            <div class="meta">
+                <span th:if="${doc.category != 'BILL'}" th:text="${doc.fileSize / 1024 + ' KB'}">193 KB</span>
+                <span th:if="${doc.category == 'BILL'}">-- KB</span>
+                
+                <span th:if="${doc.category == 'BILL' and doc.status == 'UNPAID' and doc.amount == 0.0 and #strings.endsWith(doc.fileName.toLowerCase(), '.locked')}" style="color: var(--violet); font-weight: bold;"><i class="fa-solid fa-lock"></i> SECURED</span>
+                <span class="due" th:if="${doc.category == 'BILL' and doc.status == 'UNPAID' and !(doc.amount == 0.0 and #strings.endsWith(doc.fileName.toLowerCase(), '.locked'))}">₹<span th:text="${doc.amount}"></span> DUE</span>
+                <span th:if="${doc.category == 'BILL' and doc.status == 'PAID'}" style="color: var(--green); font-weight: bold;">PAID</span>
+                
+                <span th:text="${#temporals.format(doc.uploadTime, 'dd MMM yyyy')}">Date</span>
+            </div>
+        </div>
+        
+        <!-- Actions Mapped to User Logic -->
+        <div class="actions">
+            <a th:if="${doc.fileSize > 0}" href="javascript:void(0);" 
+               th:data-id="${doc.id}" th:data-name="${doc.fileName}"
+               onclick="inspectFile(this.getAttribute('data-id'), this.getAttribute('data-name'))" 
+               aria-label="View">
+               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e7e4ff" stroke-width="1.9"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3" fill="#e7e4ff"/></svg>
+            </a>
+            <a th:if="${doc.fileSize == 0}" href="javascript:void(0);" style="opacity: 0.3; cursor: not-allowed;" aria-label="View">
+               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e7e4ff" stroke-width="1.9"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3" fill="#e7e4ff"/></svg>
+            </a>
+            
+            <a th:href="@{'/api/files/' + ${doc.id}}" download aria-label="Download">
+               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e7e4ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            </a>
+            
+            <button aria-label="More" 
+               th:data-id="${doc.id}" th:data-name="${doc.fileName}" th:data-tags="${doc.tags}"
+               onclick="openEdit(this.getAttribute('data-id'), this.getAttribute('data-name'), this.getAttribute('data-tags'))">
+               <svg width="20" height="20" viewBox="0 0 24 24" fill="#e7e4ff"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+            </button>
+
+            <!-- Hidden actions for functionality -->
+            <a th:if="${doc.category == 'BILL' and doc.status == 'UNPAID'}" th:href="@{'/payBill/' + ${doc.id}}" style="display: none;" title="Mark Paid">payBill</a>
+            <a href="javascript:void(0);" th:onclick="'confirmDelete(\'' + ${doc.id} + '\')'" style="display: none;" title="Erase File">Erase</a>
+            <a href="javascript:void(0);" th:data-name="${doc.fileName}" onclick="openHistory(this.getAttribute('data-name'))" style="display: none;" title="Access Logs">Logs</a>
+        </div>
+      </article>
+
+      <div th:if="${#lists.isEmpty(documents)}" style="grid-column: 1/-1; text-align: center; color: var(--txt-3); margin-top: 80px; width: 100%;" class="rise">
+          <i class="fa-solid fa-folder-open" style="font-size: 4rem; margin-bottom: 20px;"></i>
+          <p style="font-family: 'Space Grotesk'; font-size: 1.2rem; font-weight: bold;">DATABANK EMPTY</p>
+      </div>
+
+    </section>
+
+    <!-- Footer / pagination -->
+    <footer class="footer rise">
+      <div class="info">
+        <span id="showing">Showing <span th:text="${documents != null ? documents.size() : 0}">4</span> files</span><i></i><span>Total: <b th:text="${storageDisplay != null ? storageDisplay : '2.37 MB'}">2.37 MB</b></span>
+      </div>
+      <div class="pager">
+        <button class="pg" aria-label="Previous page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e7e4ff" stroke-width="2.2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
+        <button class="pg active">1</button>
+        <button class="pg" aria-label="Next page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e7e4ff" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
+    </footer>
+  </main>
+</div>
+
+<!-- =========================================
+     MODALS (Retained all functionality, styled for new UI)
+     ========================================= -->
+
+<!-- Closing Animation Overlay -->
+<div id="vaultLockOverlay" style="position: fixed; inset: 0; background: rgba(5,5,5,0); z-index: 99999; display: none; align-items: center; justify-content: center; flex-direction: column; perspective: 1000px;">
+    <svg id="lockSvg" width="180" height="220" viewBox="0 0 100 150" style="opacity: 0; transform: scale(0.2); filter: drop-shadow(0 20px 30px rgba(0,0,0,0.8));">
+        <path id="lockShackle" d="M 25 65 V 35 A 25 25 0 0 1 75 35 V 65" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" style="transform: translateY(-35px);" />
+        <g id="lockBodyGroup" style="transform-origin: 50px 135px;">
+            <rect id="lockBody" x="5" y="60" width="90" height="75" rx="16" fill="#fff" />
+            <path id="lockCheck" d="M 30 95 L 45 110 L 75 75" fill="none" stroke="var(--green)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray: 80; stroke-dashoffset: 80; opacity: 0;" />
+        </g>
+    </svg>
+    <h2 id="lockText" style="color: white; font-family: 'Space Grotesk', sans-serif; margin-top: 40px; font-size: 1.8rem; letter-spacing: 4px; opacity: 0; transform: translateY(20px);">VAULT SECURED</h2>
+</div>
+
+<!-- Vault AI Chat -->
+<div id="vaultChatModal" class="modal-overlay">
+    <div class="modal-box" style="display: flex; flex-direction: column; height: 500px; padding: 25px;">
+        <div class="modal-head">
+            <h3><i class="fa-solid fa-brain" style="color: var(--violet); margin-right:8px;"></i> Nexus Vault AI</h3>
+            <button class="close-btn" onclick="closeVaultChat()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="vaultChatHistory" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; padding-right: 10px; font-size: 13px; line-height: 1.6;">
+            <div style="background: rgba(124,58,237,0.1); border-left: 3px solid var(--violet); padding: 12px 16px; border-radius: 8px;">
+                <strong style="color: var(--violet); font-family: 'Space Grotesk'; font-size: 11px;">NEXUS:</strong><br> Secure databank connection established. What data would you like me to retrieve?
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 15px; border-top: 1px solid var(--stroke); padding-top: 15px;">
+            <input type="text" id="vaultChatInput" placeholder="Ask about your files..." class="modal-input" style="margin:0;" onkeypress="if(event.key === 'Enter') sendVaultQuery()">
+            <button onclick="sendVaultQuery()" class="btn-primary" style="width: auto; padding: 0 20px;"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+    </div>
+</div>
+
+<!-- Legal Contract Results -->
+<div id="legalModal" class="modal-overlay">
+    <div class="modal-box" id="legalModalBox">
+        <div class="modal-head">
+            <h3 style="color: var(--cyan);"><i class="fa-solid fa-shield-halved" style="margin-right:8px;"></i> Contract Defense Report</h3>
+            <button class="close-btn" onclick="closeLegalModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="legalModalBody">
+            <p style="margin: 5px 0 10px 0; color:var(--text);"><strong>Document Type:</strong> <span id="resDocType">Analyzing...</span></p>
+            <p style="margin: 5px 0 20px 0; color:var(--text);"><strong>Risk Level:</strong> <span id="resRiskLevel" style="padding: 4px 10px; border-radius: 6px; font-family:'JetBrains Mono'; font-size: 11px;">Evaluating...</span></p>
+            <p style="margin: 10px 0 8px 0; font-family: 'Space Grotesk'; font-size: 13px; color: var(--cyan);"><strong>Detected Risk Breakdown:</strong></p>
+            <div id="resWarningBox"></div>
+            <p style="margin: 20px 0 8px 0; font-family: 'Space Grotesk'; font-size: 13px; color: var(--green);"><strong>Suggested Correction & Defense Letter:</strong></p>
+            <textarea id="resDraftLetter"></textarea>
+        </div>
+        <div style="text-align: right; margin-top: 20px; border-top: 1px solid var(--stroke); padding-top: 15px; display:flex; justify-content:flex-end; gap:10px;">
+            <button onclick="copyDraftLetter()" class="btn-primary" style="width:auto;"><i class="fa-solid fa-copy"></i> Copy Letter</button>
+            <button onclick="closeLegalModal()" class="btn-primary" style="width:auto; background:transparent; border:1px solid var(--stroke); color:var(--text-2); box-shadow:none;">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Crypto / Security PIN -->
+<div id="cryptoPromptModal" class="modal-overlay">
+    <div class="modal-box" style="text-align: center;">
+        <div style="background: rgba(124,58,237,0.1); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto; border: 1px solid rgba(124,58,237,0.3);">
+            <i class="fa-solid fa-lock" style="font-size: 24px; color: var(--violet);"></i>
+        </div>
+        <h3 style="margin-top: 0; color: white; font-family: 'Space Grotesk'; font-size: 18px;">SECURITY PROTOCOL</h3>
+        <p id="cryptoPromptMessage" style="color: var(--text-2); font-size: 13px; margin-bottom: 25px; line-height: 1.5;"></p>
+        <input type="password" id="cryptoPinInput" class="modal-input" placeholder="Enter Vault PIN" style="text-align: center; letter-spacing: 8px; font-size: 20px;" autocomplete="new-password">
+        <div style="display: flex; gap: 15px; margin-top: 10px;">
+            <button id="cryptoBtnCancel" class="btn-primary" style="background: transparent; border: 1px solid var(--stroke); color: var(--text-2); box-shadow: none;">CANCEL</button>
+            <button id="cryptoBtnConfirm" class="btn-primary">AUTHORIZE</button>
+        </div>
+    </div>
+</div>
+
+<!-- Alerts -->
+<div id="customAlertModal" class="modal-overlay">
+    <div class="modal-box" style="text-align: center;">
+        <div style="background: rgba(34,211,238,0.1); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto; border: 1px solid rgba(34,211,238,0.2);">
+            <i id="alertIcon" class="fa-solid fa-circle-info" style="font-size: 24px; color: var(--cyan);"></i>
+        </div>
+        <h3 id="alertTitle" style="margin-top: 0; color: white; font-family: 'Space Grotesk'; font-size: 18px;">SYSTEM MESSAGE</h3>
+        <p id="customAlertMessage" style="color: var(--text-2); font-size: 13px; margin-bottom: 25px; line-height: 1.6;"></p>
+        <button onclick="document.getElementById('customAlertModal').classList.remove('show'); setTimeout(()=>document.getElementById('customAlertModal').style.display='none',300);" class="btn-primary" style="background: var(--cyan); color: #000; box-shadow: 0 4px 15px rgba(34,211,238,0.3);">ACKNOWLEDGE</button>
+    </div>
+</div>
+
+<div id="customConfirmModal" class="modal-overlay">
+    <div class="modal-box" style="text-align: center;">
+        <div style="background: rgba(255,77,94,0.1); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto; border: 1px solid rgba(255,77,94,0.2);">
+            <i class="fa-solid fa-triangle-exclamation" style="font-size: 24px; color: var(--red);"></i>
+        </div>
+        <h3 style="margin-top: 0; color: white; font-family: 'Space Grotesk'; font-size: 18px;">AUTHORIZATION</h3>
+        <p id="customConfirmMessage" style="color: var(--text-2); font-size: 13px; margin-bottom: 25px; line-height: 1.6;"></p>
+        <div style="display: flex; gap: 15px; margin-top: 10px;">
+            <button id="btnConfirmCancel" class="btn-primary" style="background: transparent; border: 1px solid var(--stroke); color: var(--text-2); box-shadow: none;">DENY</button>
+            <button id="btnConfirmProceed" class="btn-primary" style="background: var(--red); color: white; box-shadow: 0 4px 15px rgba(255,77,94,0.3);">PROCEED</button>
+        </div>
+    </div>
+</div>
+
+<!-- Document Viewers -->
+<div id="viewModal" class="modal-overlay"><img id="modalImg" class="modal-box" style="padding: 5px; max-width: 85%; max-height: 85%; object-fit: contain; background: var(--bg-1);"></div>
+
+<div id="docViewerModal" class="modal-overlay">
+    <div class="viewer-modal">
+        <div class="viewer-header">
+            <span class="viewer-title" id="viewerFileName"><i class="fa-solid fa-file"></i> FILENAME.EXT</span>
+            <button class="close-btn" onclick="closeViewer()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="viewer-content">
+            <div id="codeContainer" class="code-text" style="display:none;"></div>
+            <iframe id="pdfFrame" class="pdf-frame" style="display:none;"></iframe>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Metadata -->
+<div id="editModal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h3 style="margin: 0; color: var(--cyan);"><i class="fa-solid fa-pen-nib" style="margin-right:8px;"></i> EDIT METADATA</h3>
+            <button class="close-btn" onclick="document.getElementById('editModal').classList.remove('show'); setTimeout(()=>document.getElementById('editModal').style.display='none',300);"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form th:action="@{/renameDoc}" method="post">
+            <input type="hidden" name="id" id="editId1">
+            <label style="color: var(--txt-3); font-size:11px; font-weight: 600; font-family:'JetBrains Mono';">Rename File</label>
+            <input type="text" name="newName" id="editName" class="modal-input">
+            <button type="submit" class="btn-primary">SAVE NAME</button>
+        </form>
+        <div style="height:1px; background:var(--stroke); margin: 25px 0;"></div>
+        <form th:action="@{/updateTags}" method="post">
+            <input type="hidden" name="id" id="editId2">
+            <label style="color: var(--txt-3); font-size:11px; font-weight: 600; font-family:'JetBrains Mono';">Categorize Tags</label>
+            <input type="text" name="tags" id="editTags" class="modal-input" placeholder="#work #important">
+            <button type="submit" class="btn-primary" style="background: rgba(255,255,255,0.05); color: white; border: 1px solid var(--stroke); box-shadow: none;">UPDATE TAGS</button>
+        </form>
+        <div style="display:flex; justify-content:space-between; margin-top:15px; border-top:1px solid var(--stroke); padding-top:15px;">
+            <a href="#" id="editDeleteBtn" class="btn-primary" style="width:auto; padding: 10px 15px; background:rgba(255,77,94,0.1); color:var(--red); border:1px solid rgba(255,77,94,0.3); box-shadow: none; font-size: 12px;"><i class="fa-solid fa-trash"></i> Erase</a>
+            <a href="#" id="editPayBtn" class="btn-primary" style="width:auto; padding: 10px 15px; background:rgba(34,197,94,0.1); color:var(--green); border:1px solid rgba(34,197,94,0.3); display:none; box-shadow: none; font-size: 12px;"><i class="fa-solid fa-check"></i> Mark Paid</a>
+        </div>
+    </div>
+</div>
+
+<!-- Access Logs -->
+<div id="historyModal" class="modal-overlay">
+    <div class="modal-box" style="width: 550px;">
+        <div class="modal-head">
+            <h3 style="margin: 0; color: var(--green);"><i class="fa-solid fa-shield-halved" style="margin-right:8px;"></i> ACCESS LOGS</h3>
+            <button class="close-btn" onclick="document.getElementById('historyModal').classList.remove('show'); setTimeout(()=>document.getElementById('historyModal').style.display='none',300);"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="historyLoading" style="color:var(--txt-3); text-align:center; padding: 25px 0; font-size: 13px;">Decrypting secure logs... <i class="fa-solid fa-spinner fa-spin" style="margin-left: 10px; color: var(--green);"></i></div>
+        <ul id="historyList" class="log-list"></ul>
+    </div>
+</div>
+
+<!-- Avatar Modal (Age Progression) -->
+<div id="avatarModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Select Profile Avatar</h3>
+      <button class="close-btn" id="closeModal"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="avatar-grid">
+      <!-- Boys -->
+      <div class="av-opt" data-src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?q=80&w=256&auto=format&fit=crop"><img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?q=80&w=256&auto=format&fit=crop" alt="Male 20s"><span>20+ YRS</span></div>
+      <div class="av-opt" data-src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=256&auto=format&fit=crop"><img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=256&auto=format&fit=crop" alt="Male 40s"><span>40+ YRS</span></div>
+      <div class="av-opt" data-src="https://images.unsplash.com/photo-1552374196-c4e7ffc6e126?q=80&w=256&auto=format&fit=crop"><img src="https://images.unsplash.com/photo-1552374196-c4e7ffc6e126?q=80&w=256&auto=format&fit=crop" alt="Male 60s"><span>60+ YRS</span></div>
+      <!-- Girls -->
+      <div class="av-opt" data-src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop" alt="Female 20s"><span>20+ YRS</span></div>
+      <div class="av-opt" data-src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=256&auto=format&fit=crop"><img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=256&auto=format&fit=crop" alt="Female 40s"><span>40+ YRS</span></div>
+      <div class="av-opt" data-src="https://images.unsplash.com/photo-1566616213894-2d4e1baee5d8?q=80&w=256&auto=format&fit=crop"><img src="https://images.unsplash.com/photo-1566616213894-2d4e1baee5d8?q=80&w=256&auto=format&fit=crop" alt="Female 60s"><span>60+ YRS</span></div>
+    </div>
+    <div class="custom-up">
+      <p>Or use your own custom photo</p>
+      <input type="file" id="customAvatar" style="display:none" accept="image/*" />
+      <button class="up-btn" onclick="document.getElementById('customAvatar').click()">
+        <i class="fa-solid fa-cloud-arrow-up" style="color:var(--violet);"></i> Upload Custom Image
+      </button>
+    </div>
+  </div>
+</div>
+
+<script th:inline="javascript">
+  /* Background Stars */
+  (function () {
+    const wrap = document.getElementById('stars');
+    for (let i = 0; i < 100; i++) {
+      const s = document.createElement('span');
+      const size = Math.random() < 0.85 ? 1 : 2;
+      s.className = 'star';
+      s.style.width = s.style.height = size + 'px';
+      s.style.left = Math.random() * 100 + '%';
+      s.style.top = Math.random() * 100 + '%';
+      s.style.setProperty('--d', (3 + Math.random() * 5).toFixed(1) + 's');
+      s.style.animationDelay = (Math.random() * 5).toFixed(1) + 's';
+      wrap.appendChild(s);
+    }
+  })();
+
+  /* Avatar Modal Logic */
+  const avatarModal = document.getElementById('avatarModal');
+  const editAvatarBtn = document.getElementById('editAvatarBtn');
+  const closeModalBtn = document.getElementById('closeModal');
+  const avOpts = document.querySelectorAll('.av-opt');
+  const sidebarAvatar = document.getElementById('sidebarAvatar');
+  const topAvatar = document.getElementById('topAvatar');
+  const customAvatarInput = document.getElementById('customAvatar');
+
+  if(editAvatarBtn) {
+      editAvatarBtn.addEventListener('click', () => {
+          avatarModal.style.display = 'flex';
+          setTimeout(() => avatarModal.classList.add('show'), 10);
+      });
+  }
+
+  if(closeModalBtn) {
+      closeModalBtn.addEventListener('click', () => {
+          avatarModal.classList.remove('show');
+          setTimeout(() => avatarModal.style.display = 'none', 300);
+      });
+  }
+
+  avOpts.forEach(opt => {
+      opt.addEventListener('click', () => {
+          const src = opt.getAttribute('data-src');
+          if(sidebarAvatar) sidebarAvatar.src = src;
+          if(topAvatar) topAvatar.src = src;
+          avOpts.forEach(o => o.classList.remove('active'));
+          opt.classList.add('active');
+          closeModalBtn.click();
+      });
+  });
+
+  if(customAvatarInput) {
+      customAvatarInput.addEventListener('change', function(e) {
+          if(this.files && this.files[0]) {
+              const reader = new FileReader();
+              reader.onload = function(ev) {
+                  if(sidebarAvatar) sidebarAvatar.src = ev.target.result;
+                  if(topAvatar) topAvatar.src = ev.target.result;
+                  avOpts.forEach(o => o.classList.remove('active'));
+                  closeModalBtn.click();
+              }
+              reader.readAsDataURL(this.files[0]);
+          }
+      });
+  }
+
+
+  // --- TEXT SHIMMER WAVE LOGIC ---
+  function createShimmerText(text) {
+      return text.split('').map((char, i) => {
+          let delay = (i * 0.04).toFixed(2);
+          let content = char === ' ' ? '&nbsp;' : char;
+          return `<span class="shimmer-char" style="animation-delay: ${delay}s">${content}</span>`;
+      }).join('');
+  }
+
+  // --- PHASE 3: VAULT AI CHAT HANDLERS ---
+  function openVaultChat() { 
+      let m = document.getElementById('vaultChatModal');
+      m.style.display = 'flex'; 
+      setTimeout(()=>m.classList.add('show'), 10);
+      document.getElementById('vaultChatInput').focus();
+  }
+  
+  function closeVaultChat() { 
+      let m = document.getElementById('vaultChatModal');
+      m.classList.remove('show');
+      setTimeout(()=>m.style.display = 'none', 300);
+  }
+  
+  function sendVaultQuery() {
+      let input = document.getElementById('vaultChatInput');
+      let query = input.value.trim();
+      if (!query) return;
+      
+      let history = document.getElementById('vaultChatHistory');
+      
+      history.innerHTML += `<div style="align-self: flex-end; background: rgba(255,255,255,0.05); padding: 12px 16px; border-radius: 12px; color: var(--txt); max-width: 80%; border: 1px solid var(--stroke);">${query}</div>`;
+      input.value = '';
+      
+      const shimmerOutput = createShimmerText("Scanning encrypted databanks...");
+      history.innerHTML += `<div id="typingIndicator" style="background: rgba(124,58,237,0.1); border-left: 3px solid var(--violet); padding: 12px 16px; border-radius: 8px; color: #B79CFF; max-width: 90%;"><strong style="font-family: 'Space Grotesk'; font-size: 11px;">NEXUS:</strong><br> ${shimmerOutput} <i class="fa-solid fa-spinner fa-spin" style="margin-left: 8px;"></i></div>`;
+      history.scrollTop = history.scrollHeight;
+
+      let formData = new FormData();
+      formData.append('message', query);
+      
+      fetch('/api/vault/chat', { method: 'POST', body: formData })
+      .then(res => res.json())
+      .then(data => {
+          document.getElementById('typingIndicator').remove();
+          let formattedReply = data.reply.replace(/\n/g, '<br>');
+          history.innerHTML += `<div style="background: rgba(124,58,237,0.1); border-left: 3px solid var(--violet); padding: 12px 16px; border-radius: 8px; color: var(--txt); max-width: 90%;"><strong style="color: #B79CFF; font-family: 'Space Grotesk'; font-size: 11px;">NEXUS:</strong><br>${formattedReply}</div>`;
+          history.scrollTop = history.scrollHeight;
+      })
+      .catch(err => {
+          if (document.getElementById('typingIndicator')) document.getElementById('typingIndicator').remove();
+          history.innerHTML += `<div style="background: rgba(255,77,94,0.1); border-left: 3px solid var(--red); padding: 12px 16px; border-radius: 8px; color: var(--txt); max-width: 90%;"><strong style="color: var(--red); font-family: 'Space Grotesk'; font-size: 11px;">SYSTEM ERROR:</strong><br>Secure databank connection failed.</div>`;
+          history.scrollTop = history.scrollHeight;
+      });
+  }
+
+  // --- POCKET LAWYER / LEGAL AGENT HANDLERS ---
+  function handleContractUpload(input) {
+      if (!input.files || input.files.length === 0) return;
+      let file = input.files[0];
+      let formData = new FormData();
+      formData.append("file", file);
+
+      const legalShimmer = createShimmerText("Analyzing contract clauses and detecting financial traps...");
+      showCustomAlert(legalShimmer, "info");
+
+      fetch('/api/legal/analyze', { method: 'POST', body: formData })
+      .then(response => {
+          if (response.status === 403) throw new Error("Upgrade required to PRO Commander tier for Legal AI Agent access.");
+          return response.json();
+      })
+      .then(data => {
+          document.getElementById('customAlertModal').classList.remove('show');
+          setTimeout(()=>document.getElementById('customAlertModal').style.display='none',300);
+          
+          if (data.error) { showCustomAlert(data.error, "error"); return; }
+
+          document.getElementById('resDocType').innerText = data.documentType;
+          let riskBadge = document.getElementById('resRiskLevel');
+          riskBadge.innerText = data.riskLevel;
+          riskBadge.style.background = data.riskLevel.includes('CRITICAL') ? 'rgba(255,77,94,0.2)' : (data.riskLevel.includes('HIGH') ? 'rgba(251,115,36,0.2)' : (data.riskLevel.includes('MEDIUM') ? 'rgba(245,184,46,0.2)' : 'rgba(34,197,94,0.2)'));
+          riskBadge.style.color = data.riskLevel.includes('CRITICAL') ? 'var(--red)' : (data.riskLevel.includes('HIGH') ? 'var(--fire)' : (data.riskLevel.includes('MEDIUM') ? 'var(--gold)' : 'var(--green)'));
+          riskBadge.style.border = `1px solid ${riskBadge.style.color}`;
+          
+          document.getElementById('resWarningBox').innerHTML = data.summaryWarning;
+          document.getElementById('resDraftLetter').value = data.draftedCorrectionLetter;
+
+          let m = document.getElementById('legalModal');
+          m.style.display = 'flex';
+          setTimeout(()=>m.classList.add('show'),10);
+      })
+      .catch(error => {
+          document.getElementById('customAlertModal').classList.remove('show');
+          setTimeout(()=>document.getElementById('customAlertModal').style.display='none',300);
+          if (error.message.includes("Upgrade required")) window.location.href = "/pricing?error=upgrade_required";
+          else showCustomAlert("Error analyzing contract: " + error.message, "error");
+      });
+  }
+
+  function closeLegalModal() {
+      let m = document.getElementById('legalModal');
+      m.classList.remove('show');
+      setTimeout(()=>m.style.display='none',300);
+  }
+
+  function copyDraftLetter() {
+      let textarea = document.getElementById('resDraftLetter');
+      textarea.select();
+      document.execCommand('copy');
+      showCustomAlert("Draft letter copied to clipboard!", "success");
+  }
+
+  // --- STANDARD VAULT SCRIPT LOGIC ---
+  function requestVaultPin(message) {
+      return new Promise((resolve) => {
+          const modal = document.getElementById('cryptoPromptModal');
+          document.getElementById('cryptoPromptMessage').innerText = message;
+          const input = document.getElementById('cryptoPinInput');
+          input.value = '';
+          modal.style.display = 'flex';
+          setTimeout(()=>modal.classList.add('show'),10);
+          input.focus();
+
+          document.getElementById('cryptoBtnConfirm').onclick = () => {
+              modal.classList.remove('show'); setTimeout(()=>modal.style.display='none',300);
+              resolve(input.value);
+          };
+          document.getElementById('cryptoBtnCancel').onclick = () => {
+              modal.classList.remove('show'); setTimeout(()=>modal.style.display='none',300);
+              resolve(null);
+          };
+      });
+  }
+
+  function showCustomAlert(message, type = 'info') {
+      const modal = document.getElementById('customAlertModal');
+      const icon = document.getElementById('alertIcon');
+      const title = document.getElementById('alertTitle');
+      document.getElementById('customAlertMessage').innerHTML = message;
+
+      if (type === 'error') {
+          icon.className = 'fa-solid fa-triangle-exclamation';
+          icon.style.color = 'var(--red)';
+          icon.parentElement.style.background = 'rgba(255,77,94,0.1)';
+          icon.parentElement.style.borderColor = 'rgba(255,77,94,0.2)';
+          title.innerText = 'ACCESS DENIED';
+      } else if (type === 'success') {
+          icon.className = 'fa-solid fa-shield-check';
+          icon.style.color = 'var(--cyan)';
+          icon.parentElement.style.background = 'rgba(34,211,238,0.1)';
+          icon.parentElement.style.borderColor = 'rgba(34,211,238,0.2)';
+          title.innerText = 'VAULT SECURED';
+      } else {
+          icon.className = 'fa-solid fa-circle-info';
+          icon.style.color = 'var(--cyan)';
+          icon.parentElement.style.background = 'rgba(34,211,238,0.1)';
+          icon.parentElement.style.borderColor = 'rgba(34,211,238,0.2)';
+          title.innerText = 'SYSTEM MESSAGE';
+      }
+      modal.style.display = 'flex';
+      setTimeout(()=>modal.classList.add('show'),10);
+  }
+
+  function requestConfirmation(message) {
+      return new Promise((resolve) => {
+          const modal = document.getElementById('customConfirmModal');
+          document.getElementById('customConfirmMessage').innerText = message;
+          modal.style.display = 'flex';
+          setTimeout(()=>modal.classList.add('show'),10);
+
+          document.getElementById('btnConfirmProceed').onclick = () => {
+              modal.classList.remove('show'); setTimeout(()=>modal.style.display='none',300);
+              resolve(true);
+          };
+          document.getElementById('btnConfirmCancel').onclick = () => {
+              modal.classList.remove('show'); setTimeout(()=>modal.style.display='none',300);
+              resolve(false);
+          };
+      });
+  }
+
+  async function confirmDelete(id) {
+      let m = document.getElementById('editModal');
+      if (m && m.style.display !== 'none') {
+          m.classList.remove('show');
+          m.style.display = 'none';
+      }
+      const confirmed = await requestConfirmation("Are you sure you want to permanently erase this asset? This action cannot be undone.");
+      if (confirmed) { window.location.href = '/deleteDoc/' + id; }
+  }
+
+  const VaultCrypto = {
+      async deriveKey(pin, salt) {
+          const enc = new TextEncoder();
+          const keyMaterial = await window.crypto.subtle.importKey(
+              "raw", enc.encode(pin), "PBKDF2", false, ["deriveBits", "deriveKey"]
+          );
+          return window.crypto.subtle.deriveKey(
+              { name: "PBKDF2", salt: salt, iterations: 100000, hash: "SHA-256" },
+              keyMaterial, { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]
+          );
+      },
+      async encryptFile(file, pin) {
+          const salt = window.crypto.getRandomValues(new Uint8Array(16));
+          const iv = window.crypto.getRandomValues(new Uint8Array(12));
+          const key = await this.deriveKey(pin, salt);
+          const fileBuffer = await file.arrayBuffer();
+          const encryptedContent = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, fileBuffer);
+          const bundle = new Uint8Array(salt.length + iv.length + encryptedContent.byteLength);
+          bundle.set(salt, 0); bundle.set(iv, salt.length); bundle.set(new Uint8Array(encryptedContent), salt.length + iv.length);
+          return new File([bundle], file.name + ".locked", { type: 'application/octet-stream' });
+      },
+      async decryptFile(encryptedBlob, pin) {
+          const buffer = await encryptedBlob.arrayBuffer();
+          const salt = new Uint8Array(buffer.slice(0, 16));
+          const iv = new Uint8Array(buffer.slice(16, 28));
+          const data = buffer.slice(28);
+          const key = await this.deriveKey(pin, salt);
+          const decryptedContent = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, data);
+          return new Blob([decryptedContent]);
+      }
+  };
+
+  function checkFormType(select) {
+      var fileSec = document.getElementById('file-upload-section');
+      var billSec = document.getElementById('bill-inputs');
+      var confirmBtn = document.getElementById('confirm-btn');
+      var fileInput = document.getElementById('real-file');
+      var encryptToggleWrap = document.getElementById('encryptionToggleWrapper');
+      
+      if (select.value === 'BILL') {
+          fileSec.style.display = 'flex'; 
+          billSec.style.display = 'flex'; 
+          encryptToggleWrap.style.display = 'flex';
+          confirmBtn.style.display = 'inline-block'; 
+          document.getElementById('encryptToggle').checked = false;
+      } else {
+          fileSec.style.display = 'flex'; 
+          billSec.style.display = 'none';      
+          encryptToggleWrap.style.display = 'flex';
+          document.getElementById('encryptToggle').checked = true;
+          if (fileInput.files.length > 0) confirmBtn.style.display = 'inline-block'; else confirmBtn.style.display = 'none';
+      }
+  }
+
+  function handleFile(input) {
+      var file = input.files[0];
+      if (!file) return;
+      var uploadBtn = document.getElementById('upload-btn');
+      var confirmBtn = document.getElementById('confirm-btn');
+      var fileNameDisplay = document.getElementById('file-name');
+      var catSelect = document.getElementById('catSelect');
+      var ext = file.name.split('.').pop().toLowerCase();
+      
+      if(['jpg','png','heic','jpeg','webp'].includes(ext)) { 
+          if(catSelect.value !== 'BILL') { catSelect.value = 'IMAGE'; checkFormType(catSelect); }
+      }
+      
+      if (ext === 'heic') {
+          uploadBtn.style.background = 'rgba(251,191,84,0.1)'; uploadBtn.style.color = 'var(--gold)'; uploadBtn.style.borderColor = 'rgba(251,191,84,0.4)'; uploadBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> OPTIMIZING...'; confirmBtn.style.display = 'none';
+          heic2any({ blob: file, toType: "image/jpeg", quality: 0.3 }).then(function(resultBlob) {
+              var finalBlob = Array.isArray(resultBlob) ? resultBlob[0] : resultBlob;
+              var newFile = new File([finalBlob], file.name.replace(/\.heic$/i, ".jpg"), { type: "image/jpeg" });
+              var dataTransfer = new DataTransfer(); dataTransfer.items.add(newFile); input.files = dataTransfer.files;
+              uploadBtn.style.background = 'linear-gradient(90deg, #6a2ff0, #5b3df5)'; uploadBtn.style.borderColor = 'rgba(180, 150, 255, .85)'; uploadBtn.style.color = '#fff'; uploadBtn.innerHTML = '<i class="fa-solid fa-check"></i> READY'; fileNameDisplay.innerText = newFile.name; confirmBtn.style.display = 'inline-block';
+          }).catch(function(error) {
+              uploadBtn.style.background = 'rgba(255,77,94,0.1)'; uploadBtn.style.color = 'var(--red)'; uploadBtn.style.borderColor = 'var(--red)'; uploadBtn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> RAW MODE'; fileNameDisplay.innerText = "Saving Original HEIC"; confirmBtn.style.display = 'inline-block'; 
+          });
+      } else {
+          uploadBtn.style.background = 'linear-gradient(90deg, #6a2ff0, #5b3df5)'; uploadBtn.style.color = '#fff'; uploadBtn.style.borderColor = 'rgba(180, 150, 255, .85)'; uploadBtn.innerHTML = '<i class="fa-solid fa-check"></i> SELECTED'; fileNameDisplay.innerText = file.name; confirmBtn.style.display = 'inline-block';
+      }
+  }
+
+  document.getElementById('secureUploadForm').addEventListener('submit', async function(e) {
+      e.preventDefault(); 
+      
+      const fileInput = document.getElementById('real-file');
+      if (!fileInput.files || fileInput.files.length === 0) { HTMLFormElement.prototype.submit.call(this); return; }
+
+      const isEncryptionEnabled = document.getElementById('encryptToggle').checked;
+      const category = document.getElementById('catSelect').value;
+      const uploadBtn = document.getElementById('upload-btn');
+      const confirmBtn = document.getElementById('confirm-btn');
+
+      if (!isEncryptionEnabled) {
+          uploadBtn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up fa-bounce"></i> UPLOADING...';
+          uploadBtn.style.background = 'rgba(34,211,238,0.1)'; uploadBtn.style.color = 'var(--cyan)'; uploadBtn.style.borderColor = 'var(--cyan)';
+          confirmBtn.disabled = true;
+          HTMLFormElement.prototype.submit.call(this);
+          return;
+      }
+      
+      if (category === 'BILL') {
+          const proceed = await requestConfirmation("ENCRYPTION WARNING: Locking this file will blind the server AI, disabling Auto-Scan. Turn off Encryption to allow AI Scanning. Do you still want to proceed with encryption?");
+          if (!proceed) return;
+      }
+      
+      const vaultPin = await requestVaultPin("Enter your Vault Encryption PIN to lock this file.");
+      if (!vaultPin) { showCustomAlert("Upload cancelled. A Vault PIN is required for Zero-Knowledge encryption.", "error"); return; }
+      
+      uploadBtn.innerHTML = '<i class="fa-solid fa-lock fa-bounce"></i> SECURING...';
+      uploadBtn.style.background = 'rgba(124,58,237,0.1)'; uploadBtn.style.borderColor = 'var(--violet)'; uploadBtn.style.color = '#B79CFF';
+      confirmBtn.innerHTML = 'LOCKING...'; confirmBtn.disabled = true;
+
+      try {
+          const originalFile = fileInput.files[0];
+          const encryptedFile = await VaultCrypto.encryptFile(originalFile, vaultPin);
+          
+          const dataTransfer = new DataTransfer(); dataTransfer.items.add(encryptedFile); fileInput.files = dataTransfer.files;
+          showCustomAlert("File successfully encrypted locally. Transmitting secured payload to server.", "success");
+          
+          setTimeout(() => { HTMLFormElement.prototype.submit.call(document.getElementById('secureUploadForm')); }, 1500);
+      } catch (error) {
+          showCustomAlert("CRITICAL ERROR: Failed to encrypt or transmit file.", "error");
+          uploadBtn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> FAILED'; confirmBtn.innerHTML = 'DEPLOY'; confirmBtn.disabled = false;
+      }
+  });
+
+  // Analytics Chart for BILLS
+  const ctx = document.getElementById('financeChart');
+  if (ctx) {
+      const g = ctx.getContext('2d');
+      const grad = g.createLinearGradient(0,0,0,150); grad.addColorStop(0,'#34E5B0'); grad.addColorStop(1,'rgba(52,229,176,.1)');
+      
+      var labels = /*[[${chartLabels}]]*/ []; 
+      var data = /*[[${chartData}]]*/ [];
+      
+      new Chart(ctx, { 
+          type: 'bar', 
+          data: { labels: labels, datasets: [{ label: 'Spending (₹)', data: data, backgroundColor: grad, borderRadius: 6, borderSkipped: false, barPercentage: 0.5 }] }, 
+          options: { 
+              responsive: true, maintainAspectRatio: false, 
+              plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(10,12,24,.95)', borderColor: 'rgba(52,229,176,.4)', borderWidth: 1, padding: 9, displayColors: false, callbacks: { label: c => '₹'+c.parsed+'K' } } }, 
+              scales: { 
+                  y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,.05)' }, ticks: { color: 'rgba(180,190,225,.4)', font:{family:'JetBrains Mono', size:10}, stepSize:30, callback: v=>v+'K' } }, 
+                  x: { grid: { display: false }, ticks: { color: 'rgba(180,190,225,.5)', font:{family:'JetBrains Mono', size:10} } } 
+              }, 
+              animation: { duration: 1200 } 
+          } 
+      });
+  }
+
+  async function inspectFile(id, fileName) {
+      if (!fileName) fileName = "";
+      const isLocked = fileName.endsWith('.locked');
+      let actualFileName = isLocked ? fileName.replace('.locked', '') : fileName;
+      const ext = actualFileName.split('.').pop().toLowerCase();
+      let fileUrl = '/api/files/' + id;
+
+      if (isLocked) {
+          const vaultPin = await requestVaultPin("SECURITY PROTOCOL: Enter your Vault PIN to decrypt and view this file.");
+          if (!vaultPin) return;
+          try {
+              const response = await fetch(fileUrl);
+              const encryptedBlob = await response.blob();
+              const decryptedBlob = await VaultCrypto.decryptFile(encryptedBlob, vaultPin);
+              
+              let mimeType = 'application/octet-stream';
+              if (['jpg', 'jpeg'].includes(ext)) mimeType = 'image/jpeg';
+              else if (ext === 'png') mimeType = 'image/png';
+              else if (ext === 'pdf') mimeType = 'application/pdf';
+              else if (['txt', 'csv', 'md', 'doc', 'docx'].includes(ext)) mimeType = 'text/plain';
+              
+              const typedBlob = new Blob([decryptedBlob], { type: mimeType });
+              fileUrl = URL.createObjectURL(typedBlob);
+          } catch (error) {
+              showCustomAlert("ACCESS DENIED: Incorrect PIN or corrupted file data.", "error"); return;
+          }
+      }
+      
+      const codeExts = ['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'java', 'py', 'c', 'cpp', 'h', 'ipynb', 'sql', 'log', 'csv', 'doc', 'docx'];
+      const imgExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'];
+      const docExts = ['pdf'];
+
+      if (imgExts.includes(ext)) {
+          document.getElementById('modalImg').src = fileUrl;
+          let m = document.getElementById('viewModal'); m.style.display = 'flex'; setTimeout(()=>m.classList.add('show'),10);
+      } else if (docExts.includes(ext)) {
+          openViewerModal('pdf', fileUrl, actualFileName);
+      } else {
+          openViewerModal('code', fileUrl, actualFileName);
+      }
+  }
+
+  function openViewerModal(type, sourceUrl, fileName) {
+      const modal = document.getElementById('docViewerModal');
+      const codeBox = document.getElementById('codeContainer');
+      const pdfBox = document.getElementById('pdfFrame');
+      const title = document.getElementById('viewerFileName');
+      codeBox.style.display = 'none'; pdfBox.style.display = 'none'; 
+      modal.style.display = 'flex'; setTimeout(()=>modal.classList.add('show'),10);
+      title.innerHTML = `<i class="fa-solid fa-file" style="margin-right:8px;"></i> ${fileName}`;
+
+      if (type === 'pdf') { pdfBox.style.display = 'block'; pdfBox.src = sourceUrl; } 
+      else if (type === 'code') { codeBox.style.display = 'block'; codeBox.innerText = 'Decrypting secure data stream...'; fetch(sourceUrl).then(res => res.text()).then(text => { codeBox.innerText = text; }); }
+  }
+
+  function closeViewer() { let m=document.getElementById('docViewerModal'); m.classList.remove('show'); setTimeout(()=>{m.style.display = 'none'; document.getElementById('pdfFrame').src = '';},300); }
+  function filterGrid() { var filter = document.getElementById('dbSearch').value.toUpperCase(); var items = document.getElementsByClassName('doc-item'); for (var i = 0; i < items.length; i++) { var name = items[i].querySelector('.file-name').innerText; if (name.toUpperCase().indexOf(filter) > -1) items[i].style.display = ""; else items[i].style.display = "none"; } }
+  
+  function openEdit(id, name, tags) { 
+      let m = document.getElementById('editModal'); m.style.display = 'flex'; setTimeout(()=>m.classList.add('show'),10);
+      document.getElementById('editId1').value = id; document.getElementById('editId2').value = id; 
+      document.getElementById('editName').value = name; document.getElementById('editTags').value = (tags && tags !== 'null') ? tags : ''; 
+      
+      let delBtn = document.getElementById('editDeleteBtn'); delBtn.setAttribute("onclick", "confirmDelete('"+id+"')");
+      let payBtn = document.getElementById('editPayBtn'); 
+      let card = document.querySelector('.actions a[data-id="'+id+'"]').closest('.card');
+      if(card && card.innerHTML.includes('payBill')) { payBtn.style.display = 'inline-flex'; payBtn.href = '/payBill/' + id; } else { payBtn.style.display = 'none'; }
+  }
+
+  function openHistory(fileName) {
+      let m = document.getElementById('historyModal'); m.style.display = 'flex'; setTimeout(()=>m.classList.add('show'),10);
+      document.getElementById('historyLoading').style.display = 'block'; const list = document.getElementById('historyList'); list.innerHTML = '';
+      fetch('/file-logs?fileName=' + encodeURIComponent(fileName)).then(response => response.json()).then(data => {
+              document.getElementById('historyLoading').style.display = 'none';
+              if(data.length === 0) { list.innerHTML = '<li class="log-item">No records found.</li>'; } 
+              else { data.forEach(log => { const li = document.createElement('li'); li.className = 'log-item'; li.innerHTML = `<span class="log-time">${log.time}</span> ${log.event}`; list.appendChild(li); }); }
+          }).catch(err => { console.error(err); document.getElementById('historyLoading').innerText = 'System Error decrypting logs.'; });
+  }
+
+  window.onclick = function(e) { 
+      if (e.target == document.getElementById('viewModal')) { document.getElementById('viewModal').classList.remove('show'); setTimeout(()=>document.getElementById('viewModal').style.display='none',300); }
+      if (e.target == document.getElementById('docViewerModal')) closeViewer();
+      if (e.target == document.getElementById('editModal')) { document.getElementById('editModal').classList.remove('show'); setTimeout(()=>document.getElementById('editModal').style.display='none',300); }
+      if (e.target == document.getElementById('historyModal')) { document.getElementById('historyModal').classList.remove('show'); setTimeout(()=>document.getElementById('historyModal').style.display='none',300); }
+      if (e.target == document.getElementById('customAlertModal')) { document.getElementById('customAlertModal').classList.remove('show'); setTimeout(()=>document.getElementById('customAlertModal').style.display='none',300); }
+      if (e.target == document.getElementById('cryptoPromptModal')) { document.getElementById('cryptoPromptModal').classList.remove('show'); setTimeout(()=>document.getElementById('cryptoPromptModal').style.display='none',300); }
+      if (e.target == document.getElementById('customConfirmModal')) { document.getElementById('customConfirmModal').classList.remove('show'); setTimeout(()=>document.getElementById('customConfirmModal').style.display='none',300); }
+      if (e.target == document.getElementById('legalModal')) closeLegalModal();
+      if (e.target == document.getElementById('vaultChatModal')) closeVaultChat();
+      if (e.target == document.getElementById('avatarModal')) { document.getElementById('avatarModal').classList.remove('show'); setTimeout(()=>document.getElementById('avatarModal').style.display='none',300); }
+  }
+
+  let idleTime = 0; document.onmousemove = resetTimer; document.onkeypress = resetTimer; document.onclick = resetTimer; document.onscroll = resetTimer;
+  function resetTimer() { idleTime = 0; } setInterval(function() { idleTime++; if (idleTime >= 5) { window.location.href = '/logout'; } }, 60000); 
+
+  // =========================================
+  // 🚀 THE PREMIUM VAULT LOCKING ANIMATION 🚀
+  // =========================================
+  function lockVaultAnimation() {
+      const overlay = document.getElementById('vaultLockOverlay');
+      const lockText = document.getElementById('lockText');
+      overlay.style.display = 'flex'; document.body.style.overflow = 'hidden';
+      const tl = gsap.timeline();
+      tl.to(overlay, { backgroundColor: "rgba(3, 5, 8, 0.95)", backdropFilter: "blur(25px)", duration: 0.6, ease: "power2.out" }, 0);
+      const cards = document.querySelectorAll('.card');
+      const centerX = window.innerWidth / 2; const centerY = window.innerHeight / 2;
+      if (cards.length > 0) {
+          cards.forEach((card, index) => {
+              card.style.zIndex = '100000'; const rect = card.getBoundingClientRect(); const cardX = rect.left + rect.width / 2; const cardY = rect.top + rect.height / 2;
+              tl.to(card, { x: centerX - cardX, y: centerY - cardY, scale: 0, opacity: 0, rotationX: Math.random() * 360 - 180, rotationY: Math.random() * 360 - 180, rotationZ: Math.random() * 180 - 90, duration: 0.8, ease: "power3.in" }, index * 0.05);
+          });
+      }
+      tl.to("#lockSvg", { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.7)" }, "-=0.2")
+      .to("#lockShackle", { y: 0, duration: 0.15, ease: "power4.in" }, "+=0.1")
+      .to("#lockBodyGroup", { scaleY: 0.8, scaleX: 1.15, duration: 0.1, yoyo: true, repeat: 1, ease: "power2.out" }, "<") 
+      .to("#lockCheck", { opacity: 1, strokeDashoffset: 0, duration: 0.4, ease: "power2.out" }, "+=0.1")
+      .to(lockText, { opacity: 1, y: 0, textShadow: "0 0 20px rgba(34,197,94, 0.6)", color: "var(--green)", duration: 0.4, ease: "power3.out" }, "-=0.2")
+      .call(() => { setTimeout(() => { window.location.href = '/dashboard'; }, 1200); });
+  }
+
+  // Initialize GSAP Entrance Animations
+  document.addEventListener("DOMContentLoaded", () => {
+      gsap.fromTo(".rise", 
+          { y: 30, opacity: 0 }, 
+          { y: 0, opacity: 1, duration: 0.8, stagger: 0.05, ease: "power3.out", delay: 0.1 }
+      );
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- ============ MASTER SIDEBAR FRAGMENT ============ -->
+<aside th:fragment="sidebar" class="side" id="masterSidebar">
+  
+  <!-- Embedded SVG Icons for 100% Reliability on All Pages -->
+  <svg style="display:none;" aria-hidden="true"><defs>
+    <symbol id="i-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-vault" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V12l2 1"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-1 5 3 3 0 0 0 2 4 3 3 0 0 0 5 1V4a3 3 0 0 0-1 0zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 1 5 3 3 0 0 1-2 4 3 3 0 0 1-5 1"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/><path d="M19 4v3M20.5 5.5h-3M5 17v2M6 18H4"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-chevl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></symbol>
+  </defs></svg>
+
+  <style>
+  /* MASTER SIDEBAR EXACT DASHBOARD STYLING - STATIC & NON-SCROLLING */
+  .side {
+    position: sticky !important;
+    top: 12px !important;
+    align-self: flex-start !important;
+    width: 260px !important;
+    min-width: 260px !important;
+    max-width: 260px !important;
+    height: calc(100vh - 24px) !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+    margin: 12px 0 12px 12px !important;
+    padding: 16px 14px !important;
+    border-radius: 20px !important;
+    background: linear-gradient(180deg, rgba(22,26,46,.75), rgba(12,15,28,.75)) !important;
+    backdrop-filter: blur(24px) !important;
+    -webkit-backdrop-filter: blur(24px) !important;
+    border: 1px solid rgba(255,255,255,.08) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+    z-index: 100 !important;
+    transition: width 0.3s cubic-bezier(.22,.61,.36,1) !important;
+  }
+  .side::-webkit-scrollbar { display: none !important; width: 0 !important; }
+
+  .side .brand { display: flex !important; align-items: center !important; gap: 10px !important; padding: 2px 4px !important; flex-shrink: 0 !important; }
+  .side .logo { width: 36px !important; height: 36px !important; border-radius: 10px !important; display: grid !important; place-items: center !important;
+    background: linear-gradient(135deg, #8B5CF6, #2DD4F0) !important; box-shadow: 0 0 22px rgba(139,92,246,.55), inset 0 0 12px rgba(255,255,255,.25) !important; flex-shrink: 0 !important; }
+  .side .logo svg { width: 20px !important; height: 20px !important; color: #fff !important; }
+  .side .brand h1 { font-family: 'Space Grotesk', 'Outfit', sans-serif !important; font-size: 18px !important; font-weight: 700 !important; color: #fff !important; margin: 0 !important; }
+  .side .brand h1 b { font-weight: 400 !important; color: rgba(178,188,224,.6) !important; font-size: 14px !important; }
+
+  .side .profile { position: relative !important; display: flex !important; flex-direction: column !important; align-items: center !important; gap: 6px !important; padding: 14px 10px !important; border-radius: 16px !important;
+    background: rgba(255,255,255,.03) !important; border: 1px solid rgba(255,255,255,.08) !important; flex-shrink: 0 !important; }
+  .side .avatar { position: relative !important; width: 72px !important; height: 72px !important; flex-shrink: 0 !important; }
+  .side .avatar .ring { position: absolute !important; inset: 0 !important; border-radius: 50% !important; background: conic-gradient(from 0deg,#8B5CF6,#2DD4F0,#F0489B,#8B5CF6) !important; animation: masterSideSpin 6s linear infinite !important; box-shadow: 0 0 24px rgba(139,92,246,.5) !important; }
+  @keyframes masterSideSpin { to { transform: rotate(360deg); } }
+  .side .avatar .disk { position: absolute !important; inset: 4px !important; border-radius: 50% !important; background: #0B0D1B !important; display: grid !important; place-items: center !important; overflow: hidden !important; padding: 2px !important; }
+  .side .avatar .disk img { width: 100% !important; height: 100% !important; border-radius: 50% !important; object-fit: cover !important; animation: masterSideSpin 6s linear infinite reverse !important; }
+  .side .avatar .edit { position: absolute !important; bottom: 0px !important; right: 0px !important; width: 24px !important; height: 24px !important; border-radius: 50% !important; display: grid !important; place-items: center !important;
+    background: #181B2E !important; border: 1px solid rgba(255,255,255,.15) !important; color: rgba(178,188,224,.6) !important; cursor: pointer !important; transition: 0.2s !important; z-index: 5 !important; }
+  .side .avatar .edit:hover { color: #fff !important; background: #8B5CF6 !important; border-color: #8B5CF6 !important; }
+  .side .avatar .edit svg { width: 12px !important; height: 12px !important; }
+  .side .profile .nm { font-family: 'Space Grotesk', 'Outfit', sans-serif !important; font-size: 15px !important; font-weight: 600 !important; text-align: center !important; color: #fff !important; }
+  .side .tier { display: flex !important; align-items: center !important; gap: 5px !important; font-family: 'JetBrains Mono', monospace !important; font-size: 9px !important; font-weight: 600 !important; letter-spacing: 1px !important; padding: 4px 10px !important; border-radius: 20px !important;
+    color: #FDE68A !important; background: rgba(251,191,84,.12) !important; border: 1px solid rgba(251,191,84,.35) !important; }
+  .side .tier svg { width: 10px !important; height: 10px !important; }
+
+  .side nav { display: flex !important; flex-direction: column !important; gap: 2px !important; flex-shrink: 0 !important; }
+  .side .nav-i { display: flex !important; align-items: center !important; gap: 10px !important; padding: 8px 12px !important; border-radius: 10px !important; color: rgba(178,188,224,.7) !important;
+    font-size: 13px !important; font-weight: 500 !important; cursor: pointer !important; position: relative !important; transition: .25s ease !important; border: 1px solid transparent !important; text-decoration: none !important; }
+  .side .nav-i svg.mi { width: 16px !important; height: 16px !important; flex: none !important; opacity: .85 !important; }
+  .side .nav-i:hover { color: #fff !important; background: rgba(255,255,255,.05) !important; }
+  .side .nav-i.on { color: #fff !important; background: linear-gradient(90deg, rgba(59,130,246,.3), rgba(139,92,246,.16)) !important; border-color: rgba(99,140,255,.4) !important; box-shadow: 0 4px 20px rgba(59,130,246,.18) !important; }
+  .side .nav-i.on svg.mi { opacity: 1 !important; }
+  .side .nav-i .chev { margin-left: auto !important; width: 14px !important; height: 14px !important; opacity: .5 !important; }
+
+  .side .storage { padding: 12px !important; border-radius: 14px !important; background: rgba(255,255,255,.03) !important; border: 1px solid rgba(255,255,255,.08) !important; margin-top: auto !important; flex-shrink: 0 !important; }
+  .side .storage .sh { display: flex !important; justify-content: space-between !important; font-size: 11px !important; color: rgba(178,188,224,.6) !important; }
+  .side .storage .sh b { color: #fff !important; font-weight: 600 !important; }
+  .side .bar { height: 5px !important; border-radius: 6px !important; background: rgba(255,255,255,.07) !important; margin: 8px 0 6px !important; overflow: hidden !important; }
+  .side .bar span { display: block !important; height: 100% !important; border-radius: 6px !important; background: linear-gradient(90deg, #2DD4F0, #8B5CF6) !important; box-shadow: 0 0 10px rgba(139,92,246,.6) !important; }
+  .side .storage .sv { font-family: 'JetBrains Mono', monospace !important; font-size: 9.5px !important; color: rgba(150,160,200,.4) !important; }
+
+  .side .upsell { padding: 14px !important; border-radius: 14px !important; text-align: center !important; background: linear-gradient(150deg, rgba(139,92,246,.16), rgba(240,72,155,.1)) !important; border: 1px solid rgba(139,92,246,.3) !important; flex-shrink: 0 !important; }
+  .side .upsell .crown { width: 28px !important; height: 28px !important; margin: 0 auto 6px !important; border-radius: 8px !important; display: grid !important; place-items: center !important; background: rgba(251,191,84,.16) !important; color: #FBBF54 !important; }
+  .side .upsell .crown svg { width: 15px !important; height: 15px !important; }
+  .side .upsell h5 { font-size: 10.5px !important; color: rgba(178,188,224,.6) !important; font-weight: 500 !important; margin: 0 !important; }
+  .side .upsell b { font-family: 'Space Grotesk', 'Outfit', sans-serif !important; font-size: 12.5px !important; display: block !important; margin: 2px 0 3px !important; background: linear-gradient(90deg, #8B5CF6, #2DD4F0) !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; }
+  .side .upsell p { font-size: 9.5px !important; color: rgba(150,160,200,.4) !important; margin-bottom: 10px !important; }
+  .side .upbtn { width: 100% !important; padding: 8px !important; border: none !important; border-radius: 9px !important; font-family: 'Inter', 'Outfit', sans-serif !important; font-size: 12px !important; font-weight: 600 !important; color: #fff !important; cursor: pointer !important; display: flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important;
+    background: linear-gradient(90deg, #8B5CF6, #F0489B) !important; box-shadow: 0 6px 20px rgba(139,92,246,.4) !important; transition: .25s ease !important; text-decoration: none !important; }
+  .side .upbtn svg { width: 14px !important; height: 14px !important; }
+  .side .upbtn:hover { transform: translateY(-1px) !important; box-shadow: 0 8px 26px rgba(139,92,246,.55) !important; }
+
+  .side .collapse { display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; padding: 10px !important; border-radius: 10px !important; font-size: 12px !important; color: rgba(178,188,224,.6) !important; cursor: pointer !important; border: 1px solid rgba(255,255,255,.08) !important; transition: .22s !important; flex-shrink: 0 !important; }
+  .side .collapse:hover { color: #fff !important; border-color: rgba(255,255,255,.2) !important; }
+  .side .collapse svg { width: 13px !important; height: 13px !important; }
+
+  /* Collapsed State */
+  .side.collapsed { width: 84px !important; min-width: 84px !important; max-width: 84px !important; }
+  .side.collapsed .brand h1, .side.collapsed .profile .nm, .side.collapsed .tier, .side.collapsed .storage, .side.collapsed .upsell { display: none !important; }
+  .side.collapsed .nav-i { justify-content: center !important; font-size: 0 !important; padding: 12px 0 !important; }
+  .side.collapsed .nav-i .chev { display: none !important; }
+  .side.collapsed .collapse { font-size: 0 !important; justify-content: center !important; }
+  .side.collapsed .avatar { width: 46px !important; height: 46px !important; }
+  .side.collapsed .avatar .edit { display: none !important; }
+  .side.collapsed .brand { justify-content: center !important; padding: 0 !important; }
+  </style>
+
+  <!-- Brand Logo & Header -->
+  <div class="brand">
+    <div class="logo"><svg><use href="#i-logo"/></svg></div>
+    <h1>LifeOS <b>2.0</b></h1>
+  </div>
+
+  <!-- Profile Card -->
+  <div class="profile">
+    <div class="avatar">
+      <div class="ring"></div>
+      <div class="disk" style="padding: 2px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg, #3B82F6, #8B5CF6); border-radius:50%;">
+          <th:block th:if="${currentUser != null and currentUser.profileImagePath != null and !currentUser.profileImagePath.isEmpty()}">
+              <img id="sidebarAvatar" 
+                   th:src="${currentUser.profileImagePath.startsWith('profiles/') ? '/uploads/' + currentUser.profileImagePath : '/uploads/profiles/' + currentUser.profileImagePath}" 
+                   style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;" alt="Avatar" />
+          </th:block>
+          <th:block th:unless="${currentUser != null and currentUser.profileImagePath != null and !currentUser.profileImagePath.isEmpty()}">
+              <div style="font-size:20px; font-weight:800; color:#fff;" th:text="${#strings.substring(currentUser.firstName ?: currentUser.email, 0, 1).toUpperCase()}">V</div>
+          </th:block>
+      </div>
+      <div class="edit" id="editAvatarBtn" title="Change Avatar"><svg><use href="#i-edit"/></svg></div>
+    </div>
+    <div class="nm" th:text="${currentUser != null ? (currentUser.firstName ?: currentUser.email) : 'Operator'}">Meet Rathod</div>
+    <div class="tier" th:if="${currentUser != null and currentUser.trialActive}"><svg><use href="#i-bolt"/></svg>TRIAL (<span th:text="${currentUser.trialDaysRemaining}">7</span>D)</div>
+    <div class="tier" th:if="${currentUser != null and !currentUser.trialActive and (currentUser.subscriptionTier == 'PRO_COMMANDER' or currentUser.subscriptionTier == 'ENTERPRISE_NEXUS')}"><svg><use href="#i-crown"/></svg>PRO COMMANDER</div>
+    <div class="tier" th:if="${currentUser != null and !currentUser.trialActive and currentUser.subscriptionTier == 'COMMANDER'}"><svg><use href="#i-shield"/></svg>COMMANDER</div>
+    <div class="tier" th:if="${currentUser != null and !currentUser.trialActive and (currentUser.subscriptionTier == 'FREE' or currentUser.subscriptionTier == 'FREE_OPERATOR')}">FREE OPERATOR</div>
+  </div>
+
+  <!-- Navigation Menu Links -->
+  <nav>
+    <a href="/dashboard" class="nav-i"><svg class="mi"><use href="#i-grid"/></svg>Dashboard</a>
+    <a href="/digital-vault" class="nav-i"><svg class="mi"><use href="#i-vault"/></svg>Digital Vault</a>
+    <a href="/wellness" class="nav-i"><svg class="mi"><use href="#i-brain"/></svg>Mental Health</a>
+    <a href="/career" class="nav-i"><svg class="mi"><use href="#i-chart"/></svg>Career Roadmap</a>
+    <a href="/blackbox" class="nav-i"><svg class="mi"><use href="#i-spark"/></svg>LifeOS Synapse</a>
+    <a href="/admin" th:if="${session.loggedInUser != null and session.loggedInUser.role == 'ROLE_ADMIN'}" class="nav-i"><svg class="mi"><use href="#i-terminal"/></svg>Command Deck</a>
+    <a href="/logout" class="nav-i" style="color: #ef4444; margin-top: 4px;"><svg class="mi" style="opacity: 1; color: #ef4444;"><use href="#i-logout"/></svg>Logout</a>
+  </nav>
+
+  <!-- Storage Meter Widget -->
+  <div class="storage" style="margin-top:auto">
+    <div class="sh"><span>Storage Used</span><b th:text="${globalStoragePercent != null ? globalStoragePercent + '%' : '72%'}">72%</b></div>
+    <div class="bar"><span th:data-w="${globalStoragePercentRaw != null ? globalStoragePercentRaw : '72'}" th:style="'width: ' + (${globalStoragePercentRaw != null ? globalStoragePercentRaw : '72'}) + '%;'"></span></div>
+    <div class="sv" th:text="${globalStorageDisplay != null ? globalStorageDisplay + ' / 10 GB' : '143.6 GB / 200 GB'}">143.6 GB / 200 GB</div>
+  </div>
+
+  <!-- Enterprise Upsell Card -->
+  <div class="upsell">
+    <div class="crown"><svg><use href="#i-crown"/></svg></div>
+    <h5>Upgrade to</h5><b>ENTERPRISE NEXUS</b><p>Unlock unlimited power</p>
+    <a href="/subscription" class="upbtn" style="text-decoration:none;">Upgrade Now<svg><use href="#i-chev"/></svg></a>
+  </div>
+
+  <!-- Collapse Button -->
+  <div class="collapse"><svg><use href="#i-chevl"/></svg>Collapse</div>
+
+  <!-- Auto Active Tab Detection & Interaction Script -->
+  <script>
+  (function(){
+    // 1. Sync Active Navigation Item based on current URL path
+    const p = window.location.pathname.toLowerCase();
+    const navLinks = document.querySelectorAll('.side .nav-i');
+    let matched = false;
+
+    navLinks.forEach(el => {
+      const h = (el.getAttribute('href') || '').toLowerCase();
+      if (!h || h === '#') return;
+      let isCurrent = false;
+
+      if (h === '/dashboard' && (p === '/dashboard' || p === '/' || p === '')) {
+        isCurrent = true;
+      } else if (h === '/digital-vault' && (p.startsWith('/digital') || p.startsWith('/digital-vault'))) {
+        isCurrent = true;
+      } else if (h === '/wellness' && p.startsWith('/wellness')) {
+        isCurrent = true;
+      } else if (h === '/career' && p.startsWith('/career')) {
+        isCurrent = true;
+      } else if (h === '/blackbox' && p.startsWith('/blackbox')) {
+        isCurrent = true;
+      } else if (h === '/admin' && p.startsWith('/admin')) {
+        isCurrent = true;
+      } else if (h === '/subscription' && p.startsWith('/subscription')) {
+        isCurrent = true;
+      }
+
+      if (isCurrent) {
+        navLinks.forEach(x => x.classList.remove('on'));
+        el.classList.add('on');
+        matched = true;
+      }
+    });
+
+    if (!matched && (p === '' || p === '/')) {
+      const dash = document.querySelector('.side a[href="/dashboard"]');
+      if (dash) dash.classList.add('on');
+    }
+
+    // 2. Collapse Sidebar functionality
+    const colBtn = document.querySelector('.side .collapse');
+    if (colBtn) {
+      colBtn.onclick = function() {
+        const sideEl = document.querySelector('.side');
+        if (sideEl) sideEl.classList.toggle('collapsed');
+      };
+    }
+
+    // 3. Edit Avatar Trigger
+    const editBtn = document.getElementById('editAvatarBtn');
+    if (editBtn) {
+      editBtn.onclick = function() {
+        const modal = document.getElementById('avatarModal') || document.getElementById('profileModal');
+        if (modal) {
+          modal.style.display = 'flex';
+          setTimeout(() => modal.classList.add('show'), 10);
+        }
+      };
+    }
+  })();
+  </script>
+</aside>
+
+</body>
+</html>

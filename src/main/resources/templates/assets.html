@@ -1,0 +1,998 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LifeOS 2.0 — Asset Register (Physical Assets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Outfit:wght@400;500;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- Inject Sidebar Styles -->
+<style>
+:root{
+  --bg-0:#05060F; --bg-1:#0A0C18;
+  --glass:rgba(18,22,40,0.55); --glass-2:rgba(24,29,52,0.5);
+  --stroke:rgba(255,255,255,0.07); --stroke-2:rgba(255,255,255,0.15);
+  --txt:rgba(238,242,255,0.95); --txt-2:rgba(178,188,224,0.6); --txt-3:rgba(150,160,200,0.4);
+  --violet:#8B5CF6; --cyan:#2DD4F0; --magenta:#F0489B; --lime:#34E5B0;
+  --amber:#FBBF54; --blue:#3B9EFF; --red:#FF5468; --fire:#FB7324;
+}
+.side{ position: sticky; top: 12px; align-self: flex-start; width: 260px; flex-shrink: 0; box-sizing: border-box; margin:12px 0 12px 12px;padding:12px 12px;border-radius:20px;
+    background:linear-gradient(180deg,rgba(22,26,46,.65),rgba(12,15,28,.65));
+    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--stroke);
+    display:flex;flex-direction:column;gap:4px;overflow: hidden; height: calc(100vh - 24px);
+    transition: width 0.3s cubic-bezier(.22,.61,.36,1); overflow-x: hidden; z-index: 100;}
+  .side::-webkit-scrollbar{display: none;} .side { -ms-overflow-style: none; scrollbar-width: none; }
+  .side .brand{display:flex;align-items:center;gap:10px;padding:2px 4px}
+  .side .logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--violet),var(--cyan));box-shadow:0 0 22px rgba(139,92,246,.55),inset 0 0 12px rgba(255,255,255,.25)}
+  .side .logo svg{width:20px;height:20px;color:#fff}
+  .side .brand h1{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:18px;font-weight:700; margin: 0; color:#fff;}
+  .side .brand h1 b{font-weight:400;color:var(--txt-2);font-size:14px}
+
+  .side .profile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 8px;border-radius:16px;
+    background:linear-gradient(180deg, rgba(30, 26, 72, .55), rgba(20, 18, 52, .55));border:1px solid rgba(255,255,255,.05)}
+  .side .avatar{position:relative;width:54px;height:54px}
+  .side .avatar .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#8B5CF6,#2DD4F0,#F0489B,#8B5CF6);box-shadow:0 0 24px rgba(139,92,246,.5); animation: sideSpin 6s linear infinite;}
+  @keyframes sideSpin{to{transform:rotate(360deg)}}
+  .side .avatar .disk{position:absolute;inset:4px;border-radius:50%;background:#0B0D1B;display:grid;place-items:center;overflow:hidden;padding:2px;}
+  .side .avatar .disk img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
+  .side .avatar .edit{position:absolute;bottom:0px;right:0px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+    background:#181B2E;border:1px solid var(--stroke-2);color:var(--txt-2);cursor:pointer;transition:0.2s;z-index:5;}
+  .side .avatar .edit:hover{color:#fff;background:var(--violet);border-color:var(--violet);}
+  .side .avatar .edit svg{width:12px;height:12px}
+  .side .profile .nm{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:15px;font-weight:600; text-align: center; color:#fff;}
+  .side .tier{display:flex;align-items:center;gap:5px;font-family:'JetBrains Mono', monospace;font-size:9px;font-weight:600;letter-spacing:1px;padding:4px 10px;border-radius:20px;
+    color:#FDE68A;background:rgba(251,191,84,.12);border:1px solid rgba(251,191,84,.35)}
+  .side .tier svg{width:10px;height:10px}
+
+  .side nav{display:flex;flex-direction:column;gap:2px}
+  .side .nav-i{display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:10px;color:var(--txt-2);
+    font-size:13px;font-weight:500;cursor:pointer;position:relative;transition:.25s ease;border:1px solid transparent; text-decoration:none;}
+  .side .nav-i svg.mi{width:16px;height:16px;flex:none;opacity:.85}
+  .side .nav-i:hover{color:var(--txt);background:rgba(255,255,255,.04)}
+  .side .nav-i.on{color:#fff;background:linear-gradient(90deg,rgba(59,130,246,.3),rgba(139,92,246,.16));border-color:rgba(99,140,255,.4);box-shadow:0 4px 20px rgba(59,130,246,.18)}
+  .side .nav-i.on svg.mi{opacity:1}
+  .side .nav-i .chev{margin-left:auto;width:14px;height:14px;opacity:.5}
+
+  .side .storage{padding:14px;border-radius:14px;background:linear-gradient(180deg, rgba(30, 26, 72, .55), rgba(20, 18, 52, .55));border:1px solid rgba(255,255,255,.05)}
+  .side .storage .sh{display:flex;justify-content:space-between;font-size:11px;color:var(--txt-2)}
+  .side .storage .sh b{color:var(--txt);font-weight:600}
+  .side .bar{height:5px;border-radius:6px;background:rgba(255,255,255,.07);margin:8px 0 6px;overflow:hidden}
+  .side .bar span{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--cyan),var(--violet));box-shadow:0 0 10px rgba(139,92,246,.6);transition:width 1.3s ease}
+  .side .storage .sv{font-family:'JetBrains Mono', monospace;font-size:9.5px;color:var(--txt-3)}
+
+  .side .upsell{padding:14px;border-radius:14px;text-align:center;background:linear-gradient(150deg,rgba(139,92,246,.16),rgba(240,72,155,.1));border:1px solid rgba(139,92,246,.3)}
+  .side .upsell .crown{width:28px;height:28px;margin:0 auto 6px;border-radius:8px;display:grid;place-items:center;background:rgba(251,191,84,.16);color:var(--amber)}
+  .side .upsell .crown svg{width:15px;height:15px}
+  .side .upsell h5{font-size:10.5px;color:var(--txt-2);font-weight:500; margin:0;}
+  .side .upsell b{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:12.5px;display:block;margin:2px 0 3px;background:linear-gradient(90deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .side .upsell p{font-size:9.5px;color:var(--txt-3);margin-bottom:10px}
+  .side .upbtn{width:100%;padding:8px;border:none;border-radius:9px;font-family:'Inter', sans-serif;font-size:12px;font-weight:600;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+    background:linear-gradient(90deg,var(--violet),var(--magenta));box-shadow:0 6px 20px rgba(139,92,246,.4);transition:.25s ease; text-decoration:none;}
+  .side .upbtn svg{width:14px;height:14px}
+  .side .upbtn:hover{transform:translateY(-1px);box-shadow:0 8px 26px rgba(139,92,246,.55)}
+  .side .collapse{display:flex;align-items:center;justify-content:center;gap:4px;padding:10px;border-radius:10px;font-size:12px;color:var(--txt-2);cursor:pointer;border:1px solid var(--stroke);transition:.22s}
+  .side .collapse:hover{color:#fff;border-color:var(--stroke-2)}
+  .side .collapse svg{width:13px;height:13px}
+
+  /* Collapse Logic */
+  .side.collapsed { width: 84px; }
+  .side.collapsed .brand h1, .side.collapsed .profile .nm, .side.collapsed .tier, .side.collapsed .storage, .side.collapsed .upsell { display: none; }
+  .side.collapsed .nav-i { justify-content: center; font-size: 0; padding: 12px 0; }
+  .side.collapsed .nav-i .chev { display: none; }
+  .side.collapsed .collapse { font-size: 0; justify-content: center; }
+  .side.collapsed .avatar { width: 46px; height: 46px; }
+  .side.collapsed .avatar .edit { display: none; }
+  .side.collapsed .brand { justify-content: center; padding: 0; }
+</style>
+
+<style>
+
+.matrix-nav{
+  margin-top:10px;
+  height:60px; padding:6px;
+  display:flex;align-items:center;gap:7px;
+  border:1px solid #33437277;
+  border-radius:15px;
+  background:rgba(7,13,28,.80);
+  box-shadow:0 10px 35px rgba(0,0,0,.18);
+}
+.matrix-tab{
+  height:46px; padding:0 24px;
+  border-radius:10px;
+  display:flex;align-items:center;gap:8px;
+  color:#7885a4;
+  font-size:11.5px;font-weight:800;letter-spacing:.7px;
+  background:transparent;border:0;
+  transition: 0.2s;
+  text-transform: uppercase;
+  text-decoration:none;
+}
+.matrix-tab:hover{color:#fff;background:rgba(255,255,255,.05)}
+.matrix-tab.active{
+  color:#fff;
+  background:linear-gradient(90deg, #7c3aed, #ff2fd0);
+  box-shadow:0 0 20px rgba(124,58,237,.3);
+}
+
+  :root {
+    --bg: #07061a;
+    --input: rgba(14, 22, 44, 0.85);
+    --border-soft: rgba(255, 255, 255, 0.08);
+    --field-border: rgba(99, 140, 210, 0.35);
+    --text: #f4f2ff;
+    --text-2: #c7c3e6;
+    --muted: #8e8ab5;
+    --magenta: #ff2fd0;
+    --pink: #ff2fb9;
+    --purple: #7c3aed;
+    --red: #ff3b4f;
+    --orange: #ff6a1f;
+    --gold: #f5b82e;
+    --green: #22c55e;
+    --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-display: "Montserrat", "Inter", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    color: var(--text);
+    min-height: 100vh;
+    background:
+      radial-gradient(560px 320px at 82% 18%, rgba(220, 50, 255, 0.30), transparent 70%),
+      radial-gradient(600px 400px at 90% 90%, rgba(150, 40, 220, 0.18), transparent 70%),
+      radial-gradient(700px 450px at 40% 60%, rgba(70, 40, 190, 0.14), transparent 70%),
+      linear-gradient(180deg, #08071f 0%, var(--bg) 100%);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    width: 100vw;
+  }
+  button, input, select { font-family: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+
+  #stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .star { position: absolute; border-radius: 50%; background: #fff; animation: tw var(--d, 4s) ease-in-out infinite; }
+  @keyframes tw { 0%,100% { opacity: .12 } 50% { opacity: .85 } }
+
+  /* Decorative crystal rocks */
+  .rocks { position: fixed; right: 0; bottom: 0; width: 520px; height: 300px; pointer-events: none; z-index: 0; opacity: .9; }
+
+  /* MAIN */
+  .main { flex: 1; padding: 13px 22px 34px; max-width: 1480px; margin: 0 auto;
+    min-width: 0;
+    position: relative;
+    z-index: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+   max-width: 1480px; margin: 0 auto;}
+
+  .topbar { height: 48px; display: flex; align-items: center; gap: 10px; }
+  .search {
+    width: 574px; height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 16px;
+    background: rgba(18, 16, 48, .75); border: 1px solid var(--border-soft); border-radius: 12px;
+  }
+  .search input { flex: 1; background: none; border: none; outline: none; font-size: 15px; color: var(--text); }
+  .search input::placeholder { color: var(--text-2); opacity: .8; }
+  .kbd { font-size: 12px; color: var(--text-2); padding: 3px 7px; border-radius: 6px; border: 1px solid rgba(255,255,255,.18); }
+  .grow { flex: 1; }
+  .icon-btn {
+    position: relative; width: 48px; height: 48px; border-radius: 50%;
+    display: grid; place-items: center; background: rgba(18, 16, 48, .75); border: 1px solid var(--border-soft); margin-left: 6px;
+  }
+  .badge { position: absolute; top: -5px; right: -3px; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 10px rgba(255,59,79,.7); }
+  .user-circle {
+    width: 48px; height: 48px; border-radius: 50%; margin-left: 10px;
+    padding: 2px; background: conic-gradient(#ff2fb9, #a855f7, #ff2fb9);
+    box-shadow: 0 0 14px rgba(255, 47, 185, .5);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .user-circle div {
+    width: 100%; height: 100%; border-radius: 50%;
+    background: linear-gradient(160deg, #6d28d9, #db2777);
+    display: grid; place-items: center; font-size: 13px; font-weight: 600; color: white;
+  }
+
+  
+  
+  
+  
+  .btn-vault-ai {
+    margin-left: auto; height: 42px; padding: 0 18px; display: flex; align-items: center; gap: 10px; border-radius: 10px;
+    border: 1px solid rgba(217, 70, 239, .75); background: rgba(80, 20, 90, .35);
+    color: #f472b6; font-size: 13px; font-weight: 800; letter-spacing: .8px; font-family: var(--font-display);
+  }
+
+  /* Hero */
+  .hero { position: relative; min-height: 222px; }
+  .hero h1 {
+    position: relative; z-index: 2; padding: 20px 0 0 30px;
+    font-family: var(--font-display); font-size: 52px; font-weight: 900; letter-spacing: 3px; line-height: 1;
+  }
+  .hero h1 span {
+    background: linear-gradient(180deg, #ff5ce0, #ff2fb9 60%, #e11d95);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 14px rgba(255, 47, 208, .45));
+  }
+
+  /* Valuation card */
+  .valuation {
+    position: relative; z-index: 2;
+    width: 712px; max-width: 100%; margin-top: 22px; height: 114px; padding: 16px 34px;
+    border-radius: 16px; border: 1.5px solid transparent;
+    background:
+      radial-gradient(360px 140px at 0% 50%, rgba(255, 47, 208, .14), transparent 70%),
+      linear-gradient(180deg, #17112f, #120d28) padding-box,
+      linear-gradient(90deg, #ff2fd0, #c026d3 50%, #a855f7) border-box;
+    box-shadow: 0 0 30px rgba(255, 47, 208, .25);
+  }
+  .valuation small { font-size: 16.5px; font-weight: 700; letter-spacing: 1.3px; color: #eae6ff; }
+  .valuation .amount {
+    margin-top: 6px; font-size: 49px; font-weight: 800; letter-spacing: -.5px; line-height: 1.1;
+    text-shadow: 0 0 18px rgba(255, 47, 208, .45);
+  }
+  .valuation .gem { position: absolute; right: 22px; top: 50%; transform: translateY(-50%); filter: drop-shadow(0 0 12px rgba(255, 47, 208, .75)); }
+  .valuation .count { position: absolute; right: 90px; bottom: 14px; font-size: 12.5px; color: var(--muted); }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    margin-top: 22px; position: relative; z-index: 2;
+  }
+  .stat-card {
+    border-radius: 14px; padding: 18px;
+    background: linear-gradient(180deg, rgba(20, 17, 54, .92), rgba(14, 12, 40, .94));
+    border: 1px solid rgba(118, 98, 255, 0.28);
+    box-shadow: inset 0 0 28px rgba(110, 80, 255, .06);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .stat-icon {
+    width: 50px; height: 50px; border-radius: 12px;
+    display: flex; justify-content: center; align-items: center; font-size: 1.3rem;
+  }
+  .stat-icon.pink { background: rgba(255, 47, 208, .12); color: var(--pink); }
+  .stat-icon.orange { background: rgba(255, 106, 31, .12); color: var(--orange); }
+  .stat-icon.red { background: rgba(255, 59, 79, .12); color: var(--red); }
+  .stat-icon.yellow { background: rgba(245, 184, 46, .12); color: var(--gold); }
+  .stat-title { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: 1px; }
+  .stat-value { font-size: 1.5rem; color: white; font-weight: 700; margin: 4px 0; }
+  .stat-sub { font-size: 0.72rem; font-weight: 600; }
+  .stat-sub.up { color: var(--green); }
+  .stat-sub.warn { color: var(--orange); }
+
+  /* Register form */
+  .asset-form-panel {
+    margin-top: 18px; padding: 22px 32px 18px; border-radius: 18px;
+    border: 1.5px solid transparent; position: relative; z-index: 2;
+    background:
+      linear-gradient(180deg, #120f30, #0f0c28) padding-box,
+      linear-gradient(90deg, #a855f7, #ff2fd0 50%, #a855f7) border-box;
+    box-shadow: 0 0 30px rgba(200, 50, 255, .25);
+  }
+  .form-header { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+  .form-header .icon-box {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: linear-gradient(145deg, #ff2fd0, #c026d3);
+    display: grid; place-items: center; color: white; font-size: 1.2rem;
+    box-shadow: 0 0 18px rgba(255, 47, 208, .5);
+  }
+  .form-header h2 { font-size: 1.3rem; font-weight: 700; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px 22px; }
+  .field label { display: block; font-size: 13.5px; font-weight: 600; color: #cbd5e1; margin-bottom: 8px; letter-spacing: 0.3px; }
+  .field.full { grid-column: 1 / -1; }
+  .ctrl {
+    position: relative; height: 50px;
+    display: flex; align-items: center; gap: 14px; padding: 0 14px;
+    background: rgba(14, 22, 44, 0.85); border: 1px solid rgba(99, 140, 210, 0.35);
+    border-radius: 10px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.25);
+    transition: all 0.25s ease;
+  }
+  .ctrl:hover {
+    border-color: rgba(99, 140, 255, 0.55);
+    background: rgba(18, 28, 52, 0.9);
+  }
+  .ctrl:focus-within {
+    border-color: #00e5ff;
+    box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.2), 0 0 16px rgba(0, 229, 255, 0.15);
+    background: rgba(20, 32, 60, 0.95);
+  }
+  .ctrl input, .ctrl select {
+    flex: 1; min-width: 0; height: 100%; background: none; border: none; outline: none; font-size: 15px; font-weight: 500; color: #f8fafc;
+  }
+  .ctrl input::placeholder { color: #788da8; opacity: 1; }
+  .ctrl select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 26px; }
+  .ctrl select option { background: #0e162c; color: #f8fafc; }
+  .ctrl .caret { position: absolute; right: 12px; pointer-events: none; color: #fff; }
+  .ctrl input[type="date"] { color-scheme: dark; font-size: 15.5px; }
+  .btn-register {
+    width: 100%; height: 44px; margin-top: 16px;
+    display: flex; align-items: center; justify-content: center; gap: 16px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #ff2fb9 0%, #d946ef 35%, #9b5cf6 65%, #60a5fa 100%);
+    color: #fff; font-size: 17px; font-weight: 800; letter-spacing: 2.4px;
+    box-shadow: 0 0 22px rgba(255, 47, 185, .4);
+    transition: transform .15s, box-shadow .2s;
+  }
+  .btn-register:hover { transform: translateY(-1px); box-shadow: 0 0 30px rgba(255, 47, 185, .6); }
+
+  /* ASSET CARDS — 3D flip */
+  .assets-section-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 22px; padding: 18px 28px; border-radius: 16px; position: relative; z-index: 2;
+    background: linear-gradient(180deg, rgba(20, 17, 54, .92), rgba(14, 12, 40, .94));
+    border: 1px solid rgba(118, 98, 255, 0.28);
+  }
+  .assets-section-header .left { display: flex; align-items: center; gap: 15px; }
+  .assets-section-header .left .icon {
+    width: 45px; height: 45px; border-radius: 12px;
+    background: rgba(255, 47, 208, .12); color: var(--pink);
+    display: flex; justify-content: center; align-items: center; font-size: 1.3rem;
+  }
+  .assets-section-header h2 { margin: 0; color: white; font-size: 1.2rem; }
+  .assets-section-header p { margin: 4px 0 0 0; color: var(--muted); font-size: 0.85rem; }
+
+  .assets-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 24px; margin-top: 18px; position: relative; z-index: 2;
+    perspective: 1500px; padding-bottom: 60px;
+  }
+
+  .flip-card { background: transparent; width: 100%; height: 350px; cursor: pointer; }
+  .flip-card-inner {
+    position: relative; width: 100%; height: 100%; text-align: center;
+    transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    transform-style: preserve-3d;
+  }
+  .flip-card:hover .flip-card-inner { transform: rotateY(180deg); }
+  .flip-card-front, .flip-card-back {
+    position: absolute; width: 100%; height: 100%;
+    backface-visibility: hidden; border-radius: 18px; padding: 28px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    box-sizing: border-box;
+    border: 1.5px solid transparent;
+    background:
+      linear-gradient(180deg, #171236, #110d2b) padding-box,
+      linear-gradient(135deg, #a855f7, #ff2fd0 55%, #8b5cf6) border-box;
+    box-shadow: 0 0 24px rgba(200, 50, 255, .28);
+  }
+  .flip-card-back { transform: rotateY(180deg); }
+
+  .card-icon-large {
+    width: 65px; height: 65px; border-radius: 16px;
+    background: rgba(255, 47, 208, .1); color: var(--pink);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; margin-bottom: 16px;
+    border: 1px solid rgba(255, 47, 208, 0.25);
+  }
+  .flip-card-front h3 { color: white; font-size: 1.3rem; margin: 0 0 4px 0; text-align: left; }
+  .flip-card-front .category-badge {
+    color: var(--muted); font-size: 0.78rem; text-transform: uppercase;
+    letter-spacing: 1px; text-align: left; margin-bottom: 16px; font-weight: 700;
+  }
+  .price-val { font-size: 1.7rem; color: white; font-weight: 800; text-align: left; margin-bottom: 16px; }
+  .status-badge {
+    padding: 12px; border-radius: 10px; font-weight: 700; font-size: 0.85rem;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .status-active { color: var(--green); background: rgba(34,197,94,0.1); border: 1px solid var(--green); }
+  .status-expired { color: var(--red); background: rgba(255,59,79,0.1); border: 1px solid var(--red); }
+
+  .flip-card-back .back-header {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px; margin-bottom: 12px;
+  }
+  .flip-card-back h4 { margin: 0; color: white; font-size: 1.05rem; }
+  .delete-btn {
+    color: var(--red); background: rgba(255, 59, 79, 0.1);
+    padding: 10px; border-radius: 8px; transition: 0.3s; text-decoration: none;
+  }
+  .delete-btn:hover { background: var(--red); color: white; transform: scale(1.1); }
+
+  .detail-row {
+    display: flex; justify-content: space-between; margin-bottom: 10px;
+    font-size: 0.88rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 8px;
+  }
+  .detail-row .lbl { color: var(--muted); font-weight: 700; }
+  .detail-row .val { color: white; font-weight: 700; }
+
+  .serial-box-card {
+    background: rgba(8, 7, 24, .6); border: 1px dashed rgba(200, 190, 255, .3);
+    padding: 12px; border-radius: 8px; margin: 12px 0; cursor: pointer; transition: 0.3s;
+  }
+  .serial-box-card:hover { border-style: solid; background: rgba(255, 47, 208, 0.05); }
+  .serial-label { font-size: 0.68rem; color: var(--muted); font-weight: 700; margin-bottom: 4px; text-align: left; }
+  .serial-val-card {
+    font-family: monospace; color: var(--pink); font-size: 1rem; letter-spacing: 2px;
+    filter: blur(4px); transition: 0.3s; text-align: left;
+  }
+  .serial-box-card:hover .serial-val-card { filter: blur(0); }
+
+  .warranty-badge {
+    padding: 10px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; text-align: center;
+  }
+  .warranty-active { color: var(--green); background: rgba(34,197,94,0.1); }
+  .warranty-expired { color: var(--red); background: rgba(255,59,79,0.1); }
+
+  /* Preview card */
+  .preview-card-container { border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); }
+  .preview-inner {
+    width: 100%; height: 100%; position: relative;
+    background: url('https://images.unsplash.com/photo-1517336714731-489689fd1ca8?q=80&w=1000&auto=format&fit=crop') center/cover;
+    display: flex; flex-direction: column; justify-content: flex-end; padding: 25px; box-sizing: border-box;
+  }
+  .preview-overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(to top, rgba(7,6,26,0.95) 10%, rgba(7,6,26,0.3)); z-index: 1;
+  }
+  .preview-content { position: relative; z-index: 2; }
+  .preview-content h3 { margin: 0; color: white; font-size: 1.4rem; }
+  .preview-content .cat { color: var(--pink); font-size: 0.78rem; font-weight: 700; letter-spacing: 1px; margin: 4px 0 18px 0; }
+  .preview-warranty {
+    padding: 12px; border-radius: 8px; text-align: center; font-weight: 700; margin-top: 15px;
+    font-size: 0.85rem; display: flex; justify-content: center; align-items: center; gap: 10px;
+  }
+  .preview-warranty.active { background: rgba(34,197,94,0.1); border: 1px solid var(--green); color: var(--green); }
+  .preview-warranty.expired { background: rgba(255,59,79,0.1); border: 1px solid var(--red); color: var(--red); }
+
+  .middle-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; margin-top: 18px; position: relative; z-index: 2; }
+
+  .empty-assets {
+    grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--muted);
+    border: 1.5px dashed rgba(200, 120, 255, .35); border-radius: 16px; font-size: 15px;
+  }
+
+  .toast {
+    position: fixed; right: 24px; bottom: 24px; z-index: 50; padding: 12px 18px; border-radius: 10px;
+    background: #1a1640; border: 1px solid rgba(255, 47, 208, .55); font-size: 14px;
+    opacity: 0; transform: translateY(10px); transition: opacity .25s, transform .25s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: none; }
+
+  /* RESPONSIVE */
+  @media (max-width: 1400px) {
+    .search { width: 420px; }
+    .valuation { width: 600px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 1150px) {
+    
+    .valuation { width: 100%; }
+    .form-grid { grid-template-columns: 1fr 1fr; }
+    .middle-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 900px) {
+    body { flex-direction: column; height: auto; overflow: auto; }
+    .topbar { height: 48px; display: flex; align-items: center; gap: 10px; }
+    .search { width: 100%; }
+    .main { padding: 14px; }
+    .hero h1 { font-size: 36px; padding-left: 6px; }
+    .valuation .amount { font-size: 36px; }
+    .valuation .count { display: none; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 28px; }
+    .stats-grid { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { .star { animation: none !important; } }
+
+.matrix-nav{
+  margin-top:10px;
+  height:60px; padding:6px;
+  display:flex;align-items:center;gap:7px;
+  border:1px solid #33437277;
+  border-radius:15px;
+  background:rgba(7,13,28,.80);
+  box-shadow:0 10px 35px rgba(0,0,0,.18);
+}
+.matrix-tab{
+  height:46px; padding:0 24px;
+  border-radius:10px;
+  display:flex;align-items:center;gap:8px;
+  color:#7885a4;
+  font-size:11.5px;font-weight:800;letter-spacing:.7px;
+  background:transparent;border:0;
+  transition: 0.2s;
+  text-transform: uppercase;
+  text-decoration:none;
+}
+.matrix-tab:hover{color:#fff;background:rgba(255,255,255,.05)}
+.matrix-tab.active{
+  color:#fff;
+  background:linear-gradient(90deg, #7c3aed, #ff2fd0);
+  box-shadow:0 0 20px rgba(124,58,237,.3);
+}
+</style>
+
+  <style>
+  
+  /* --- UNIFIED VAULT UI --- */
+  .vault-topbar { display: flex; justify-content: flex-end; align-items: center; height: 60px; margin-bottom: 5px; }
+  .user-circle { width: 44px; height: 44px; border-radius: 50%; padding: 2px; background: conic-gradient(#22d3ee, #a855f7, #ec4899, #22d3ee); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .user-circle div { width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(160deg, #6d28d9, #db2777); display: grid; place-items: center; font-size: 15px; font-weight: 700; color: white; }
+  .vault-ai-btn { margin-left: auto; height: 38px; padding: 0 16px; display: flex; align-items: center; gap: 8px; border-radius: 10px; border: 1px solid rgba(170, 130, 255, .7); background: rgba(40, 20, 90, .45); font-size: 11px; font-weight: 700; letter-spacing: 1px; color: white; text-decoration: none; cursor: pointer; transition: 0.2s; }
+  .vault-ai-btn:hover { background: #8b47ff; color: white; transform: translateY(-1px); border-color: #8b47ff; text-decoration: none; }
+  @media(max-width:850px){ .vault-ai-btn{display:none;} }
+
+  </style>
+
+</head>
+<body>
+<div id="stars"></div>
+
+<!-- Decorative crystal rocks -->
+<svg class="rocks" viewBox="0 0 520 300" aria-hidden="true">
+  <defs>
+    <radialGradient id="rg" cx="70%" cy="80%" r="60%"><stop offset="0" stop-color="#c026d3" stop-opacity=".45"/><stop offset="1" stop-color="#c026d3" stop-opacity="0"/></radialGradient>
+    <linearGradient id="rockF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2466"/><stop offset="1" stop-color="#140d2a"/></linearGradient>
+  </defs>
+  <ellipse cx="380" cy="260" rx="260" ry="120" fill="url(#rg)"/>
+  <path d="M170 300 230 190 290 210 330 150 390 180 430 110 480 150 520 120 520 300Z" fill="url(#rockF)"/>
+  <path d="M230 190 250 240 290 210M330 150 350 220 390 180M430 110 445 190 480 150" stroke="#e879f9" stroke-width="1" opacity=".45" fill="none"/>
+</svg>
+
+<!-- INJECT THE MODULAR SIDEBAR -->
+  <!-- ===================== ICONS ===================== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <symbol id="i-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-vault" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V12l2 1"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-1 5 3 3 0 0 0 2 4 3 3 0 0 0 5 1V4a3 3 0 0 0-1 0zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 1 5 3 3 0 0 1-2 4 3 3 0 0 1-5 1"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-chevl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/><path d="M19 4v3M20.5 5.5h-3M5 17v2M6 18H4"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></symbol>
+  </defs></svg>
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="side">
+    <div class="brand"><div class="logo"><svg><use href="#i-logo"/></svg></div><h1>LifeOS <b>2.0</b></h1></div>
+
+    <div class="profile">
+      <div class="avatar">
+          <div class="ring"></div>
+          <div class="disk" style="padding: 2px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg, #3B82F6, #8B5CF6); border-radius:50%;">
+             <th:block th:if="${currentUser != null and currentUser.profileImagePath != null and !currentUser.profileImagePath.isEmpty()}">
+                <img id="sidebarAvatar" th:src="@{'/uploads/' + ${currentUser.profileImagePath}}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;" alt="Avatar" />
+             </th:block>
+             <th:block th:unless="${currentUser != null and currentUser.profileImagePath != null and !currentUser.profileImagePath.isEmpty()}">
+                <div style="font-size:20px; font-weight:800; color:#fff;" th:text="${#strings.substring(currentUser.firstName ?: currentUser.email, 0, 1).toUpperCase()}">V</div>
+             </th:block>
+          </div>
+          <div class="edit" id="editAvatarBtn" title="Change Avatar"><svg><use href="#i-edit"/></svg></div>
+        </div>
+      <div class="nm" th:text="${currentUser.firstName ?: currentUser.email}">Meet Rathod</div>
+      <div class="tier" th:if="${currentUser.subscriptionTier == 'PRO_COMMANDER'}"><svg><use href="#i-crown"/></svg>PRO COMMANDER</div>
+    </div>
+
+    <nav>
+      <a href="/dashboard" class="nav-i"><svg class="mi"><use href="#i-grid"/></svg>Dashboard</a>
+      <a href="/digital-vault" class="nav-i on"><svg class="mi"><use href="#i-vault"/></svg>Digital Vault</a>
+      <a href="/wellness" class="nav-i"><svg class="mi"><use href="#i-brain"/></svg>Mental Health</a>
+      <a href="/career" class="nav-i"><svg class="mi"><use href="#i-chart"/></svg>Career Roadmap</a>
+      <a href="/blackbox" class="nav-i"><svg class="mi"><use href="#i-spark"/></svg>LifeOS Synapse</a>
+      <a href="/admin" th:if="${session.loggedInUser != null and session.loggedInUser.role == 'ROLE_ADMIN'}" class="nav-i"><svg class="mi"><use href="#i-terminal"/></svg>Command Deck</a>
+      <a href="/logout" class="nav-i" style="color: #ef4444; margin-top: 4px;"><svg class="mi" style="opacity: 1; color: #ef4444;"><use href="#i-logout"/></svg>Logout</a>
+    </nav>
+    <div class="storage" style="margin-top: 12px;">
+      <div class="sh"><span>Storage Used</span><b th:text="${globalStoragePercent != null ? globalStoragePercent + '%' : '72%'}">72%</b></div>
+      <div class="bar"><span th:data-w="${globalStoragePercentRaw != null ? globalStoragePercentRaw : '72'}"></span></div>
+      <div class="sv" th:text="${globalStorageDisplay != null ? globalStorageDisplay + ' / 10 GB' : '7.15 MB / 10 GB'}">7.15 MB / 10 GB</div>
+    </div>
+
+    <div class="upsell" style="margin-top: 12px;">
+      <div class="crown"><svg><use href="#i-crown"/></svg></div>
+      <h5>Upgrade to</h5><b>ENTERPRISE NEXUS</b><p>Unlock unlimited power</p>
+      <a href="/subscription" class="upbtn" style="text-decoration: none;">Upgrade Now<svg><use href="#i-chev"/></svg></a>
+    </div>
+    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px;"><div class="collapse"><svg><use href="#i-chevl"/></svg>Collapse</div></div>
+  </aside>
+
+
+<!-- ===================== MAIN ===================== -->
+<main class="main">
+
+
+  <nav class="matrix-nav reveal" style="animation-delay:.06s">
+    <a th:href="@{/digital}" class="matrix-tab">ASSET FILES</a>
+    <a th:href="@{/digital/identity}" class="matrix-tab">IDENTITY MATRIX</a>
+    <a th:href="@{/digital/secrets}" class="matrix-tab">CREDENTIAL LOCKER</a>
+    <a th:href="@{/digital/subs}" class="matrix-tab">SUBSCRIPTIONS</a>
+    <a th:href="@{/digital/assets}" class="matrix-tab active">PHYSICAL ASSETS</a>
+    <button onclick="openVaultChat()" class="vault-ai-btn">
+      <i class="fa-solid fa-sparkles"></i> SYNAPSE AI
+    </button>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <h1>ASSET <span>REGISTER</span></h1>
+
+    <div class="valuation">
+      <small>TOTAL ASSET VALUATION</small>
+      <div class="amount">₹<span th:text="${#numbers.formatDecimal(totalValue, 0, 'COMMA', 2, 'POINT')}">0.00</span></div>
+      <div class="count"><span th:text="${#lists.size(assets)}">0</span> asset<span th:if="${#lists.size(assets) != 1}">s</span> registered</div>
+      <svg class="gem" width="58" height="50" viewBox="0 0 58 50">
+        <path d="M12 2h34l11 14L29 48 1 16Z" fill="#ff2fd0"/>
+        <path d="M1 16h56M12 2l8 14 9-14 9 14 8-14M20 16l9 32 9-32" stroke="#8a0f73" stroke-width="2" fill="none" stroke-linejoin="round"/>
+        <path d="M12 2h34l11 14H1Z" fill="#ff7ae5" opacity=".55"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon pink"><i class="fa-solid fa-cube"></i></div>
+      <div>
+        <div class="stat-title">TOTAL ASSET VALUES</div>
+        <div class="stat-value">₹<span th:text="${#numbers.formatDecimal(totalValue, 0, 'COMMA', 2, 'POINT')}">0.00</span></div>
+        <div class="stat-sub up"><i class="fa-solid fa-arrow-trend-up"></i> +12% from last month</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon orange"><i class="fa-solid fa-layer-group"></i></div>
+      <div>
+        <div class="stat-title">TOTAL ITEMS</div>
+        <div class="stat-value" th:text="${#lists.size(assets)}">0</div>
+        <div class="stat-sub up"><i class="fa-solid fa-plus"></i> +2 new this month</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon red"><i class="fa-solid fa-shield"></i></div>
+      <div>
+        <div class="stat-title">ACTIVE ASSETS</div>
+        <div class="stat-value" id="activeAssetsCount">0</div>
+        <div class="stat-sub warn"><i class="fa-solid fa-chart-pie"></i> <span id="activeAssetsPct">0</span>% of total</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon yellow"><i class="fa-regular fa-calendar-xmark"></i></div>
+      <div>
+        <div class="stat-title">WARRANTY EXPIRING</div>
+        <div class="stat-value" id="expiringAssetsCount">0</div>
+        <div class="stat-sub warn"><i class="fa-solid fa-clock"></i> Within 30 days</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form + Preview -->
+  <div class="middle-grid">
+    <div class="asset-form-panel">
+      <div class="form-header">
+        <div class="icon-box"><i class="fa-solid fa-plus"></i></div>
+        <h2>Register New Asset</h2>
+      </div>
+      <form th:action="@{/addAsset}" method="post" autocomplete="off">
+        <div class="form-grid">
+          <div class="field">
+            <label>Asset Name</label>
+            <div class="ctrl">
+              <i class="fa-solid fa-cube" style="color: #ff3fd4;"></i>
+              <input name="name" type="text" placeholder="e.g. MacBook Pro M3" maxlength="50" required />
+            </div>
+          </div>
+          <div class="field">
+            <label>Category</label>
+            <div class="ctrl">
+              <i class="fa-solid fa-layer-group" style="color: #ff3fd4;"></i>
+              <select name="category">
+                <option value="ELECTRONICS">Electronics / Tech</option>
+                <option value="VEHICLE">Vehicle</option>
+                <option value="GEAR">Camera / Gear</option>
+                <option value="JEWELRY">Jewelry / Watches</option>
+                <option value="OTHER">Other Valuables</option>
+              </select>
+              <i class="fa-solid fa-chevron-down caret" style="font-size: 0.7rem;"></i>
+            </div>
+          </div>
+          <div class="field">
+            <label>Serial / ID (12 Digits)</label>
+            <div class="ctrl">
+              <i class="fa-solid fa-barcode" style="color: #ff3fd4;"></i>
+              <input name="serialNumber" id="serialInput" type="text" inputmode="numeric" placeholder="XXXX-XXXX-XXXX" maxlength="14" required />
+            </div>
+          </div>
+          <div class="field">
+            <label>Purchase Price (₹)</label>
+            <div class="ctrl">
+              <i class="fa-solid fa-indian-rupee-sign" style="color: #ff3fd4;"></i>
+              <input name="purchasePrice" type="number" min="0" step="0.01" placeholder="150000" required />
+            </div>
+          </div>
+          <div class="field">
+            <label>Purchase Date</label>
+            <div class="ctrl">
+              <i class="fa-regular fa-calendar" style="color: #ff3fd4;"></i>
+              <input name="purchaseDate" type="date" onclick="if('showPicker' in this) this.showPicker()" required />
+            </div>
+          </div>
+          <div class="field">
+            <label>Warranty Expiry</label>
+            <div class="ctrl">
+              <i class="fa-regular fa-calendar-check" style="color: #ff3fd4;"></i>
+              <input name="warrantyExpiry" type="date" onclick="if('showPicker' in this) this.showPicker()" required />
+            </div>
+          </div>
+          <div class="field full">
+            <label>Icon</label>
+            <div class="ctrl">
+              <i class="fa-solid fa-icons" style="color: #ff3fd4;"></i>
+              <select name="icon">
+                <option value="fa-solid fa-laptop">Laptop</option>
+                <option value="fa-solid fa-mobile-screen">Phone</option>
+                <option value="fa-solid fa-car">Car / Vehicle</option>
+                <option value="fa-solid fa-camera">Camera</option>
+                <option value="fa-solid fa-headphones">Audio / Headphones</option>
+                <option value="fa-solid fa-watch">Watch</option>
+              </select>
+              <i class="fa-solid fa-chevron-down caret" style="font-size: 0.7rem;"></i>
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn-register">
+          REGISTER ASSET <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+
+    <!-- Preview Card -->
+    <div class="preview-card-container">
+      <div class="preview-inner" th:if="${not #lists.isEmpty(assets)}" th:with="latestAsset=${assets[0]}">
+        <div class="preview-overlay"></div>
+        <div class="preview-content">
+          <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 18px;">
+            <div class="stat-icon pink"><i th:class="${latestAsset.icon}"></i></div>
+            <div>
+              <h3 th:text="${latestAsset.name}">MacBook Pro M3</h3>
+              <div class="cat" th:text="${latestAsset.category}">ELECTRONICS</div>
+            </div>
+          </div>
+          <div class="detail-row"><span class="lbl">VALUATION</span><span class="val">₹<span th:text="${latestAsset.purchasePrice}"></span></span></div>
+          <div class="detail-row"><span class="lbl">PURCHASED</span><span class="val" th:text="${#temporals.format(latestAsset.purchaseDate, 'dd MMM yyyy')}"></span></div>
+          <div class="detail-row"><span class="lbl">SERIAL / ID NUMBER</span><span class="val format-me" th:text="${latestAsset.serialNumber}"></span></div>
+          <div th:if="${latestAsset.warrantyActive}" class="preview-warranty active">
+            <i class="fa-solid fa-shield"></i> WARRANTY ACTIVE (<span th:text="${latestAsset.warrantyDaysLeft}"></span> DAYS)
+          </div>
+          <div th:unless="${latestAsset.warrantyActive}" class="preview-warranty expired">
+            <i class="fa-solid fa-circle-xmark"></i> WARRANTY EXPIRED
+          </div>
+        </div>
+      </div>
+      <div class="preview-inner" th:if="${#lists.isEmpty(assets)}">
+        <div class="preview-overlay"></div>
+        <div class="preview-content" style="text-align: center;">
+          <i class="fa-solid fa-box-open" style="font-size: 4rem; color: rgba(255,255,255,0.2); margin-bottom: 20px;"></i>
+          <h3 style="color: var(--muted);">No Assets Yet</h3>
+          <p style="color: #555; font-size: 0.9rem;">Register an asset to see preview here.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Your Assets Section Header -->
+  <div class="assets-section-header">
+    <div class="left">
+      <div class="icon"><i class="fa-solid fa-layer-group"></i></div>
+      <div>
+        <h2>Your Assets</h2>
+        <p>View and manage all your registered assets.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Asset Cards (3D Flip) -->
+  <div class="assets-grid">
+    <div th:each="asset : ${assets}" class="flip-card">
+      <div class="flip-card-inner">
+        <!-- FRONT -->
+        <div class="flip-card-front">
+          <div>
+            <div class="card-icon-large"><i th:class="${asset.icon}"></i></div>
+            <h3 th:text="${asset.name}">Asset Name</h3>
+            <div class="category-badge" th:text="${asset.category}">Category</div>
+          </div>
+          <div>
+            <div class="price-val">₹<span th:text="${asset.purchasePrice}">0</span></div>
+            <div th:if="${asset.warrantyActive}" class="status-badge status-active">
+              <i class="fa-solid fa-shield"></i> ACTIVE
+            </div>
+            <div th:unless="${asset.warrantyActive}" class="status-badge status-expired">
+              <i class="fa-solid fa-circle-xmark"></i> EXPIRED
+            </div>
+          </div>
+        </div>
+        <!-- BACK -->
+        <div class="flip-card-back">
+          <div>
+            <div class="back-header">
+              <h4>Details</h4>
+              <a th:href="@{'/deleteAsset/' + ${asset.id}}" class="delete-btn" title="Remove Asset" onclick="return confirm('Remove this asset?')"><i class="fa-solid fa-trash"></i></a>
+            </div>
+            <div class="detail-row">
+              <span class="lbl">Purchased:</span>
+              <span class="val" th:text="${#temporals.format(asset.purchaseDate, 'dd MMM yyyy')}"></span>
+            </div>
+            <div class="serial-box-card" th:data-serial="${asset.serialNumber}" onclick="copySerial(this.getAttribute('data-serial'))">
+              <div class="serial-label">SERIAL / ID NUMBER</div>
+              <div class="serial-val-card format-me" th:text="${asset.serialNumber}"></div>
+            </div>
+          </div>
+          <div>
+            <div th:if="${asset.warrantyActive}" class="warranty-badge warranty-active">
+              <i class="fa-solid fa-shield"></i> <span class="warranty-days-left" th:text="${asset.warrantyDaysLeft}"></span> days remaining
+            </div>
+            <div th:unless="${asset.warrantyActive}" class="warranty-badge warranty-expired expired-tag">
+              <i class="fa-solid fa-circle-xmark"></i> Warranty Expired
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div th:if="${#lists.isEmpty(assets)}" class="empty-assets">
+      <i class="fa-solid fa-boxes-stacked" style="font-size: 3rem; margin-bottom: 15px; display: block;"></i>
+      No assets registered yet. Add your laptop, phone, vehicle or jewellery above.
+    </div>
+  </div>
+</main>
+
+<!-- VAULT AI CHAT MODAL -->
+<div id="vaultChatModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 10000; justify-content: center; align-items: center; backdrop-filter: blur(10px);">
+  <div style="background: #0a0a14; padding: 30px; border-radius: 16px; border: 1px solid rgba(139,92,246,0.4); width: 500px; height: 600px; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.8);">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 15px; margin-bottom: 15px;">
+      <h3 style="margin: 0; color: #8b5cf6; font-family: 'Montserrat';"><i class="fa-solid fa-brain"></i> Nexus Vault AI</h3>
+      <i class="fa-solid fa-xmark" style="color: #888; cursor: pointer; font-size: 1.2rem; transition: color 0.2s, transform 0.25s ease;" onclick="closeVaultChat()" onmouseover="this.style.color='#fff'; this.style.transform='rotate(90deg)';" onmouseout="this.style.color='#888'; this.style.transform='rotate(0deg)';"></i>
+    </div>
+    <div id="vaultChatHistory" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; padding-right: 10px; font-size: 0.9rem; line-height: 1.5;">
+      <div style="background: rgba(139,92,246,0.1); border-left: 3px solid #8b5cf6; padding: 10px 15px; border-radius: 4px; color: #ccc;">
+        <strong>Nexus:</strong> Secure databank connection established. What data would you like me to retrieve?
+      </div>
+    </div>
+    <div style="display: flex; gap: 10px; margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 15px;">
+      <input type="text" id="vaultChatInput" placeholder="Ask about your assets..." style="flex: 1; background: rgba(14, 22, 44, 0.9); border: 1px solid rgba(99, 140, 210, 0.35); color: #f8fafc; padding: 12px 14px; border-radius: 8px; outline: none; font-family: 'Inter'; font-size: 13.5px;" onfocus="this.style.borderColor='#00e5ff'; this.style.boxShadow='0 0 0 2px rgba(0,229,255,0.2)';" onblur="this.style.borderColor='rgba(99, 140, 210, 0.35)'; this.style.boxShadow='none';" onkeypress="if(event.key === 'Enter') sendVaultQuery()">
+      <button onclick="sendVaultQuery()" style="background: #8b5cf6; color: white; border: none; padding: 0 20px; border-radius: 8px; font-weight: bold; cursor: pointer;"><i class="fa-solid fa-paper-plane"></i></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  /* Star field */
+  (function () {
+    const w = document.getElementById('stars');
+    for (let i = 0; i < 130; i++) {
+      const s = document.createElement('span'), z = Math.random() < .85 ? 1 : 2;
+      s.className = 'star';
+      s.style.cssText = `width:${z}px;height:${z}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${(Math.random()*5).toFixed(1)}s`;
+      s.style.setProperty('--d', (3 + Math.random() * 5).toFixed(1) + 's');
+      w.appendChild(s);
+    }
+  })();
+
+  /* Dynamic Stats Calculation */
+  document.addEventListener("DOMContentLoaded", function() {
+    let activeCount = 0;
+    let expiringCount = 0;
+    const cards = document.querySelectorAll('.flip-card');
+    const totalItems = cards.length;
+
+    cards.forEach(card => {
+      const isExpired = card.querySelector('.expired-tag') !== null;
+      if (!isExpired) {
+        activeCount++;
+        const daysLeftEl = card.querySelector('.warranty-days-left');
+        if (daysLeftEl) {
+          const days = parseInt(daysLeftEl.innerText);
+          if (!isNaN(days) && days <= 30) {
+            expiringCount++;
+          }
+        }
+      }
+    });
+
+    document.getElementById('activeAssetsCount').innerText = activeCount;
+    const pct = totalItems > 0 ? Math.round((activeCount / totalItems) * 100) : 0;
+    document.getElementById('activeAssetsPct').innerText = pct;
+    document.getElementById('expiringAssetsCount').innerText = expiringCount;
+  });
+
+  /* Format Serial Numbers */
+  const serialInput = document.getElementById('serialInput');
+  if (serialInput) {
+    serialInput.addEventListener('input', function (e) {
+      let x = e.target.value.replace(/\D/g, '').match(/(\d{0,4})(\d{0,4})(\d{0,4})/);
+      e.target.value = !x[2] ? x[1] : x[1] + '-' + x[2] + (x[3] ? '-' + x[3] : '');
+    });
+  }
+  document.addEventListener("DOMContentLoaded", function() {
+    const numElements = document.querySelectorAll('.format-me');
+    numElements.forEach(el => {
+      let text = el.innerText.replace(/[^a-zA-Z0-9]/g, '');
+      if(text.length > 4) {
+        el.innerText = text.match(/.{1,4}/g).join('-');
+      }
+    });
+  });
+
+  /* Copy serial */
+  function copySerial(text) {
+    navigator.clipboard.writeText(text).then(() => {
+      toast('Serial Number Copied!');
+    });
+  }
+
+  /* Toast */
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  /* Vault AI Chat */
+  function openVaultChat() {
+    document.getElementById('vaultChatModal').style.display = 'flex';
+    document.getElementById('vaultChatInput').focus();
+  }
+  function closeVaultChat() {
+    document.getElementById('vaultChatModal').style.display = 'none';
+  }
+  function sendVaultQuery() {
+    let input = document.getElementById('vaultChatInput');
+    let query = input.value.trim();
+    if (!query) return;
+    let history = document.getElementById('vaultChatHistory');
+    history.innerHTML += `<div style="align-self: flex-end; background: rgba(255,255,255,0.05); padding: 10px 15px; border-radius: 8px; color: white; max-width: 80%; border: 1px solid rgba(255,255,255,0.1);">${query}</div>`;
+    input.value = '';
+    history.innerHTML += `<div id="typingIndicator" style="background: rgba(139,92,246,0.1); border-left: 3px solid #8b5cf6; padding: 10px 15px; border-radius: 4px; color: #8b5cf6;"><strong>Nexus:</strong> Scanning... <i class="fa-solid fa-spinner fa-spin"></i></div>`;
+    history.scrollTop = history.scrollHeight;
+
+    let formData = new FormData();
+    formData.append('message', query);
+    fetch('/api/vault/chat', { method: 'POST', body: formData })
+    .then(res => res.json())
+    .then(data => {
+      document.getElementById('typingIndicator').remove();
+      let formattedReply = data.reply.replace(/\n/g, '<br>');
+      history.innerHTML += `<div style="background: rgba(139,92,246,0.1); border-left: 3px solid #8b5cf6; padding: 10px 15px; border-radius: 4px; color: #ccc;"><strong>Nexus:</strong><br>${formattedReply}</div>`;
+      history.scrollTop = history.scrollHeight;
+    })
+    .catch(err => {
+      if (document.getElementById('typingIndicator')) document.getElementById('typingIndicator').remove();
+      history.innerHTML += `<div style="background: rgba(255,59,79,0.1); border-left: 3px solid #ff3b4f; padding: 10px 15px; border-radius: 4px; color: #ccc;"><strong>System Error:</strong> Connection failed.</div>`;
+      history.scrollTop = history.scrollHeight;
+    });
+  }
+  window.addEventListener('click', function(e) {
+    let modal = document.getElementById('vaultChatModal');
+    if (e.target == modal) closeVaultChat();
+  });
+</script>
+<script>
+  const lsFinanceBc = new BroadcastChannel('lifesync_finance_update');
+  lsFinanceBc.postMessage('updated');
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const collBtn = document.querySelector('.collapse');
+  const side = document.querySelector('.side');
+  if(collBtn && side) {
+    collBtn.addEventListener('click', () => {
+      side.classList.toggle('collapsed');
+    });
+  }
+});
+</script>
+</body>
+</html>

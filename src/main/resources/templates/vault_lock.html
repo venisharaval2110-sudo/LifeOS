@@ -1,0 +1,392 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Vault Security | LifeOS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-0: #05060F;
+            --bg-1: #0A0C18;
+            --glass: rgba(18, 22, 40, 0.65);
+            --stroke: rgba(255, 255, 255, 0.08);
+            --stroke-2: rgba(255, 255, 255, 0.15);
+            --txt: rgba(238, 242, 255, 0.95);
+            --txt-2: rgba(178, 188, 224, 0.75);
+            --txt-3: rgba(150, 160, 200, 0.5);
+            --violet: #8B5CF6;
+            --cyan: #2DD4F0;
+            --blue: #3B9EFF;
+            --font-main: 'Inter', system-ui, sans-serif;
+            --font-display: 'Space Grotesk', sans-serif;
+            --ease: cubic-bezier(.22, .61, .36, 1);
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg-0);
+            font-family: var(--font-main);
+            color: var(--txt);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+                #bg {
+            position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+            background: 
+              radial-gradient(900px 600px at 50% -5%, rgba(139,92,246,.12), transparent 60%),
+              radial-gradient(1100px 700px at 50% 110%, rgba(45,212,240,.08), transparent 60%),
+              var(--bg-0);
+        }
+        #bg iframe {
+            position: absolute; top: 0; left: 0;
+            width: 100vw; height: 100vh; border: none;
+            filter: blur(5px) brightness(0.85);
+            transform: scale(1.06);
+            pointer-events: none;
+            opacity: 0;
+            animation: fadeIn 0.4s ease forwards;
+        }
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        .lock-container {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 480px;
+            padding: 20px;
+        }
+
+        .glass-panel {
+            background: var(--glass);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(139, 92, 246, 0.25);
+            border-radius: 24px;
+            padding: 50px 45px 40px;
+            text-align: center;
+            box-shadow: 
+                0 0 50px rgba(139, 92, 246, 0.08),
+                inset 0 0 20px rgba(255, 255, 255, 0.02);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .glass-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 100%;
+            background: linear-gradient(180deg, rgba(139, 92, 246, 0.1) 0%, transparent 40%);
+            pointer-events: none;
+        }
+        
+        /* The glowing border effect */
+        .glass-panel::after {
+            content: '';
+            position: absolute;
+            top: -1px; left: -1px; right: -1px; bottom: -1px;
+            border-radius: 25px;
+            background: linear-gradient(135deg, rgba(139,92,246,0.6), rgba(45,212,240,0.2), transparent 60%);
+            z-index: -1;
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        /* Lock Icon & Orbits */
+        .icon-wrapper {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .orbit {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.1);
+        }
+        .orbit-2 {
+            width: 130%;
+            height: 130%;
+            border: 1px dashed rgba(45, 212, 240, 0.3);
+            animation: spin 20s linear infinite;
+        }
+        .orbit-3 {
+            width: 160%;
+            height: 160%;
+            border: 1px solid rgba(139, 92, 246, 0.15);
+        }
+        .dot {
+            position: absolute;
+            width: 5px; height: 5px;
+            background: var(--cyan);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--cyan);
+        }
+        .d1 { top: 10%; left: 10%; }
+        .d2 { bottom: 15%; right: 10%; }
+        .d3 { top: -2.5px; left: 50%; background: var(--violet); box-shadow: 0 0 10px var(--violet); }
+        .d4 { bottom: -2.5px; right: 50%; background: var(--violet); box-shadow: 0 0 10px var(--violet); }
+        
+        .main-lock {
+            font-size: 3.2rem;
+            color: var(--cyan);
+            filter: drop-shadow(0 0 15px rgba(45,212,240,0.6));
+            z-index: 2;
+            background: linear-gradient(135deg, #fff, var(--cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* Typography */
+        h1 {
+            font-family: var(--font-display);
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+        h1 span {
+            background: linear-gradient(90deg, var(--cyan), var(--violet));
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .subtitle {
+            font-family: 'JetBrains Mono', monospace, sans-serif;
+            font-size: 0.75rem;
+            letter-spacing: 2.5px;
+            color: var(--txt-3);
+            text-transform: uppercase;
+            margin-bottom: 35px;
+        }
+
+        /* Input Group */
+        .input-group {
+            position: relative;
+            margin-bottom: 20px;
+            border-radius: 14px;
+            background: rgba(14, 22, 44, 0.85);
+            border: 1px solid rgba(99, 140, 210, 0.4);
+            display: flex;
+            align-items: center;
+            padding: 0 18px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.25);
+            transition: all 0.25s ease;
+        }
+        .input-group:hover {
+            border-color: rgba(99, 140, 255, 0.65);
+            background: rgba(18, 28, 52, 0.9);
+        }
+        .input-group:focus-within {
+            border-color: #00e5ff;
+            box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.2), 0 0 18px rgba(0, 229, 255, 0.2);
+            background: rgba(20, 32, 60, 0.95);
+        }
+        .input-group .left-icon {
+            color: #8fa0b8;
+            font-size: 1.1rem;
+        }
+        .input-group input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 18px 14px;
+            color: #f8fafc;
+            font-family: var(--font-main);
+            font-size: 1.05rem;
+            font-weight: 500;
+            outline: none;
+            letter-spacing: 1px;
+        }
+        .input-group input::placeholder {
+            color: #788da8;
+            opacity: 1;
+            letter-spacing: normal;
+        }
+        .input-group .right-icon {
+            color: #8fa0b8;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: color 0.2s;
+            padding: 5px;
+        }
+        .input-group .right-icon:hover {
+            color: #f8fafc;
+        }
+
+        /* Button */
+        .btn-unlock {
+            width: 100%;
+            background: linear-gradient(90deg, var(--violet), var(--cyan));
+            border: none;
+            padding: 18px;
+            border-radius: 14px;
+            color: #fff;
+            font-family: var(--font-main);
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            transition: 0.3s var(--ease);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(139, 92, 246, 0.3);
+        }
+        .btn-unlock::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.2), rgba(255,255,255,0));
+            transform: translateX(-100%);
+            transition: 0.5s;
+        }
+        .btn-unlock:hover {
+            box-shadow: 0 10px 30px rgba(139, 92, 246, 0.5);
+            transform: translateY(-2px);
+        }
+        .btn-unlock:hover::after {
+            transform: translateX(100%);
+        }
+
+        /* Divider */
+        .divider {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 30px 0 25px;
+            gap: 15px;
+        }
+        .divider-line {
+            height: 1px;
+            background: rgba(255,255,255,0.06);
+            flex: 1;
+        }
+        .divider-icon {
+            color: var(--txt-3);
+            font-size: 0.9rem;
+            background: var(--bg-1);
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+
+        /* Footer Link */
+        .footer-link {
+            color: var(--txt-2);
+            text-decoration: none;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+        .footer-link:hover {
+            color: var(--cyan);
+        }
+        
+        .error-msg {
+            color: var(--red);
+            font-size: 0.85rem;
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: rgba(255, 84, 104, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 84, 104, 0.2);
+            animation: shake 0.4s var(--ease);
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body>
+    <div id="bg">
+        <iframe src="/dashboard" tabindex="-1"></iframe>
+    </div>
+
+    <div class="lock-container">
+        <div class="glass-panel">
+            
+            <div class="icon-wrapper">
+                <div class="orbit"></div>
+                <div class="orbit orbit-2"><div class="dot d1"></div><div class="dot d2"></div></div>
+                <div class="orbit orbit-3"><div class="dot d3"></div><div class="dot d4"></div></div>
+                <i class="fa-solid fa-lock main-lock"></i>
+            </div>
+
+            <h1>Digital <span>Vault</span></h1>
+            <div class="subtitle">Your Private Space, Fully Secured</div>
+
+            <form th:action="@{/unlockVault}" method="post">
+                <div class="input-group">
+                    <i class="fa-solid fa-lock left-icon"></i>
+                    <input type="password" id="pwdInput" name="securityPin" placeholder="Enter Login Password" required autofocus>
+                    <i class="fa-regular fa-eye-slash right-icon" id="togglePwd" title="Show/Hide Password"></i>
+                </div>
+                
+                <button type="submit" class="btn-unlock">
+                    <i class="fa-solid fa-lock-open"></i> UNLOCK VAULT <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+            
+            <div th:if="${error}" class="error-msg">
+                <i class="fa-solid fa-triangle-exclamation"></i> Invalid Password
+            </div>
+
+            <div class="divider">
+                <div class="divider-line"></div>
+                <i class="fa-solid fa-shield-halved divider-icon"></i>
+                <div class="divider-line"></div>
+            </div>
+
+            <a th:href="@{/dashboard}" class="footer-link">
+                <i class="fa-solid fa-arrow-left"></i> Return to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const pwdInput = document.getElementById('pwdInput');
+        const togglePwd = document.getElementById('togglePwd');
+
+        togglePwd.addEventListener('click', () => {
+            if (pwdInput.type === 'password') {
+                pwdInput.type = 'text';
+                togglePwd.classList.remove('fa-eye-slash');
+                togglePwd.classList.add('fa-eye');
+            } else {
+                pwdInput.type = 'password';
+                togglePwd.classList.remove('fa-eye');
+                togglePwd.classList.add('fa-eye-slash');
+            }
+        });
+    </script>
+</body>
+</html>
