@@ -528,7 +528,8 @@
   /* quick access */
   .qa-head h3{font-family:'Space Grotesk';font-size:15px;font-weight:600;margin-bottom:12px}
   .qa{display:grid;grid-template-columns:repeat(auto-fit, minmax(135px, 1fr));gap:10px}
-  .qi{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:12px 10px;border-radius:12px;cursor:pointer;background:rgba(255,255,255,.03);border:1px solid var(--stroke);font-size:11.5px;font-weight:500;transition:.22s var(--ease); white-space:nowrap;}
+  .qi{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:12px 10px;border-radius:12px;cursor:pointer;background:rgba(255,255,255,.03);border:1px solid var(--stroke);font-size:11.5px;font-weight:500;transition:.22s var(--ease); white-space:nowrap; color:inherit; text-decoration:none;}
+  .qi:visited, .qi:hover, .qi:active{color:inherit; text-decoration:none;}
   .qi:hover{border-color:var(--stroke-2);background:rgba(255,255,255,.06);transform:translateY(-2px)}
   .qi .qic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none}
   .qi .qic svg{width:14px;height:14px}
@@ -1090,8 +1091,8 @@
           <div class="qa">
             <div class="qi" onclick="window.location.href='/digital-vault';"><div class="qic c1"><svg><use href="#i-cloud"/></svg></div>Upload File</div>
             <div class="qi" onclick="window.location.href='/blackbox';"><div class="qic c2"><svg><use href="#i-folder"/></svg></div>New Workspace</div>
-            <a href="/digital-vault?redirect=/digital/subs" class="qi" style="text-decoration:none;"><div class="qic c3"><svg><use href="#i-plusbox"/></svg></div>Add Subscription</a>
-            <a href="/digital-vault?redirect=/digital/assets" class="qi" style="text-decoration:none;"><div class="qic c4"><svg><use href="#i-cube"/></svg></div>Add Asset</a>
+            <div class="qi" onclick="window.location.href='/digital-vault?redirect=/digital/subs';"><div class="qic c3"><svg><use href="#i-plusbox"/></svg></div>Add Subscription</div>
+            <div class="qi" onclick="window.location.href='/digital-vault?redirect=/digital/assets';"><div class="qic c4"><svg><use href="#i-cube"/></svg></div>Add Asset</div>
             <div class="qi" onclick="window.location.href='/exportBills';"><div class="qic c5"><svg><use href="#i-report"/></svg></div>Generate Report</div>
             <div class="qi" onclick="window.location.href='/lockVault';"><div class="qic c6"><svg><use href="#i-lock"/></svg></div>Lock Vault</div>
           </div>
