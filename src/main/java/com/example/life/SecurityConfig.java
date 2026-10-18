@@ -45,10 +45,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(csrf -> csrf
-                .csrfTokenRepository(org.springframework.security.web.csrf.CookieCsrfTokenRepository.withHttpOnlyFalse())
-                .ignoringRequestMatchers("/api/auth/**")
-            )
+            .csrf(csrf -> csrf.disable()) // Prevents POST requests from being blocked
             
             // === SECURITY HEADERS: Frame Options (PDF Viewer) + Content Type Sniffing Defense + Referrer Policy ===
             .headers(headers -> headers

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -162,7 +162,7 @@
                     
                     <div class="divider">OR SECURE LOGIN</div>
 
-                    <form action="/login" method="post">
+                    <form th:action="@{/login}" action="/login" method="post">
                         <div class="form-group">
                             <label>USER ID (EMAIL)</label>
                             <input type="email" name="username" placeholder="operator@lifeos.com" required autocomplete="off">
@@ -186,7 +186,7 @@
                         <p>INITIALIZE DIGI-LOCKER</p>
                     </div>
 
-                    <form action="/register" method="post">
+                    <form th:action="@{/register}" action="/register" method="post">
                         <div class="form-group">
                             <label>SECURE EMAIL</label>
                             <input type="email" name="email" placeholder="Create User ID" required autocomplete="off">
