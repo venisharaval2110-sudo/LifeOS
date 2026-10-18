@@ -791,7 +791,7 @@
             <p class="card-desc">COMMAND DECK STEP-UP AUTHENTICATION</p>
 
             <!-- Authentication Error Notification -->
-            <div th:if="${param.error}" class="error-banner">
+            <div th:if="${param.error}" class="error-banner" th:text="${param.error[0] == 'weak_password' ? 'ACCESS DENIED: STRONG OR ULTRA STRONG PASSWORD REQUIRED.' : 'ACCESS DENIED. INVALID CREDENTIALS.'}">
                 ACCESS DENIED. INVALID CREDENTIALS.
             </div>
 

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -1084,7 +1084,7 @@
                     if (aiConsentToggle && unlockIntent === 'toggle') aiConsentToggle.checked = false;
                     updateToggleUI(false);
                     if (err) {
-                        err.innerText = "Invalid Password";
+                        err.innerText = (data && data.error === 'WEAK_PASSWORD') ? "Access Denied: Strong or Ultra Strong password required." : ((data && data.message) ? data.message : "Invalid Password");
                         err.style.display = 'block';
                     }
                 }

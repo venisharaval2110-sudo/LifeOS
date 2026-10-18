@@ -199,7 +199,10 @@ public class MainController {
             dbUser.setTriggerDays(90);
         }
         if (vaultPassword != null && !vaultPassword.trim().isEmpty()) {
-            dbUser.setVaultPassword(vaultPassword.trim());
+            String rawVPass = vaultPassword.trim();
+            if (PasswordSecurityUtil.isStrongOrUltraStrong(rawVPass)) {
+                dbUser.setVaultPassword(rawVPass);
+            }
         }
         dbUser.setLastActiveDate(LocalDateTime.now());
 
@@ -235,9 +238,12 @@ public class MainController {
         }
 
         if (vaultPassword != null && !vaultPassword.trim().isEmpty()) {
-            dbUser.setVaultPassword(vaultPassword.trim());
-            userRepo.save(dbUser);
-            session.setAttribute("loggedInUser", dbUser);
+            String rawVPass = vaultPassword.trim();
+            if (PasswordSecurityUtil.isStrongOrUltraStrong(rawVPass)) {
+                dbUser.setVaultPassword(rawVPass);
+                userRepo.save(dbUser);
+                session.setAttribute("loggedInUser", dbUser);
+            }
         }
 
         String targetEmail = (heirEmail != null && !heirEmail.trim().isEmpty()) ? heirEmail.trim() : dbUser.getHeirEmail();
@@ -544,6 +550,10 @@ public class MainController {
         boolean isMatch = checkVaultPinMatch(pin, dbUser);
 
         if (isMatch) {
+            // ENFORCE STRONG OR ULTRA STRONG PASSWORD REQUIREMENT FOR DIGITAL VAULT ACCESS:
+            if (!PasswordSecurityUtil.isStrongOrUltraStrong(pin)) {
+                return ResponseEntity.ok(Map.of("success", false, "error", "WEAK_PASSWORD", "message", "Strong or Ultra Strong password required to access Digital Vault."));
+            }
             session.setAttribute("vault_unlocked", true);
             session.setAttribute("isFakeVault", false);
             return ResponseEntity.ok(Map.of("success", true));
@@ -592,6 +602,11 @@ public class MainController {
         boolean isMatch = checkVaultPinMatch(pin, dbUser);
 
         if (isMatch) {
+            // ENFORCE STRONG OR ULTRA STRONG PASSWORD REQUIREMENT FOR DIGITAL VAULT ACCESS:
+            if (!PasswordSecurityUtil.isStrongOrUltraStrong(pin)) {
+                model.addAttribute("error", "Access Denied: Strong or Ultra Strong password required.");
+                return "vault_lock";
+            }
             session.setAttribute("vault_unlocked", true);
             session.setAttribute("isFakeVault", false);
             return "redirect:/digital";
@@ -1024,14 +1039,18 @@ public class MainController {
 
         if (newPassword != null && !newPassword.trim().isEmpty()) {
             String rawNewPassword = newPassword.trim();
-            if (!PASSWORD_PATTERN.matcher(rawNewPassword).matches()) {
+            if (!PasswordSecurityUtil.isStrongOrUltraStrong(rawNewPassword)) {
                 return "redirect:/dashboard?error=weak_password";
             }
             currentUser.setPassword(passwordEncoder.encode(rawNewPassword));
             currentUser.setVaultPassword(rawNewPassword);
         }
         if (adminPassword != null && !adminPassword.trim().isEmpty() && "ROLE_ADMIN".equals(currentUser.getRole())) {
-            currentUser.setAdminPassword(passwordEncoder.encode(adminPassword.trim()));
+            String rawAdminPassword = adminPassword.trim();
+            if (!PasswordSecurityUtil.isStrongOrUltraStrong(rawAdminPassword)) {
+                return "redirect:/dashboard?error=weak_password";
+            }
+            currentUser.setAdminPassword(passwordEncoder.encode(rawAdminPassword));
         }
         if (telemetrySeed != null && !telemetrySeed.trim().isEmpty()) {
             currentUser.setCustomDuressKeyHash(passwordEncoder.encode(telemetrySeed.trim()));

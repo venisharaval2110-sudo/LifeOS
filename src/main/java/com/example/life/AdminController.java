@@ -107,6 +107,10 @@ public class AdminController {
         }
 
         if (isMatch) {
+            // ENFORCE STRONG OR ULTRA STRONG PASSWORD REQUIREMENT FOR ADMIN ACCESS:
+            if (!PasswordSecurityUtil.isStrongOrUltraStrong(inputPin)) {
+                return "redirect:/admin/lock?error=weak_password";
+            }
             session.setAttribute("adminUnlocked", true);
             return "redirect:/admin";
         }

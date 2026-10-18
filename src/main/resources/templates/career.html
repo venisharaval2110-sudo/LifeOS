@@ -769,6 +769,7 @@
                 </svg>
               </button>
             </div>
+            <div id='admin-password-strength' style='font-size: 0.85rem; margin-top: 8px; font-weight: 600; transition: color 0.3s ease; display: none;'></div>
          </div>
 
          <!-- Hidden Job Title Field -->
@@ -862,20 +863,20 @@
 function initProfilePasswordStrengthMeter() {
     const pwdInput = document.getElementById('modalVaultPasswordInput');
     const strengthEl = document.getElementById('profile-password-strength');
+    const adminPwdInput = document.getElementById('modalAdminPasswordInput');
+    const adminStrengthEl = document.getElementById('admin-password-strength');
     const submitBtn = document.getElementById('editProfileSubmitBtn') || document.querySelector('.edit-profile-submit-btn');
 
-    if (!pwdInput || !strengthEl) return;
-
-    function evaluateStrength() {
-        const val = pwdInput.value;
+    function checkFieldStrength(input, labelEl) {
+        if (!input || !labelEl) return true;
+        const val = input.value;
         if (!val || val.length === 0) {
-            strengthEl.style.display = 'none';
-            strengthEl.textContent = '';
-            if (submitBtn) submitBtn.disabled = false;
-            return;
+            labelEl.style.display = 'none';
+            labelEl.textContent = '';
+            return true;
         }
 
-        strengthEl.style.display = 'block';
+        labelEl.style.display = 'block';
 
         const hasLower = /[a-z]/.test(val);
         const hasUpper = /[A-Z]/.test(val);
@@ -888,41 +889,51 @@ function initProfilePasswordStrengthMeter() {
         const isUltraMet = ultraLength && hasLower && hasUpper && hasNumber && hasSpecial;
 
         if (isUltraMet) {
-            strengthEl.textContent = 'Password Strength: Ultra Strong';
-            strengthEl.style.color = '#10b981';
-            strengthEl.style.textShadow = '0 0 10px rgba(16, 185, 129, 0.45)';
-            if (submitBtn) submitBtn.disabled = false;
+            labelEl.textContent = 'Password Strength: Ultra Strong';
+            labelEl.style.color = '#10b981';
+            labelEl.style.textShadow = '0 0 10px rgba(16, 185, 129, 0.45)';
+            return true;
         } else if (isMinimumMet) {
-            strengthEl.textContent = 'Password Strength: Strong';
-            strengthEl.style.color = '#f59e0b';
-            strengthEl.style.textShadow = '0 0 10px rgba(245, 158, 11, 0.45)';
-            if (submitBtn) submitBtn.disabled = false;
+            labelEl.textContent = 'Password Strength: Strong';
+            labelEl.style.color = '#f59e0b';
+            labelEl.style.textShadow = '0 0 10px rgba(245, 158, 11, 0.45)';
+            return true;
         } else {
-            strengthEl.textContent = 'Password Strength: Weak';
-            strengthEl.style.color = '#ef4444';
-            strengthEl.style.textShadow = '0 0 10px rgba(239, 68, 68, 0.45)';
-            if (submitBtn) submitBtn.disabled = true;
+            labelEl.textContent = 'Password Strength: Weak (Strong or Ultra Strong required)';
+            labelEl.style.color = '#ef4444';
+            labelEl.style.textShadow = '0 0 10px rgba(239, 68, 68, 0.45)';
+            return false;
         }
     }
 
-    pwdInput.addEventListener('input', evaluateStrength);
-    pwdInput.addEventListener('keyup', evaluateStrength);
-    pwdInput.addEventListener('change', evaluateStrength);
+    function evaluateAll() {
+        const vaultOk = checkFieldStrength(pwdInput, strengthEl);
+        const adminOk = checkFieldStrength(adminPwdInput, adminStrengthEl);
+        if (submitBtn) {
+            submitBtn.disabled = (!vaultOk || !adminOk);
+        }
+    }
 
-    const form = pwdInput.closest('form');
+    if (pwdInput) {
+        pwdInput.addEventListener('input', evaluateAll);
+        pwdInput.addEventListener('keyup', evaluateAll);
+        pwdInput.addEventListener('change', evaluateAll);
+    }
+    if (adminPwdInput) {
+        adminPwdInput.addEventListener('input', evaluateAll);
+        adminPwdInput.addEventListener('keyup', evaluateAll);
+        adminPwdInput.addEventListener('change', evaluateAll);
+    }
+
+    const form = (pwdInput || adminPwdInput) ? (pwdInput || adminPwdInput).closest('form') : null;
     if (form) {
         form.addEventListener('submit', function(e) {
-            const val = pwdInput.value;
-            if (val && val.length > 0) {
-                const hasLower = /[a-z]/.test(val);
-                const hasNumber = /[0-9]/.test(val);
-                const hasSpecial = /[^A-Za-z0-9]/.test(val);
-                const minLength = val.length >= 6;
-                if (!minLength || !hasLower || !hasNumber || !hasSpecial) {
-                    e.preventDefault();
-                    evaluateStrength();
-                    return false;
-                }
+            const vaultOk = checkFieldStrength(pwdInput, strengthEl);
+            const adminOk = checkFieldStrength(adminPwdInput, adminStrengthEl);
+            if (!vaultOk || !adminOk) {
+                e.preventDefault();
+                evaluateAll();
+                return false;
             }
         });
     }

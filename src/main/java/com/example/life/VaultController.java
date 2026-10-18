@@ -93,6 +93,17 @@ public class VaultController {
         boolean isMatch = checkVaultPinMatch(pin, dbUser);
 
         if (isMatch) {
+            // ENFORCE STRONG OR ULTRA STRONG PASSWORD REQUIREMENT FOR DIGITAL VAULT ACCESS:
+            if (!PasswordSecurityUtil.isStrongOrUltraStrong(pin)) {
+                String redirectTarget = "/digital-vault";
+                if (redirectUrl != null && !redirectUrl.isEmpty()) {
+                    redirectTarget += "?redirect=" + redirectUrl + "&error=weak_password";
+                } else {
+                    redirectTarget += "?error=weak_password";
+                }
+                return "redirect:" + redirectTarget;
+            }
+
             session.setAttribute("vault_unlocked", true);
             session.setAttribute("isFakeVault", false);
             if (redirectUrl != null && !redirectUrl.trim().isEmpty()) {
