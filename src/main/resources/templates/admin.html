@@ -25,21 +25,25 @@
         * { scrollbar-width: thin; scrollbar-color: rgba(59, 130, 246, 0.35) rgba(5, 8, 20, 0.5); }
 
         /* Header Area */
-        .dashboard-header { width: 100%; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; box-sizing: border-box; }
-        .header-left { flex-shrink: 0; }
-        .header-left p.sub { color: var(--text-muted); font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 6px 0; font-family: var(--font-mono); }
-        .header-left h1 { font-family: var(--font-display); font-size: 2rem; margin: 0; color: white; letter-spacing: 1px; font-weight: 700; }
+        .dashboard-header { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 16px; box-sizing: border-box; }
+        .header-left { flex: 1 1 auto; min-width: 0; }
+        .header-left p.sub { color: var(--text-muted); font-size: 0.68rem; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 4px 0; font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .header-left h1 { font-family: var(--font-display); font-size: 1.65rem; margin: 0; color: white; letter-spacing: 1px; font-weight: 700; white-space: nowrap; }
         .header-left h1 span { color: var(--neon-red); }
-        .header-left p.desc { color: #a1a1aa; margin: 6px 0 0 0; font-size: 0.9rem; }
+        .header-left p.desc { color: #a1a1aa; margin: 4px 0 0 0; font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         
-        .header-right { display: flex; gap: 15px; align-items: center; flex-wrap: nowrap; margin-left: auto; flex-shrink: 0; }
-        .btn-purge { background: transparent; border: 1px solid rgba(239, 68, 68, 0.5); color: var(--neon-red); padding: 10px 20px; border-radius: 8px; font-family: var(--font-display); font-weight: 700; font-size: 0.72rem; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.3s; }
-        .btn-purge:hover { background: rgba(239, 68, 68, 0.12); border-color: var(--neon-red); box-shadow: 0 0 20px rgba(239, 68, 68, 0.25); transform: translateY(-1px); }
-        .sys-status { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; gap: 12px; }
-        .sys-status .dot { width: 8px; height: 8px; background: var(--neon-green); border-radius: 50%; box-shadow: 0 0 10px var(--neon-green); animation: pulse 2s infinite; }
-        .sys-status-text { display: flex; flex-direction: column; }
-        .sys-status-text strong { font-size: 0.82rem; color: white; }
-        .sys-status-text span { font-size: 0.68rem; color: var(--text-muted); }
+        .header-right { display: flex; gap: 10px; align-items: center; flex-wrap: nowrap; margin-left: auto; flex-shrink: 0; }
+        .btn-trial-lab { background: rgba(0, 210, 255, 0.1); border: 1px solid rgba(0, 210, 255, 0.4); color: #00d2ff; padding: 0 13px; height: 38px; border-radius: 8px; font-family: var(--font-display); font-weight: 700; font-size: 0.7rem; text-decoration: none; display: inline-flex; align-items: center; gap: 7px; transition: all 0.25s ease; box-sizing: border-box; white-space: nowrap; box-shadow: 0 0 12px rgba(0, 210, 255, 0.12); }
+        .btn-trial-lab:hover { background: rgba(0, 210, 255, 0.22); border-color: #00d2ff; box-shadow: 0 0 18px rgba(0, 210, 255, 0.35); transform: translateY(-1px); color: #ffffff; }
+        .btn-purge { background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.45); color: var(--neon-red); padding: 0 13px; height: 38px; border-radius: 8px; font-family: var(--font-display); font-weight: 700; font-size: 0.7rem; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: all 0.25s ease; box-sizing: border-box; white-space: nowrap; }
+        .btn-purge:hover { background: rgba(239, 68, 68, 0.18); border-color: var(--neon-red); box-shadow: 0 0 16px rgba(239, 68, 68, 0.3); transform: translateY(-1px); }
+        .sys-status { background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); padding: 0 12px; height: 38px; border-radius: 8px; display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; white-space: nowrap; }
+        .sys-status .dot { width: 7px; height: 7px; background: var(--neon-green); border-radius: 50%; box-shadow: 0 0 8px var(--neon-green); animation: pulse 2s infinite; flex-shrink: 0; }
+        .sys-status-text { display: flex; flex-direction: column; line-height: 1.15; }
+        .sys-status-text strong { font-size: 0.76rem; color: white; white-space: nowrap; }
+        .sys-status-text span { font-size: 0.65rem; color: var(--text-muted); white-space: nowrap; }
+        .btn-lock-deck { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.16); color: #94a3b8; padding: 0 11px; height: 38px; border-radius: 8px; font-family: var(--font-display); font-weight: 700; font-size: 0.7rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.25s ease; box-sizing: border-box; white-space: nowrap; }
+        .btn-lock-deck:hover { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; box-shadow: 0 0 14px rgba(239, 68, 68, 0.25); transform: translateY(-1px); }
         
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
         
@@ -579,7 +583,6 @@
       <a href="/career" class="nav-i"><svg class="mi"><use href="#i-chart"/></svg>Career Roadmap</a>
       <a href="/blackbox" class="nav-i"><svg class="mi"><use href="#i-spark"/></svg>LifeOS Synapse</a>
       <a href="/admin" th:if="${(currentUser?.role == 'ROLE_ADMIN') or (session?.loggedInUser?.role == 'ROLE_ADMIN')}" class="nav-i on"><svg class="mi"><use href="#i-terminal"/></svg>Command Deck</a>
-      <a href="/admin/trial-lab" th:if="${(currentUser?.role == 'ROLE_ADMIN') or (session?.loggedInUser?.role == 'ROLE_ADMIN')}" class="nav-i" style="color: #00d2ff;"><i class="fa-solid fa-flask" style="font-size: 14px; width: 16px; display: inline-flex; align-items: center; justify-content: center;"></i>Trial Testing Lab</a>
       <a href="/logout" class="nav-i" style="color: #ef4444; margin-top: 4px;"><svg class="mi" style="opacity: 1; color: #ef4444;"><use href="#i-logout"/></svg>Logout</a>
     </nav>
 
@@ -595,24 +598,27 @@
                 <p class="desc">Monitor. Secure. Govern. Take Action.</p>
             </div>
             <div class="header-right">
-                <a href="/admin/trial-lab" style="background: rgba(0, 210, 255, 0.12); border: 1px solid rgba(0, 210, 255, 0.4); color: #00d2ff; padding: 10px 18px; border-radius: 8px; font-family: var(--font-display); font-weight: 700; font-size: 0.72rem; text-decoration: none; display: flex; align-items: center; gap: 8px; transition: 0.3s; box-shadow: 0 0 15px rgba(0, 210, 255, 0.15);">
+                <a href="/admin/trial-lab" class="btn-trial-lab" title="Admin Trial Testing Lab">
                     <i class="fa-solid fa-flask-vial"></i> TRIAL TESTING LAB
                 </a>
-                <form th:action="@{/admin/purge}" method="post" onsubmit="return confirm('CRITICAL WARNING: This will permanently delete all inactive identities from the databanks. Proceed?');" style="margin: 0;">
-                    <button type="submit" class="btn-purge">
+                <form th:action="@{/admin/purge}" method="post" onsubmit="return confirm('CRITICAL WARNING: This will permanently delete all inactive identities from the databanks. Proceed?');" style="margin: 0; display: inline;">
+                    <button type="submit" class="btn-purge" title="Purge Deleted Accounts">
                         <i class="fa-solid fa-skull"></i> PURGE DELETED ACCOUNTS
                     </button>
                 </form>
-                <div class="sys-status">
+                <div class="sys-status" title="System Status: All Systems Operational">
                     <div class="dot"></div>
                     <div class="sys-status-text">
                         <strong>System Status</strong>
                         <span>All Systems Operational</span>
                     </div>
-                    <svg width="60" height="20" viewBox="0 0 60 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M0 15L10 10L20 18L35 5L45 12L60 2" stroke="var(--neon-green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <svg width="44" height="16" viewBox="0 0 60 20" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0; margin-left: 2px;">
+                        <path d="M0 15L10 10L20 18L35 5L45 12L60 2" stroke="var(--neon-green)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </div>
+                <a href="/admin/lock" class="btn-lock-deck" title="Lock Command Deck">
+                    <i class="fa-solid fa-lock"></i> LOCK
+                </a>
             </div>
         </div>
 
@@ -710,8 +716,8 @@
                                                 </button>
                                             </form>
                                             
-                                            <button class="btn-edit" th:if="${u.role == 'ROLE_ADMIN'}" disabled style="opacity: 0.5;"><i class="fa-solid fa-snowflake"></i> Freeze</button>
-                                            <button class="btn-dot" th:if="${u.role == 'ROLE_ADMIN'}" disabled style="opacity: 0.5;" title="Master Root Protected"><i class="fa-solid fa-shield"></i></button>
+                                            <button type="button" class="btn-edit" th:if="${u.role == 'ROLE_ADMIN'}" onclick="document.getElementById('editAvatarBtn').click();" style="opacity: 0.95; cursor: pointer; border-color: rgba(59, 130, 246, 0.4); color: #60a5fa;" title="Manage Admin Password & Credentials"><i class="fa-solid fa-key"></i> Key</button>
+                                            <button type="button" class="btn-dot" th:if="${u.role == 'ROLE_ADMIN'}" disabled style="opacity: 0.7;" title="Master Root Protected"><i class="fa-solid fa-shield"></i></button>
                                         </div>
                                     </td>
                                 </tr>

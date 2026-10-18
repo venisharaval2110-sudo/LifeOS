@@ -43,6 +43,7 @@ public class AdminController {
     public String adminLockPage(HttpSession session) {
         User admin = (User) session.getAttribute("loggedInUser");
         if (admin == null || !admin.getRole().equals("ROLE_ADMIN")) { return "redirect:/access-denied"; }
+        session.removeAttribute("adminUnlocked");
         return "admin_lock"; 
     }
 
@@ -75,7 +76,23 @@ public class AdminController {
             }
         }
 
-        // 2. Fallback to main account / Digital Vault password
+        // 2. Check Digital Vault master password / PIN
+        if (!isMatch) {
+            String vaultPass = dbAdmin.getVaultPassword() != null ? dbAdmin.getVaultPassword().trim() : null;
+            if (vaultPass != null && !vaultPass.isEmpty()) {
+                if (vaultPass.equals(inputPin)) {
+                    isMatch = true;
+                } else {
+                    try {
+                        if (passwordEncoder.matches(inputPin, vaultPass)) {
+                            isMatch = true;
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+
+        // 3. Fallback to main account password
         if (!isMatch) {
             String realPass = dbAdmin.getPassword() != null ? dbAdmin.getPassword().trim() : "";
             if (realPass.equals(inputPin)) {

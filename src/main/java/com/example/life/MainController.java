@@ -58,6 +58,7 @@ public class MainController {
 
     @ModelAttribute
     public void addGlobalStorage(HttpSession session, org.springframework.ui.Model model) {
+        session.removeAttribute("adminUnlocked");
         User user = (User) session.getAttribute("loggedInUser");
         if (user != null) {
             Long totalSizeBytes = docRepo.getTotalStorageUsed(user.getId());
