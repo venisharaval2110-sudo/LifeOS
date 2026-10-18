@@ -192,7 +192,7 @@ public class MainController {
         if (isEnabled && !dbUser.hasPremiumAccess(SubscriptionTier.COMMANDER)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                 "success", false,
-                "error", "તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.",
+                "error", "You do not have an active subscription to use this feature. Please subscribe to use this functionality.",
                 "subscriptionRequired", true
             ));
         }
@@ -248,7 +248,7 @@ public class MainController {
         if (!dbUser.hasPremiumAccess(SubscriptionTier.COMMANDER)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                 "success", false,
-                "error", "તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.",
+                "error", "You do not have an active subscription to use this feature. Please subscribe to use this functionality.",
                 "subscriptionRequired", true
             ));
         }

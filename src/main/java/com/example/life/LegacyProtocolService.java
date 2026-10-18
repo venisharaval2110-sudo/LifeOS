@@ -93,7 +93,7 @@ public class LegacyProtocolService {
 
     public void sendTestLegacyEmail(User user, String heirEmail) {
         if (user != null && !user.hasPremiumAccess(SubscriptionTier.COMMANDER)) {
-            throw new IllegalStateException("તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.");
+            throw new IllegalStateException("You do not have an active subscription to use this feature. Please subscribe to use this functionality.");
         }
 
         String targetEmail = (heirEmail != null && !heirEmail.trim().isEmpty()) 

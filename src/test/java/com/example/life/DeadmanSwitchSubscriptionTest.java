@@ -42,7 +42,7 @@ public class DeadmanSwitchSubscriptionTest {
     private MockHttpSession session;
 
     private static final String EXPECTED_SUBSCRIPTION_ERROR = 
-            "તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.";
+            "You do not have an active subscription to use this feature. Please subscribe to use this functionality.";
 
     @BeforeEach
     public void setup() {

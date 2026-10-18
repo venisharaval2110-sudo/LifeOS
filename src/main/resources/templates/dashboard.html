@@ -2442,7 +2442,7 @@ function updateModalSwitchState(checked) {
       badge.classList.remove('armed');
       badge.classList.add('standby');
     }
-    showDeadmanAlert("તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.", false);
+    showDeadmanAlert("You do not have an active subscription to use this feature. Please subscribe to use this functionality.", false);
     return;
   }
 
@@ -2488,7 +2488,7 @@ async function handleDeadmanSave(e) {
     const switchInput = document.getElementById('deadmanSwitchInput');
     if (switchInput) switchInput.checked = false;
     updateModalSwitchState(false);
-    showDeadmanAlert("તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.", false);
+    showDeadmanAlert("You do not have an active subscription to use this feature. Please subscribe to use this functionality.", false);
     return;
   }
 
@@ -2554,7 +2554,7 @@ async function handleDeadmanSave(e) {
 
 async function handleDeadmanTestTrigger() {
   if (!checkDeadmanSubscribed()) {
-    showDeadmanAlert("તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.", false);
+    showDeadmanAlert("You do not have an active subscription to use this feature. Please subscribe to use this functionality.", false);
     return;
   }
 
@@ -2625,7 +2625,7 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         this.checked = false;
         updateModalSwitchState(false);
-        showDeadmanAlert("તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.", false);
+        showDeadmanAlert("You do not have an active subscription to use this feature. Please subscribe to use this functionality.", false);
       }
     });
   }
