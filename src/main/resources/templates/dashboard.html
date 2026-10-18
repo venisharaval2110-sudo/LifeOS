@@ -1051,8 +1051,8 @@
           </span>
           <span class="deadman-label">DEADMAN SWITCH:</span>
           <span id="deadmanHeaderBadge" class="deadman-status-badge"
-                th:classappend="${(currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled)} ? 'armed' : 'standby'"
-                th:text="${((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled)) ? 'ARMED' : 'STANDBY'}">
+                th:classappend="${hasCommanderAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))} ? 'armed' : 'standby'"
+                th:text="${(hasCommanderAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))) ? 'ARMED' : 'STANDBY'}">
             STANDBY
           </span>
         </button>
@@ -1971,7 +1971,7 @@ async function saveTelemetrySeedDirect(event) {
 </script>
 
   <!-- ============ DEADMAN SWITCH MODAL ============ -->
-  <div id="deadmanModal" class="modal-overlay">
+  <div id="deadmanModal" class="modal-overlay" th:attr="data-subscribed=${hasCommanderAccess}">
     <div class="deadman-modal-box">
       <!-- Header -->
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
@@ -2001,8 +2001,8 @@ async function saveTelemetrySeedDirect(event) {
             <div style="font-size:13px; font-weight:600; color:#fff; display:flex; align-items:center; gap:8px;">
               Arm Legacy Protocol
               <span id="modalStatusBadge" class="deadman-status-badge"
-                    th:classappend="${(currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled)} ? 'armed' : 'standby'"
-                    th:text="${((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled)) ? 'ARMED' : 'STANDBY'}">
+                    th:classappend="${hasCommanderAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))} ? 'armed' : 'standby'"
+                    th:text="${(hasCommanderAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))) ? 'ARMED' : 'STANDBY'}">
                 STANDBY
               </span>
             </div>
@@ -2010,7 +2010,7 @@ async function saveTelemetrySeedDirect(event) {
           </div>
           <label class="deadman-switch-toggle" for="deadmanSwitchInput">
             <input type="checkbox" id="deadmanSwitchInput" name="failsafeEnabled"
-                   th:checked="${(currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled)}"
+                   th:checked="${hasCommanderAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))}"
                    onchange="updateModalSwitchState(this.checked)">
             <span class="deadman-slider"></span>
           </label>
@@ -2398,8 +2398,21 @@ document.addEventListener('DOMContentLoaded', () => {
   setInterval(checkBroadcast, 5000);
 })();
 </script>
-<script>
+<script th:inline="javascript">
 /* ============ DEADMAN SWITCH MODAL CONTROLS ============ */
+const isDeadmanSubscribed = /*[[${hasCommanderAccess}]]*/ false;
+
+function checkDeadmanSubscribed() {
+  if (typeof isDeadmanSubscribed === 'boolean') {
+    return isDeadmanSubscribed;
+  }
+  const modal = document.getElementById('deadmanModal');
+  if (modal && (modal.getAttribute('data-subscribed') === 'true' || modal.dataset.subscribed === 'true')) {
+    return true;
+  }
+  return false;
+}
+
 function openDeadmanModal() {
   const modal = document.getElementById('deadmanModal');
   if (modal) {
@@ -2417,7 +2430,22 @@ function closeDeadmanModal() {
 }
 
 function updateModalSwitchState(checked) {
+  const switchInput = document.getElementById('deadmanSwitchInput');
   const badge = document.getElementById('modalStatusBadge');
+
+  if (checked && !checkDeadmanSubscribed()) {
+    if (switchInput) {
+      switchInput.checked = false;
+    }
+    if (badge) {
+      badge.textContent = 'STANDBY';
+      badge.classList.remove('armed');
+      badge.classList.add('standby');
+    }
+    showDeadmanAlert("તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.", false);
+    return;
+  }
+
   if (badge) {
     if (checked) {
       badge.textContent = 'ARMED';
@@ -2431,15 +2459,19 @@ function updateModalSwitchState(checked) {
   }
 }
 
+let deadmanAlertTimeout = null;
 function showDeadmanAlert(msg, isSuccess) {
   const alert = document.getElementById('deadmanAlert');
   if (alert) {
+    if (deadmanAlertTimeout) {
+      clearTimeout(deadmanAlertTimeout);
+    }
     alert.textContent = msg;
     alert.style.display = 'block';
     alert.style.background = isSuccess ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)';
     alert.style.border = isSuccess ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid rgba(239, 68, 68, 0.4)';
     alert.style.color = isSuccess ? '#10b981' : '#f87171';
-    setTimeout(() => { alert.style.display = 'none'; }, 6000);
+    deadmanAlertTimeout = setTimeout(() => { alert.style.display = 'none'; }, 7000);
   }
 }
 
@@ -2451,6 +2483,14 @@ async function handleDeadmanSave(e) {
   const isArmed = document.getElementById('deadmanSwitchInput').checked;
   const heirEmail = document.getElementById('deadmanHeirEmail').value.trim();
   const triggerDays = document.getElementById('deadmanTriggerDays').value;
+
+  if (isArmed && !checkDeadmanSubscribed()) {
+    const switchInput = document.getElementById('deadmanSwitchInput');
+    if (switchInput) switchInput.checked = false;
+    updateModalSwitchState(false);
+    showDeadmanAlert("તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.", false);
+    return;
+  }
 
   if (!heirEmail) {
     showDeadmanAlert('Please enter a valid Heir Email address.', false);
@@ -2497,6 +2537,11 @@ async function handleDeadmanSave(e) {
         closeDeadmanModal();
       }, 1200);
     } else {
+      if (data && (data.subscriptionRequired || res.status === 403)) {
+        const switchInput = document.getElementById('deadmanSwitchInput');
+        if (switchInput) switchInput.checked = false;
+        updateModalSwitchState(false);
+      }
       showDeadmanAlert(data.error || 'Failed to update Deadman Switch settings.', false);
     }
   } catch (err) {
@@ -2508,6 +2553,11 @@ async function handleDeadmanSave(e) {
 }
 
 async function handleDeadmanTestTrigger() {
+  if (!checkDeadmanSubscribed()) {
+    showDeadmanAlert("તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.", false);
+    return;
+  }
+
   const heirEmail = document.getElementById('deadmanHeirEmail').value.trim();
   if (!heirEmail) {
     showDeadmanAlert('Please provide an Heir Email address before triggering the test.', false);
@@ -2564,6 +2614,18 @@ document.addEventListener('DOMContentLoaded', () => {
     deadmanModal.addEventListener('click', (e) => {
       if (e.target === deadmanModal) {
         closeDeadmanModal();
+      }
+    });
+  }
+
+  const switchInput = document.getElementById('deadmanSwitchInput');
+  if (switchInput) {
+    switchInput.addEventListener('click', function(e) {
+      if (this.checked && !checkDeadmanSubscribed()) {
+        e.preventDefault();
+        this.checked = false;
+        updateModalSwitchState(false);
+        showDeadmanAlert("તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.", false);
       }
     });
   }

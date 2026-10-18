@@ -189,6 +189,14 @@ public class MainController {
             isEnabled = "true".equalsIgnoreCase(val) || "on".equalsIgnoreCase(val) || "1".equals(val);
         }
 
+        if (isEnabled && !dbUser.hasPremiumAccess(SubscriptionTier.COMMANDER)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                "success", false,
+                "error", "તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.",
+                "subscriptionRequired", true
+            ));
+        }
+
         dbUser.setFailsafeEnabled(isEnabled);
         if (heirEmail != null && !heirEmail.trim().isEmpty()) {
             dbUser.setHeirEmail(heirEmail.trim());
@@ -235,6 +243,14 @@ public class MainController {
         User dbUser = userRepo.findById(sessionUser.getId()).orElse(null);
         if (dbUser == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("success", false, "error", "User not found."));
+        }
+
+        if (!dbUser.hasPremiumAccess(SubscriptionTier.COMMANDER)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                "success", false,
+                "error", "તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.",
+                "subscriptionRequired", true
+            ));
         }
 
         if (vaultPassword != null && !vaultPassword.trim().isEmpty()) {
@@ -1223,6 +1239,9 @@ public class MainController {
             User dbUser = userRepo.findById(u.getId()).orElse(null);
             if (dbUser != null) {
                 boolean isEnabled = "on".equals(failsafeEnabled);
+                if (isEnabled && !dbUser.hasPremiumAccess(SubscriptionTier.COMMANDER)) {
+                    return "redirect:/dashboard?error=subscription_required";
+                }
                 dbUser.setFailsafeEnabled(isEnabled);
 
                 if (isEnabled) {
@@ -1247,6 +1266,9 @@ public class MainController {
 
         User dbUser = userRepo.findById(u.getId()).orElse(null);
         if (dbUser != null) {
+            if (!dbUser.hasPremiumAccess(SubscriptionTier.COMMANDER)) {
+                return "redirect:/dashboard?error=subscription_required";
+            }
             dbUser.setLastActiveDate(LocalDateTime.now().minusDays(daysOffline));
             userRepo.save(dbUser);
             legacyService.executeFailsafeLogic();

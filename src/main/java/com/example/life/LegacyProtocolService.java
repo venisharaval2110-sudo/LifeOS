@@ -36,8 +36,8 @@ public class LegacyProtocolService {
         List<User> allUsers = userRepo.findAll();
 
         for (User user : allUsers) {
-            // Only check users who have the switch turned ON
-            if (user.isFailsafeEnabled() && user.getLastActiveDate() != null && user.getHeirEmail() != null) {
+            // Only check users who have the switch turned ON and possess active subscription access
+            if (user.isFailsafeEnabled() && user.hasPremiumAccess(SubscriptionTier.COMMANDER) && user.getLastActiveDate() != null && user.getHeirEmail() != null) {
                 
                 long daysOffline = ChronoUnit.DAYS.between(user.getLastActiveDate(), LocalDateTime.now());
                 
@@ -92,9 +92,13 @@ public class LegacyProtocolService {
     }
 
     public void sendTestLegacyEmail(User user, String heirEmail) {
+        if (user != null && !user.hasPremiumAccess(SubscriptionTier.COMMANDER)) {
+            throw new IllegalStateException("તમે સબસ્ક્રિપ્શન નથી લીધું એટલે તમે આ વાળી ફંક્શનાલિટી યુઝ નહીં કરી શકો. આને યુઝ કરવા માટે તમારે સબસ્ક્રિપ્શન લેવું પડશે.");
+        }
+
         String targetEmail = (heirEmail != null && !heirEmail.trim().isEmpty()) 
                 ? heirEmail.trim() 
-                : user.getHeirEmail();
+                : (user != null ? user.getHeirEmail() : null);
         
         if (targetEmail == null || targetEmail.trim().isEmpty()) {
             throw new IllegalArgumentException("No heir email address specified.");
