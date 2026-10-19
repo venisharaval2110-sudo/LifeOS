@@ -1194,6 +1194,48 @@
 
         </div>
 
+        <!-- Razorpay Test Mode Helper Card -->
+        <div style="margin-top: 36px; max-width: 960px; margin-left: auto; margin-right: auto; background: rgba(13, 20, 36, 0.8); border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 16px; padding: 22px 26px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); backdrop-filter: blur(14px);">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #00f2fe; box-shadow: 0 0 10px #00f2fe;"></span>
+                    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1px; color: #00f2fe; text-transform: uppercase;">Razorpay India Domestic Test Cards (With Bank OTP Simulation)</span>
+                </div>
+                <span style="font-size: 11px; color: #94a3b8; font-family: 'JetBrains Mono', monospace;">DOMESTIC INDIA TEST MODE</span>
+            </div>
+            <p style="font-size: 13px; color: #cbd5e1; margin: 0 0 14px 0; line-height: 1.5;">
+                In India Test Mode (INR), use the official <strong>Indian Domestic Test Cards</strong> below to simulate the <strong>Bank OTP verification screen</strong> sent to your phone number:
+            </p>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;">
+                <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 14px;">
+                    <div style="font-size: 10.5px; text-transform: uppercase; color: #64748b; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 4px;">Indian Visa Debit (Domestic)</div>
+                    <div style="font-family: 'JetBrains Mono', monospace; font-size: 13.5px; color: #ffffff; font-weight: 600; display: flex; align-items: center; justify-content: space-between;">
+                        <span>4100 2800 0000 1007</span>
+                        <button type="button" onclick="copyCardCred(this, '4100280000001007')" style="background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.3); color: #00f2fe; border-radius: 6px; cursor: pointer; padding: 3px 8px; font-size: 11px; font-weight: 600;" title="Copy Card Number">Copy</button>
+                    </div>
+                </div>
+                <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 14px;">
+                    <div style="font-size: 10.5px; text-transform: uppercase; color: #64748b; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 4px;">Indian RuPay Card</div>
+                    <div style="font-family: 'JetBrains Mono', monospace; font-size: 13.5px; color: #ffffff; font-weight: 600; display: flex; align-items: center; justify-content: space-between;">
+                        <span>6527 6589 0000 1005</span>
+                        <button type="button" onclick="copyCardCred(this, '6527658900001005')" style="background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.3); color: #00f2fe; border-radius: 6px; cursor: pointer; padding: 3px 8px; font-size: 11px; font-weight: 600;" title="Copy Card Number">Copy</button>
+                    </div>
+                </div>
+                <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 14px;">
+                    <div style="font-size: 10.5px; text-transform: uppercase; color: #64748b; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 4px;">Expiry &amp; CVV</div>
+                    <div style="font-family: 'JetBrains Mono', monospace; font-size: 13.5px; color: #ffffff; font-weight: 600;">
+                        <span>12/30 &bull; CVV: 123</span>
+                    </div>
+                </div>
+                <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 14px;">
+                    <div style="font-size: 10.5px; text-transform: uppercase; color: #64748b; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 4px;">Simulated Bank OTP</div>
+                    <div style="font-family: 'JetBrains Mono', monospace; font-size: 13.5px; color: #22c55e; font-weight: 600;">
+                        <span>123456 (or click 'Success')</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </main>
 
     <style>
@@ -1616,6 +1658,36 @@
             </div>
          </div>
 
+         <!-- Email Address -->
+         <div class="edit-profile-field-group">
+            <label class="edit-profile-label">Email Address</label>
+            <div class="edit-profile-input-wrap">
+              <span class="edit-profile-field-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                  <polyline points="22,6 12,13 2,6"/>
+                </svg>
+              </span>
+              <input type="email" id="modalEmailInput" name="email" th:value="${session.loggedInUser != null ? session.loggedInUser.email : (currentUser != null ? currentUser.email : '')}" placeholder="Enter your email address" class="edit-profile-input" required>
+            </div>
+         </div>
+
+         <!-- Contact Number (Phone) -->
+         <div class="edit-profile-field-group">
+            <label class="edit-profile-label">Contact Number (Phone)</label>
+            <div class="edit-profile-input-wrap">
+              <span class="edit-profile-field-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                </svg>
+              </span>
+              <input type="tel" id="modalPhoneInput" name="phoneNumber" th:value="${session.loggedInUser != null ? session.loggedInUser.phoneNumber : (currentUser != null ? currentUser.phoneNumber : '')}" placeholder="e.g. 9876543210" class="edit-profile-input">
+            </div>
+         </div>
+
+         <!-- Hidden Redirect Field -->
+         <input type="hidden" name="redirect" value="/subscription">
+
          <!-- Digital Vault Password -->
          <div class="edit-profile-field-group">
             <label class="edit-profile-label">Digital Vault Password</label>
@@ -1753,6 +1825,75 @@
     </div>
 </div>
 
+<!-- Dedicated Phone Number Prompt Modal for Checkout -->
+<div id="phonePromptModal" class="edit-profile-modal-overlay">
+  <div class="edit-profile-modal-box" style="max-width: 440px; border-color: rgba(0, 242, 254, 0.45); box-shadow: 0 25px 60px rgba(0,0,0,0.85), 0 0 35px rgba(0, 242, 254, 0.25);">
+    <div class="edit-profile-modal-head" style="margin-bottom: 14px;">
+      <div class="edit-profile-title-group">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; background:rgba(0,242,254,0.15); color:#00f2fe;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+          </span>
+          <h3 class="edit-profile-title" style="color: #00f2fe; letter-spacing: 0.5px; margin:0;">CONTACT NUMBER REQUIRED</h3>
+        </div>
+        <p class="edit-profile-subtitle" style="margin-top: 4px;">To receive the Bank OTP on your mobile device, please confirm your mobile contact number below:</p>
+      </div>
+      <button type="button" class="edit-profile-close-btn" onclick="closePhonePromptModal()" aria-label="Close modal">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div style="background: rgba(0, 242, 254, 0.05); border: 1px solid rgba(0, 242, 254, 0.15); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 12px; color: #cbd5e1; line-height: 1.5;">
+      Razorpay requires your contact phone number to route Bank OTP authentication and bind your active subscription.
+    </div>
+
+    <div class="edit-profile-field-group">
+      <label class="edit-profile-label">Mobile Phone Number</label>
+      <div class="edit-profile-input-wrap">
+        <span class="edit-profile-field-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+          </svg>
+        </span>
+        <input type="tel" id="promptPhoneInput" placeholder="Enter 10-digit mobile number (e.g. 9876543210)" class="edit-profile-input" style="font-size: 14px; letter-spacing: 0.5px;">
+      </div>
+      <div id="phonePromptError" style="display: none; color: #ef4444; font-size: 12px; margin-top: 6px; font-weight: 500;"></div>
+    </div>
+
+    <div style="display: flex; gap: 10px; margin-top: 20px;">
+      <button type="button" onclick="closePhonePromptModal()" class="edit-profile-choose-btn" style="flex: 1; justify-content: center; background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.15); color: #cbd5e1; cursor: pointer;">
+        CANCEL
+      </button>
+      <button type="button" id="savePhoneProceedBtn" onclick="submitPhoneAndProceed()" class="edit-profile-submit-btn" style="flex: 2; margin-top: 0; padding: 12px;">
+        <span>CONTINUE TO CHECKOUT</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom In-App Cyberpunk Notice Modal (replaces browser alerts) -->
+<div id="lifeosNoticeModal" class="edit-profile-modal-overlay">
+  <div class="edit-profile-modal-box" style="max-width: 440px; text-align: center; border-color: rgba(0, 242, 254, 0.4); box-shadow: 0 25px 60px rgba(0,0,0,0.85), 0 0 35px rgba(0, 242, 254, 0.2);">
+    <div id="noticeModalIcon" style="width: 52px; height: 52px; border-radius: 50%; margin: 0 auto 14px; display: flex; align-items: center; justify-content: center; background: rgba(0, 242, 254, 0.15); color: #00f2fe;">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+    </div>
+    <h3 id="noticeModalTitle" style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; color: #fff; margin-bottom: 8px;">Notice</h3>
+    <p id="noticeModalMsg" style="font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-bottom: 20px;"></p>
+    <button type="button" onclick="closeLifeosNotice()" class="edit-profile-submit-btn" style="margin: 0 auto; padding: 10px 28px; display: inline-flex; width: auto;">
+      <span>UNDERSTOOD</span>
+    </button>
+  </div>
+</div>
+
     <script>
 function initProfilePasswordStrengthMeter() {
     const pwdInput = document.getElementById('modalVaultPasswordInput');
@@ -1841,6 +1982,155 @@ if (document.readyState === 'loading') {
         // --- PUT YOUR RAZORPAY KEY HERE ---
         const RAZORPAY_KEY_ID = "rzp_test_TBsure3DJ7Wi0I"; 
 
+        const loggedInUserEmail = "[[${session.loggedInUser != null ? session.loggedInUser.email : (currentUser != null ? currentUser.email : '')}]]";
+        const loggedInUserName = "[[${session.loggedInUser != null ? session.loggedInUser.fullName : (currentUser != null ? currentUser.fullName : '')}]]";
+        let activeUserPhone = "[[${session.loggedInUser != null && session.loggedInUser.phoneNumber != null ? session.loggedInUser.phoneNumber : (currentUser != null && currentUser.phoneNumber != null ? currentUser.phoneNumber : '')}]]";
+
+        let pendingCheckoutTier = null;
+        let pendingCheckoutAmount = null;
+
+        function copyCardCred(btn, text) {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text);
+            }
+            if (!btn) return;
+            const originalText = btn.textContent;
+            btn.textContent = '✓ Copied';
+            btn.style.background = 'rgba(34, 197, 94, 0.25)';
+            btn.style.borderColor = '#22c55e';
+            btn.style.color = '#22c55e';
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.style.background = 'rgba(0,242,254,0.12)';
+                btn.style.borderColor = 'rgba(0,242,254,0.3)';
+                btn.style.color = '#00f2fe';
+            }, 1800);
+        }
+
+        function showLifeosNotice(title, message, isError) {
+            const modal = document.getElementById('lifeosNoticeModal');
+            const titleEl = document.getElementById('noticeModalTitle');
+            const msgEl = document.getElementById('noticeModalMsg');
+            const iconEl = document.getElementById('noticeModalIcon');
+            if (!modal) { return; }
+            if (titleEl) titleEl.textContent = title;
+            if (msgEl) msgEl.innerHTML = message;
+            if (iconEl) {
+                if (isError) {
+                    iconEl.style.background = 'rgba(239, 68, 68, 0.15)';
+                    iconEl.style.color = '#ef4444';
+                } else {
+                    iconEl.style.background = 'rgba(0, 242, 254, 0.15)';
+                    iconEl.style.color = '#00f2fe';
+                }
+            }
+            modal.style.display = 'flex';
+            setTimeout(() => modal.classList.add('show'), 10);
+        }
+
+        function closeLifeosNotice() {
+            const modal = document.getElementById('lifeosNoticeModal');
+            if (modal) {
+                modal.classList.remove('show');
+                setTimeout(() => { modal.style.display = 'none'; }, 200);
+            }
+        }
+
+        function openPhonePromptModal() {
+            const modal = document.getElementById('phonePromptModal');
+            const errEl = document.getElementById('phonePromptError');
+            const input = document.getElementById('promptPhoneInput');
+            if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+            if (input) {
+                input.value = activeUserPhone || '';
+            }
+            if (modal) {
+                modal.style.display = 'flex';
+                setTimeout(() => {
+                    modal.classList.add('show');
+                    if (input) input.focus();
+                }, 10);
+            }
+        }
+
+        function closePhonePromptModal() {
+            const modal = document.getElementById('phonePromptModal');
+            if (modal) {
+                modal.classList.remove('show');
+                setTimeout(() => { modal.style.display = 'none'; }, 200);
+            }
+        }
+
+        async function submitPhoneAndProceed() {
+            const input = document.getElementById('promptPhoneInput');
+            const errEl = document.getElementById('phonePromptError');
+            const btn = document.getElementById('savePhoneProceedBtn');
+            const val = input ? input.value.trim() : '';
+            const digitsOnly = val.replace(/[^0-9]/g, '');
+
+            if (!digitsOnly || digitsOnly.length < 8) {
+                if (errEl) {
+                    errEl.textContent = 'Please enter a valid mobile phone number (min 8-10 digits).';
+                    errEl.style.display = 'block';
+                }
+                if (input) input.focus();
+                return;
+            }
+
+            if (errEl) errEl.style.display = 'none';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span>SAVING...</span>';
+            }
+
+            const csrfTokenMeta = document.querySelector('meta[name="_csrf"]');
+            const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
+            const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+            if (csrfTokenMeta && csrfHeaderMeta) {
+                headers[csrfHeaderMeta.getAttribute('content')] = csrfTokenMeta.getAttribute('content');
+            }
+
+            try {
+                const formData = new URLSearchParams();
+                formData.append('phoneNumber', digitsOnly);
+
+                const response = await fetch('/api/user/phone', {
+                    method: 'POST',
+                    headers: headers,
+                    body: formData.toString()
+                });
+
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || 'Failed to update contact number');
+                }
+
+                activeUserPhone = data.phoneNumber || digitsOnly;
+                const modalPhoneInput = document.getElementById('modalPhoneInput');
+                if (modalPhoneInput) modalPhoneInput.value = activeUserPhone;
+
+                closePhonePromptModal();
+
+                if (pendingCheckoutTier) {
+                    const tier = pendingCheckoutTier;
+                    const amt = pendingCheckoutAmount;
+                    pendingCheckoutTier = null;
+                    pendingCheckoutAmount = null;
+                    initiateRazorpay(tier, amt);
+                }
+            } catch (err) {
+                if (errEl) {
+                    errEl.textContent = err.message || 'Error updating phone number. Please retry.';
+                    errEl.style.display = 'block';
+                }
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>CONTINUE TO CHECKOUT</span>';
+                }
+            }
+        }
+
         async function initiateRazorpay(tierName, amountInRupees) {
             const csrfTokenMeta = document.querySelector('meta[name="_csrf"]');
             const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
@@ -1869,7 +2159,7 @@ if (document.readyState === 'loading') {
                 const orderData = await response.json();
 
                 if (orderData.error) {
-                    alert("Authorization Failed: " + orderData.error);
+                    showLifeosNotice("Checkout Error", "Authorization Failed: " + orderData.error, true);
                     return;
                 }
 
@@ -1881,6 +2171,11 @@ if (document.readyState === 'loading') {
                     "description": "System Upgrade: " + tierName,
                     "order_id": orderData.id, 
                     "theme": { "color": "#00f2fe" },
+                    "prefill": {
+                        "name": loggedInUserName,
+                        "email": loggedInUserEmail,
+                        "contact": activeUserPhone
+                    },
                     "handler": function (response) {
                         
                         const form = document.createElement('form');
@@ -1917,12 +2212,15 @@ if (document.readyState === 'loading') {
                 
                 var rzp = new Razorpay(options);
                 rzp.on('payment.failed', function (response){
-                    alert("Payment Failed: " + response.error.description);
+                    const desc = (response.error && response.error.description) ? response.error.description : "Payment could not be completed.";
+                    showLifeosNotice("Payment Incomplete", 
+                        desc + "<br><br><span style='color:#00f2fe;'>Note for Test Mode:</span> Please use the Indian Domestic test card <strong>4100 2800 0000 1007</strong> or RuPay <strong>6527 6589 0000 1005</strong> with Bank OTP <strong>123456</strong>.", 
+                        true);
                 });
                 rzp.open();
 
             } catch (err) {
-                alert("Secure connection to payment gateway failed. Please ensure your backend is running.");
+                showLifeosNotice("Connection Error", "Secure connection to payment gateway failed. Please ensure your backend is running.", true);
                 console.error(err);
             }
         }
@@ -1953,15 +2251,23 @@ if (document.readyState === 'loading') {
             const amount = (tierName === 'COMMANDER') 
                 ? (currentCycle === 'annual' ? 799 : 999)
                 : (currentCycle === 'annual' ? 2999 : 3999);
+
+            const userPhone = (activeUserPhone || '').trim();
+            if (!userPhone) {
+                pendingCheckoutTier = tierName;
+                pendingCheckoutAmount = amount;
+                openPhonePromptModal();
+                return;
+            }
             initiateRazorpay(tierName, amount);
         }
 
         function handleManagePlan() {
-            alert("Free Operator Plan active. Storage: 100 MB. To upgrade, select Commander or Pro Commander.");
+            showLifeosNotice("Plan Information", "Free Operator Plan active. Storage: 100 MB. To upgrade, select Commander or Pro Commander.", false);
         }
 
         function downgradePlan() {
-            alert("To downgrade your system access, please contact Overwatch Support.");
+            showLifeosNotice("Plan Downgrade", "To downgrade your system access, please contact Overwatch Support.", false);
         }
 
         function openProfileModal() {

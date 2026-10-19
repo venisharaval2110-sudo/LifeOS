@@ -249,4 +249,28 @@ public class SubscriptionSecurityTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/digital-vault?audit=true"));
     }
+
+    @Test
+    @DisplayName("API /api/user/phone updates phone number and persists in DB")
+    public void testUpdatePhoneApiSuccess() throws Exception {
+        mockMvc.perform(post("/api/user/phone")
+                .param("phoneNumber", "9898440985")
+                .session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.phoneNumber").value("9898440985"));
+
+        User refreshed = userRepo.findById(testUser.getId()).orElseThrow();
+        assertEquals("9898440985", refreshed.getPhoneNumber());
+    }
+
+    @Test
+    @DisplayName("API /api/user/phone rejects invalid short phone number with 400 Bad Request")
+    public void testUpdatePhoneApiValidation() throws Exception {
+        mockMvc.perform(post("/api/user/phone")
+                .param("phoneNumber", "123")
+                .session(session))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
 }

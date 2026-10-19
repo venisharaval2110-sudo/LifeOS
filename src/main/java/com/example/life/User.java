@@ -42,6 +42,9 @@ public class User {
     @Column(name = "job_title")
     private String jobTitle;
 
+    @Column(name = "phone_number")
+    private String phoneNumber;
+
     @Column(name = "profile_image_path")
     private String profileImagePath;
 
@@ -138,6 +141,8 @@ public class User {
     }
     public String getJobTitle() { return jobTitle; }
     public void setJobTitle(String jobTitle) { this.jobTitle = jobTitle; }
+    public String getPhoneNumber() { return phoneNumber; }
+    public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
     public String getProfileImagePath() { return profileImagePath; }
     public void setProfileImagePath(String profileImagePath) { this.profileImagePath = profileImagePath; }
     public String getRole() { return role; }

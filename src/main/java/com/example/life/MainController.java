@@ -1039,37 +1039,60 @@ public class MainController {
     public String updateProfile(
             @RequestParam("firstName") String firstName,
             @RequestParam("lastName") String lastName,
-            @RequestParam("jobTitle") String jobTitle,
+            @RequestParam(value = "jobTitle", required = false) String jobTitle,
+            @RequestParam(value = "email", required = false) String email,
+            @RequestParam(value = "phoneNumber", required = false) String phoneNumber,
             @RequestParam(value = "newPassword", required = false) String newPassword,
             @RequestParam(value = "adminPassword", required = false) String adminPassword,
             @RequestParam(value = "telemetrySeed", required = false) String telemetrySeed,
             @RequestParam(value = "profileImage", required = false) MultipartFile profileImage,
+            @RequestParam(value = "redirect", required = false) String redirect,
             HttpSession session) {
 
         User currentUser = (User) session.getAttribute("loggedInUser");
         if (currentUser == null) return "redirect:/";
 
-        currentUser.setFirstName(firstName);
-        currentUser.setLastName(lastName);
-        currentUser.setJobTitle(jobTitle);
+        User dbUser = userRepo.findById(currentUser.getId()).orElse(currentUser);
+
+        dbUser.setFirstName(firstName);
+        dbUser.setLastName(lastName);
+        if (jobTitle != null) {
+            dbUser.setJobTitle(jobTitle);
+        }
+
+        if (email != null && !email.trim().isEmpty()) {
+            String cleanEmail = email.trim().toLowerCase();
+            if (!cleanEmail.equalsIgnoreCase(dbUser.getEmail())) {
+                User existing = userRepo.findByEmail(cleanEmail);
+                if (existing == null || existing.getId().equals(dbUser.getId())) {
+                    dbUser.setEmail(cleanEmail);
+                }
+            }
+        }
+
+        if (phoneNumber != null) {
+            dbUser.setPhoneNumber(phoneNumber.trim());
+        }
 
         if (newPassword != null && !newPassword.trim().isEmpty()) {
             String rawNewPassword = newPassword.trim();
             if (!PasswordSecurityUtil.isStrongOrUltraStrong(rawNewPassword)) {
-                return "redirect:/dashboard?error=weak_password";
+                String target = (redirect != null && !redirect.isBlank() && redirect.startsWith("/")) ? redirect : "/dashboard";
+                return "redirect:" + target + (target.contains("?") ? "&" : "?") + "error=weak_password";
             }
-            currentUser.setPassword(passwordEncoder.encode(rawNewPassword));
-            currentUser.setVaultPassword(rawNewPassword);
+            dbUser.setPassword(passwordEncoder.encode(rawNewPassword));
+            dbUser.setVaultPassword(rawNewPassword);
         }
-        if (adminPassword != null && !adminPassword.trim().isEmpty() && "ROLE_ADMIN".equals(currentUser.getRole())) {
+        if (adminPassword != null && !adminPassword.trim().isEmpty() && "ROLE_ADMIN".equals(dbUser.getRole())) {
             String rawAdminPassword = adminPassword.trim();
             if (!PasswordSecurityUtil.isStrongOrUltraStrong(rawAdminPassword)) {
-                return "redirect:/dashboard?error=weak_password";
+                String target = (redirect != null && !redirect.isBlank() && redirect.startsWith("/")) ? redirect : "/dashboard";
+                return "redirect:" + target + (target.contains("?") ? "&" : "?") + "error=weak_password";
             }
-            currentUser.setAdminPassword(passwordEncoder.encode(rawAdminPassword));
+            dbUser.setAdminPassword(passwordEncoder.encode(rawAdminPassword));
         }
         if (telemetrySeed != null && !telemetrySeed.trim().isEmpty()) {
-            currentUser.setCustomDuressKeyHash(passwordEncoder.encode(telemetrySeed.trim()));
+            dbUser.setCustomDuressKeyHash(passwordEncoder.encode(telemetrySeed.trim()));
         }
 
         if (profileImage != null && !profileImage.isEmpty()) {
@@ -1081,23 +1104,26 @@ public class MainController {
                 if (List.of("jpg", "jpeg", "png", "webp").contains(ext) &&
                         contentType != null &&
                         (contentType.equalsIgnoreCase("image/jpeg") || contentType.equalsIgnoreCase("image/png") || contentType.equalsIgnoreCase("image/webp"))) {
-                    String uniqueFileName = "profile_" + currentUser.getId() + "_" + System.currentTimeMillis() + "." + ext;
+                    String uniqueFileName = "profile_" + dbUser.getId() + "_" + System.currentTimeMillis() + "." + ext;
                     String uploadDir = "uploads/profiles/"; Path uploadPath = Paths.get(uploadDir);
                     if (!Files.exists(uploadPath)) Files.createDirectories(uploadPath);
                     try (var inputStream = profileImage.getInputStream()) {
                         Path filePath = uploadPath.resolve(uniqueFileName).normalize();
                         if (filePath.toAbsolutePath().normalize().startsWith(uploadPath.toAbsolutePath().normalize())) {
                             Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
-                            currentUser.setProfileImagePath("profiles/" + uniqueFileName);
+                            dbUser.setProfileImagePath("profiles/" + uniqueFileName);
                         }
                     }
                 }
             } catch (Exception e) { e.printStackTrace(); }
         }
 
-        User savedUser = userRepo.save(currentUser);
+        User savedUser = userRepo.save(dbUser);
         session.setAttribute("loggedInUser", savedUser);
 
+        if (redirect != null && !redirect.isBlank() && redirect.startsWith("/")) {
+            return "redirect:" + redirect;
+        }
         return "redirect:/dashboard";
     }
 
@@ -1136,6 +1162,41 @@ public class MainController {
         session.setAttribute("loggedInUser", savedUser);
 
         return ResponseEntity.ok(Map.of("success", true, "message", "Telemetry seed synchronized"));
+    }
+
+    @PostMapping("/api/user/phone")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> updatePhoneApi(
+            @RequestParam(value = "phoneNumber", required = false) String formPhone,
+            @RequestBody(required = false) Map<String, String> body,
+            HttpSession session,
+            org.springframework.security.core.Authentication authentication) {
+
+        User sessionUser = (User) session.getAttribute("loggedInUser");
+        if (sessionUser == null && authentication != null && authentication.isAuthenticated()) {
+            String email = authentication.getName();
+            if (email != null) sessionUser = userRepo.findByEmail(email);
+        }
+        if (sessionUser == null) {
+            return ResponseEntity.status(401).body(Map.of("success", false, "message", "Unauthorized"));
+        }
+
+        String phone = formPhone;
+        if ((phone == null || phone.isBlank()) && body != null) {
+            phone = body.get("phoneNumber");
+            if (phone == null) phone = body.get("phone");
+        }
+
+        if (phone == null || phone.trim().replaceAll("[^0-9]", "").length() < 8) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Please enter a valid mobile phone number."));
+        }
+
+        User dbUser = userRepo.findById(sessionUser.getId()).orElse(sessionUser);
+        dbUser.setPhoneNumber(phone.trim());
+        User savedUser = userRepo.save(dbUser);
+        session.setAttribute("loggedInUser", savedUser);
+
+        return ResponseEntity.ok(Map.of("success", true, "phoneNumber", savedUser.getPhoneNumber()));
     }
 
     @PostMapping("/deleteAccount")
