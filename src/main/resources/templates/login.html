@@ -18,7 +18,7 @@
             --bg-base: #020203;
             --accent-primary: #ffffff;
             --text-primary: #ffffff;
-            --text-muted: #888888;
+            --text-muted: #94a3b8;
             --glass-bg: rgba(10, 10, 12, 0.5);
             --glass-border: rgba(255, 255, 255, 0.08);
             --accent-cyber: #00e5ff;
@@ -78,7 +78,7 @@
             line-height: 0.95; letter-spacing: -3px; margin-bottom: 30px;
             text-shadow: 0 10px 30px rgba(0,0,0,0.5);
         }
-        .hero-text p { font-size: 1.2rem; color: var(--text-muted); font-weight: 300; line-height: 1.6; max-width: 80%; }
+        .hero-text p { font-size: 1.35rem; color: #f1f5f9; font-weight: 400; line-height: 1.65; max-width: 85%; text-shadow: 0 2px 12px rgba(0,0,0,0.7); }
 
         /* Helpers for the Blur Text Effect */
         .blur-word { display: inline-block; will-change: filter, opacity, transform; }
@@ -96,7 +96,7 @@
 
         .card-header { margin-bottom: 30px; }
         .card-header h2 { font-family: 'Space Grotesk'; font-size: 1.5rem; font-weight: 500; letter-spacing: -1px; }
-        .card-header p { font-size: 0.8rem; color: var(--text-muted); margin-top: 5px; }
+        .card-header p { font-size: 0.95rem; color: #cbd5e1; font-weight: 500; margin-top: 6px; }
 
         .btn-google {
             width: 100%; padding: 14px; border: 1px solid rgba(255, 255, 255, 0.15);
@@ -107,14 +107,14 @@
         }
         .btn-google:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.3); }
 
-        .divider { display: flex; align-items: center; text-align: center; margin: 20px 0; color: var(--text-muted); font-size: 0.75rem; letter-spacing: 1px; }
-        .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .divider { display: flex; align-items: center; text-align: center; margin: 22px 0; color: #cbd5e1; font-size: 0.85rem; font-weight: 600; letter-spacing: 1.2px; }
+        .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid rgba(255,255,255,0.22); }
         .divider::before { margin-right: .8em; } .divider::after { margin-left: .8em; }
 
         .input-group { margin-bottom: 25px; }
-        .input-group label { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: #cbd5e1; margin-bottom: 8px; }
+        .input-group label { display: flex; align-items: center; gap: 6px; font-size: 0.92rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.9px; color: #ffffff; margin-bottom: 8px; }
         .input-field { width: 100%; height: 48px; background: rgba(14, 22, 42, 0.85); border: 1px solid rgba(99, 140, 200, 0.35); border-radius: 10px; color: #f8fafc; font-size: 0.95rem; font-weight: 500; padding: 0 16px; outline: none; transition: all 0.25s ease; box-shadow: inset 0 2px 4px rgba(0,0,0,0.25); }
-        .input-field::placeholder { color: #71829d; opacity: 1; font-size: 0.9rem; font-weight: 400; }
+        .input-field::placeholder { color: #94a3b8; opacity: 1; font-size: 0.95rem; font-weight: 400; }
         .input-field:hover { border-color: rgba(99, 140, 255, 0.55); background: rgba(18, 28, 52, 0.9); }
         .input-field:focus { border-color: #00e5ff; background: rgba(20, 32, 60, 0.95); box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.2), 0 0 16px rgba(0, 229, 255, 0.16); }
 
@@ -122,8 +122,8 @@
         .btn-submit:hover { background: #e0f2fe; transform: translateY(-2px); box-shadow: 0 6px 25px rgba(0, 229, 255, 0.4); }
         .btn-submit:focus { outline: none; box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.4); }
 
-        .toggle-link { display: block; text-align: center; margin-top: 25px; font-size: 0.8rem; color: var(--text-muted); text-decoration: none; transition: 0.3s; }
-        .toggle-link:hover { color: white; }
+        .toggle-link { display: block; text-align: center; margin-top: 25px; font-size: 0.92rem; font-weight: 600; letter-spacing: 0.8px; color: #38bdf8; text-decoration: none; transition: all 0.25s ease; }
+        .toggle-link:hover { color: #ffffff; text-shadow: 0 0 12px rgba(56, 189, 248, 0.6); transform: translateY(-1px); }
 
         /* =========================================
            4. SCROLL STACK SECTION
@@ -353,8 +353,8 @@
                     </form>
                     
                     <div style="text-align: center; margin-top: 15px;">
-                        <a href="javascript:void(0)" onclick="openResetModal()" class="forgot-key-link" style="color: var(--accent-cyber); font-size: 0.82rem; text-decoration: none; opacity: 0.85; transition: 0.2s; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 6px;">
-                            <i class="fa-solid fa-key" style="font-size: 0.72rem;"></i> Forgot Decryption Key?
+                        <a href="javascript:void(0)" onclick="openResetModal()" class="forgot-key-link" style="color: var(--accent-cyber); font-size: 0.9rem; text-decoration: none; opacity: 1; transition: 0.2s; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 6px;">
+                            <i class="fa-solid fa-key" style="font-size: 0.78rem;"></i> Forgot Decryption Key?
                         </a>
                     </div>
                     
