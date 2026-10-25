@@ -1,5 +1,7 @@
 package com.example.life;
 
+import com.example.life.sms.SmsDeliveryResult;
+import com.example.life.sms.SmsService;
 import com.razorpay.Order;
 import com.razorpay.RazorpayClient;
 import com.razorpay.Utils;
@@ -33,8 +35,14 @@ public class RazorpayController {
     @Autowired(required = false)
     private JavaMailSender mailSender;
 
+    @Autowired(required = false)
+    private SmsService smsService;
+
     @Value("${spring.mail.username:noreply@lifeos.local}")
     private String senderEmail;
+
+    @Value("${lifeos.checkout.demo-mode:false}")
+    private boolean checkoutDemoMode;
 
     // 1. Frontend calls this to generate an official Order ID before showing the popup
     @PostMapping("/create-order")
@@ -145,7 +153,7 @@ public class RazorpayController {
         return "redirect:/subscription?upgrade=failed";
     }
 
-    // 3. Realistic 2-Factor OTP Generation & Live Dispatch (SMS Simulation + Real Gmail SMTP)
+    // 3. Secure 2-Factor OTP Generation & Live Dispatch (SMS Gateway + Real Gmail SMTP)
     @PostMapping("/send-otp")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> sendOtp(
@@ -158,7 +166,19 @@ public class RazorpayController {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "Unauthorized. Please log in."));
         }
 
+        // 60-Second Resend Cooldown Rate-Limiting
+        Long lastSent = (Long) session.getAttribute("CHECKOUT_OTP_LAST_SENT");
+        if (lastSent != null && (System.currentTimeMillis() - lastSent) < 60000) {
+            long remaining = 60 - ((System.currentTimeMillis() - lastSent) / 1000);
+            Map<String, Object> err = new HashMap<>();
+            err.put("success", false);
+            err.put("message", "Please wait " + remaining + " seconds before requesting a new code.");
+            err.put("cooldownRemaining", remaining);
+            return ResponseEntity.status(429).body(err);
+        }
+
         // Clean and persist phone number if provided
+        String phone = user.getPhoneNumber();
         if (phoneNumber != null && !phoneNumber.trim().isEmpty()) {
             String digitsOnly = phoneNumber.replaceAll("[^0-9]", "");
             if (digitsOnly.length() >= 8) {
@@ -167,7 +187,12 @@ public class RazorpayController {
                 userRepository.save(dbUser);
                 user.setPhoneNumber(digitsOnly);
                 session.setAttribute("loggedInUser", user);
+                phone = digitsOnly;
             }
+        }
+
+        if (phone == null || phone.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "A verified mobile number is required for 2FA."));
         }
 
         String cleanTier = ("COMMANDER".equalsIgnoreCase(tier)) ? "COMMANDER" : "PRO_COMMANDER";
@@ -175,9 +200,17 @@ public class RazorpayController {
         // Generate cryptographic 6-digit OTP
         String otp = String.valueOf(100000 + new SecureRandom().nextInt(900000));
 
+        // Enforce 5-minute expiry & reset failed attempts counter
+        long currentTime = System.currentTimeMillis();
         session.setAttribute("CHECKOUT_OTP", otp);
         session.setAttribute("CHECKOUT_OTP_TIER", cleanTier);
-        session.setAttribute("CHECKOUT_OTP_TIME", System.currentTimeMillis());
+        session.setAttribute("CHECKOUT_OTP_TIME", currentTime);
+        session.setAttribute("CHECKOUT_OTP_LAST_SENT", currentTime);
+        session.setAttribute("CHECKOUT_OTP_ATTEMPTS", 0);
+        session.setAttribute("CHECKOUT_IDENTITY_VERIFIED", false);
+
+        String maskedPhone = maskPhoneNumber(phone);
+        String maskedEmail = maskEmailAddress(user.getEmail());
 
         // Dispatch Real Email via configured Gmail SMTP engine
         String userEmail = user.getEmail();
@@ -186,44 +219,52 @@ public class RazorpayController {
                 SimpleMailMessage mailMessage = new SimpleMailMessage();
                 mailMessage.setTo(userEmail.trim());
                 mailMessage.setFrom(senderEmail != null ? senderEmail : "venisharaval2110@gmail.com");
-                mailMessage.setSubject("LifeOS Security: Your Subscription Upgrade OTP is " + otp);
+                mailMessage.setSubject("LifeOS Security: Your Verification Code");
                 mailMessage.setText(
                     "Hello " + (user.getFullName() != null && !user.getFullName().isEmpty() ? user.getFullName() : "Operator") + ",\n\n" +
-                    "A subscription upgrade to " + cleanTier.replace("_", " ") + " has been initiated on LifeOS.\n\n" +
-                    "Your One-Time Password (OTP) for 2-Factor Authentication is:\n\n" +
+                    "A subscription upgrade request to " + cleanTier.replace("_", " ") + " has been initiated on LifeOS.\n\n" +
+                    "Your One-Time Password (OTP) for identity verification is:\n\n" +
                     "      ==========================\n" +
                     "               " + otp + "\n" +
                     "      ==========================\n\n" +
-                    "This code is strictly valid for 10 minutes.\n" +
-                    "Associated Contact Number: " + (user.getPhoneNumber() != null ? "+91 " + user.getPhoneNumber() : "Not Specified") + "\n\n" +
+                    "This code is strictly valid for 5 minutes.\n" +
+                    "Destination: " + maskedPhone + "\n\n" +
                     "If you did not authorize this request, please secure your LifeOS account immediately.\n\n" +
                     "- LifeOS Overwatch Security Protocol"
                 );
                 mailSender.send(mailMessage);
-                System.out.println("[CHECKOUT-OTP] Real email dispatched to " + userEmail + " with OTP: " + otp);
+                System.out.println("[CHECKOUT-OTP] Real email dispatched to " + userEmail);
             } catch (Exception ex) {
                 System.err.println("[CHECKOUT-OTP] Real email dispatch warning: " + ex.getMessage());
             }
         }
 
+        // Dispatch Genuine SMS via configured SMS Service Gateway
+        if (smsService != null) {
+            try {
+                String smsMessage = "LifeOS Security Code: " + otp + ". Valid for 5 minutes. Do not share this code.";
+                SmsDeliveryResult smsResult = smsService.sendSms(phone, smsMessage);
+                System.out.println("[CHECKOUT-OTP] SMS dispatch status: " + smsResult.isDelivered() + " (provider: " + smsResult.getProvider() + ")");
+            } catch (Exception ex) {
+                System.err.println("[CHECKOUT-OTP] SMS dispatch error: " + ex.getMessage());
+            }
+        }
+
+        // Return clean security response without OTP disclosure
         Map<String, Object> response = new HashMap<>();
         response.put("success", true);
-        response.put("otp", otp);
         response.put("tier", cleanTier);
-        response.put("email", user.getEmail());
-        
-        String phone = user.getPhoneNumber();
-        String maskedPhone = (phone != null && phone.length() >= 4)
-                ? "+91 " + phone.substring(0, 2) + "******" + phone.substring(phone.length() - 2)
-                : (phone != null ? "+91 " + phone : "+91 Registered Mobile");
-        response.put("phone", phone);
+        response.put("maskedEmail", maskedEmail);
         response.put("maskedPhone", maskedPhone);
-        response.put("message", "Authorization OTP dispatched to your mobile and email.");
+        response.put("cooldownSeconds", 60);
+        response.put("expirySeconds", 300);
+        response.put("demoMode", checkoutDemoMode);
+        response.put("message", "Verification code sent to your verified contact details.");
 
         return ResponseEntity.ok(response);
     }
 
-    // 4. Verify 2-Factor OTP and Upgrade Subscription Tier in Database
+    // 4. Verify 2-Factor OTP Challenge
     @PostMapping("/verify-otp")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> verifyOtp(
@@ -239,22 +280,45 @@ public class RazorpayController {
         String storedOtp = (String) session.getAttribute("CHECKOUT_OTP");
         Long storedTime = (Long) session.getAttribute("CHECKOUT_OTP_TIME");
         String storedTier = (String) session.getAttribute("CHECKOUT_OTP_TIER");
+        Integer attempts = (Integer) session.getAttribute("CHECKOUT_OTP_ATTEMPTS");
 
         if (storedOtp == null || storedTime == null) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "No active OTP request found. Please request a new OTP."));
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "No active verification challenge found. Please request a new code."));
         }
 
-        // Expire after 10 minutes (600,000 ms)
-        if (System.currentTimeMillis() - storedTime > 600000) {
+        // Strict 5-Minute Expiry (300,000 ms)
+        if (System.currentTimeMillis() - storedTime > 300000) {
             session.removeAttribute("CHECKOUT_OTP");
             session.removeAttribute("CHECKOUT_OTP_TIME");
             session.removeAttribute("CHECKOUT_OTP_TIER");
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "OTP has expired. Please request a new OTP."));
+            session.removeAttribute("CHECKOUT_OTP_ATTEMPTS");
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Verification code has expired. Please request a new code."));
         }
 
+        // Enforce Maximum 5 Failed Attempts Lockout
+        if (attempts == null) attempts = 0;
+        attempts++;
+        session.setAttribute("CHECKOUT_OTP_ATTEMPTS", attempts);
+
         if (submittedOtp == null || !submittedOtp.trim().equals(storedOtp.trim())) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Invalid OTP code. Please enter the valid code sent to your phone/email."));
+            int remaining = Math.max(0, 5 - attempts);
+            if (remaining == 0) {
+                // Invalidate challenge upon exceeding max attempts
+                session.removeAttribute("CHECKOUT_OTP");
+                session.removeAttribute("CHECKOUT_OTP_TIME");
+                session.removeAttribute("CHECKOUT_OTP_TIER");
+                session.removeAttribute("CHECKOUT_OTP_ATTEMPTS");
+                return ResponseEntity.status(429).body(Map.of("success", false, "message", "Maximum verification attempts exceeded. Challenge invalidated. Please request a new code."));
+            }
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Invalid verification code. " + remaining + " attempts remaining."));
         }
+
+        // Single-Use Consumption: challenge immediately invalidated upon verification
+        session.removeAttribute("CHECKOUT_OTP");
+        session.removeAttribute("CHECKOUT_OTP_TIME");
+        session.removeAttribute("CHECKOUT_OTP_ATTEMPTS");
+        session.setAttribute("CHECKOUT_IDENTITY_VERIFIED", true);
+        session.setAttribute("CHECKOUT_VERIFIED_TIER", storedTier);
 
         // Target Tier resolution
         String tierToApply = (storedTier != null && !storedTier.isBlank()) ? storedTier : requestedTier;
@@ -262,27 +326,57 @@ public class RazorpayController {
                 ? SubscriptionTier.COMMANDER 
                 : SubscriptionTier.PRO_COMMANDER;
 
-        User dbUser = userRepository.findById(user.getId()).orElse(user);
-        dbUser.setSubscriptionTier(targetTier);
-        dbUser.setBillingActive(true);
-        String paymentId = "pay_otp_" + Long.toHexString(System.currentTimeMillis()).toUpperCase();
-        dbUser.setRazorpayPaymentId(paymentId);
-        userRepository.save(dbUser);
+        if (checkoutDemoMode) {
+            // Demo mode: Explicitly activate demo subscription in DB
+            User dbUser = userRepository.findById(user.getId()).orElse(user);
+            dbUser.setSubscriptionTier(targetTier);
+            dbUser.setBillingActive(true);
+            String paymentId = "demo_" + Long.toHexString(System.currentTimeMillis()).toUpperCase();
+            dbUser.setRazorpayPaymentId(paymentId);
+            userRepository.save(dbUser);
+            session.setAttribute("loggedInUser", dbUser);
 
-        session.setAttribute("loggedInUser", dbUser);
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", true);
+            response.put("mode", "DEMO");
+            response.put("tier", targetTier.name());
+            response.put("paymentId", paymentId);
+            response.put("message", "Demo subscription activated — no real payment processed.");
+            response.put("redirectUrl", "/dashboard?upgrade=demo_success");
+            return ResponseEntity.ok(response);
+        } else {
+            // Standard Production Mode: Identity verification succeeded; advance to Razorpay checkout
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", true);
+            response.put("mode", "PAYMENT");
+            response.put("tier", targetTier.name());
+            response.put("message", "Identity verified successfully. Proceeding to secure payment.");
+            return ResponseEntity.ok(response);
+        }
+    }
 
-        // Clear session OTP attributes
-        session.removeAttribute("CHECKOUT_OTP");
-        session.removeAttribute("CHECKOUT_OTP_TIME");
-        session.removeAttribute("CHECKOUT_OTP_TIER");
+    private String maskPhoneNumber(String phone) {
+        if (phone == null || phone.isBlank()) {
+            return "+91 ******0000";
+        }
+        String digits = phone.replaceAll("[^0-9]", "");
+        if (digits.length() < 4) {
+            return "+91 ******" + digits;
+        }
+        String last4 = digits.substring(digits.length() - 4);
+        return "+91 ******" + last4;
+    }
 
-        Map<String, Object> response = new HashMap<>();
-        response.put("success", true);
-        response.put("tier", targetTier.name());
-        response.put("paymentId", paymentId);
-        response.put("message", "Payment authorized successfully. Upgraded to " + targetTier.name());
-        response.put("redirectUrl", "/dashboard?upgrade=success");
-
-        return ResponseEntity.ok(response);
+    private String maskEmailAddress(String email) {
+        if (email == null || email.isBlank() || !email.contains("@")) {
+            return "u***@example.com";
+        }
+        String[] parts = email.split("@", 2);
+        String name = parts[0];
+        String domain = parts[1];
+        if (name.length() <= 1) {
+            return name + "***@" + domain;
+        }
+        return name.charAt(0) + "***@" + domain;
     }
 }

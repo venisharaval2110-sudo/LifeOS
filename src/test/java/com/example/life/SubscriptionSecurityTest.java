@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Collections;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -276,8 +277,8 @@ public class SubscriptionSecurityTest {
     }
 
     @Test
-    @DisplayName("API /api/checkout/send-otp generates dynamic 6-digit OTP and stores in session")
-    public void testSendOtpSuccess() throws Exception {
+    @DisplayName("API /api/checkout/send-otp: Zero OTP disclosure on frontend; dynamic 6-digit OTP held strictly in session")
+    public void testSendOtpSuccessZeroExposure() throws Exception {
         mockMvc.perform(post("/api/checkout/send-otp")
                 .param("tier", "PRO_COMMANDER")
                 .param("phoneNumber", "9898440985")
@@ -285,16 +286,35 @@ public class SubscriptionSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.tier").value("PRO_COMMANDER"))
-                .andExpect(jsonPath("$.otp").isNotEmpty())
-                .andExpect(jsonPath("$.phone").value("9898440985"));
+                .andExpect(jsonPath("$.otp").doesNotExist()) // Zero OTP disclosure!
+                .andExpect(jsonPath("$.maskedPhone").value(containsString("******0985")))
+                .andExpect(jsonPath("$.maskedEmail").exists())
+                .andExpect(jsonPath("$.cooldownSeconds").value(60))
+                .andExpect(jsonPath("$.expirySeconds").value(300));
 
         assertNotNull(session.getAttribute("CHECKOUT_OTP"));
         assertEquals(6, session.getAttribute("CHECKOUT_OTP").toString().length());
+        assertNotNull(session.getAttribute("CHECKOUT_OTP_TIME"));
+        assertNotNull(session.getAttribute("CHECKOUT_OTP_LAST_SENT"));
     }
 
     @Test
-    @DisplayName("API /api/checkout/verify-otp validates OTP, upgrades tier, and sets billingActive=true")
-    public void testVerifyOtpSuccess() throws Exception {
+    @DisplayName("API /api/checkout/send-otp enforces 60-second cooldown rate limit")
+    public void testSendOtpRateLimitCooldown() throws Exception {
+        session.setAttribute("CHECKOUT_OTP_LAST_SENT", System.currentTimeMillis() - 20000); // sent 20s ago
+
+        mockMvc.perform(post("/api/checkout/send-otp")
+                .param("tier", "PRO_COMMANDER")
+                .param("phoneNumber", "9898440985")
+                .session(session))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(containsString("Please wait")));
+    }
+
+    @Test
+    @DisplayName("API /api/checkout/verify-otp standard mode: validates OTP, consumes challenge, marks identity verified without premature tier upgrade")
+    public void testVerifyOtpStandardPaymentMode() throws Exception {
         session.setAttribute("CHECKOUT_OTP", "654321");
         session.setAttribute("CHECKOUT_OTP_TIME", System.currentTimeMillis());
         session.setAttribute("CHECKOUT_OTP_TIER", "PRO_COMMANDER");
@@ -305,17 +325,21 @@ public class SubscriptionSecurityTest {
                 .session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.tier").value("PRO_COMMANDER"))
-                .andExpect(jsonPath("$.redirectUrl").value("/dashboard?upgrade=success"));
+                .andExpect(jsonPath("$.mode").value("PAYMENT"))
+                .andExpect(jsonPath("$.tier").value("PRO_COMMANDER"));
 
+        // Single-use challenge consumed
+        assertNull(session.getAttribute("CHECKOUT_OTP"));
+        assertNull(session.getAttribute("CHECKOUT_OTP_TIME"));
+        assertEquals(true, session.getAttribute("CHECKOUT_IDENTITY_VERIFIED"));
+
+        // User must NOT be activated in DB until Razorpay payment succeeds
         User refreshed = userRepo.findById(testUser.getId()).orElseThrow();
-        assertEquals(SubscriptionTier.PRO_COMMANDER, refreshed.getSubscriptionTier());
-        assertTrue(refreshed.isBillingActive());
-        assertNotNull(refreshed.getRazorpayPaymentId());
+        assertFalse(refreshed.isBillingActive());
     }
 
     @Test
-    @DisplayName("API /api/checkout/verify-otp rejects incorrect OTP with 400 Bad Request")
+    @DisplayName("API /api/checkout/verify-otp rejects incorrect OTP with 400 Bad Request and decrements attempts")
     public void testVerifyOtpInvalidCode() throws Exception {
         session.setAttribute("CHECKOUT_OTP", "654321");
         session.setAttribute("CHECKOUT_OTP_TIME", System.currentTimeMillis());
@@ -326,9 +350,45 @@ public class SubscriptionSecurityTest {
                 .param("tier", "PRO_COMMANDER")
                 .session(session))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false));
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(containsString("4 attempts remaining")));
 
         User refreshed = userRepo.findById(testUser.getId()).orElseThrow();
         assertNotEquals(SubscriptionTier.PRO_COMMANDER, refreshed.getSubscriptionTier());
+    }
+
+    @Test
+    @DisplayName("API /api/checkout/verify-otp rejects expired OTP (> 5 minutes)")
+    public void testVerifyOtpExpiredCode() throws Exception {
+        session.setAttribute("CHECKOUT_OTP", "654321");
+        session.setAttribute("CHECKOUT_OTP_TIME", System.currentTimeMillis() - 350000); // 350 seconds old
+        session.setAttribute("CHECKOUT_OTP_TIER", "PRO_COMMANDER");
+
+        mockMvc.perform(post("/api/checkout/verify-otp")
+                .param("otp", "654321")
+                .session(session))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(containsString("expired")));
+    }
+
+    @Test
+    @DisplayName("API /api/checkout/verify-otp locks out after 5 consecutive failed attempts")
+    public void testVerifyOtpMaxAttemptsLockout() throws Exception {
+        session.setAttribute("CHECKOUT_OTP", "654321");
+        session.setAttribute("CHECKOUT_OTP_TIME", System.currentTimeMillis());
+        session.setAttribute("CHECKOUT_OTP_TIER", "PRO_COMMANDER");
+        session.setAttribute("CHECKOUT_OTP_ATTEMPTS", 4); // 4 attempts already made
+
+        // 5th failed attempt should trigger lockout
+        mockMvc.perform(post("/api/checkout/verify-otp")
+                .param("otp", "111111")
+                .session(session))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(containsString("Maximum verification attempts exceeded")));
+
+        // Challenge destroyed from session
+        assertNull(session.getAttribute("CHECKOUT_OTP"));
     }
 }
