@@ -7,6 +7,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.HandlerInterceptor;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -65,6 +66,70 @@ public class WebConfig implements WebMvcConfigurer {
                     }
                 }
                 return true;
+            }
+        });
+
+        // ========================================================
+        // 3. SECURE VAULT AUTO-LOCK INTERCEPTOR
+        // Automatically locks the Digital Vault server-side whenever
+        // the user navigates outside the protected vault perimeter.
+        // ========================================================
+        registry.addInterceptor(new HandlerInterceptor() {
+            @Override
+            public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+                String path = request.getRequestURI();
+                if (path == null) return true;
+
+                // Strip context path if present
+                String contextPath = request.getContextPath();
+                if (contextPath != null && !contextPath.isEmpty() && path.startsWith(contextPath)) {
+                    path = path.substring(contextPath.length());
+                }
+
+                // Skip static assets, bundles, scripts, styles, media, and error dispatchers
+                if (path.startsWith("/css/") || path.startsWith("/js/") || path.startsWith("/images/")
+                        || path.startsWith("/assets/") || path.startsWith("/uploads/") || path.startsWith("/downloads/")
+                        || path.equals("/favicon.ico") || path.equals("/error") || path.contains(".")) {
+                    return true;
+                }
+
+                // If path is outside the Digital Vault area, invalidate vault unlock state
+                if (!isVaultPerimeterPath(path)) {
+                    HttpSession session = request.getSession(false);
+                    if (session != null && (Boolean.TRUE.equals(session.getAttribute("vault_unlocked")) || Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")))) {
+                        session.removeAttribute("vaultUnlocked");
+                        session.removeAttribute("vault_unlocked");
+                        session.removeAttribute("active_vault_module");
+                        session.removeAttribute("isFakeVault");
+                    }
+                }
+                return true;
+            }
+
+            private boolean isVaultPerimeterPath(String path) {
+                // 1. Digital vault main views and sub-module pages
+                if (path.startsWith("/digital")) return true;
+                if (path.equals("/identity") || path.equals("/secrets") || path.equals("/subs") || path.equals("/assets")) return true;
+                if (path.equals("/pocket-lawyer") || path.equals("/vault-lock") || path.equals("/lockVault") || path.equals("/unlockVault")) return true;
+
+                // 2. Vault action endpoints (documents, cards, secrets, subscriptions, assets)
+                if (path.startsWith("/deleteDoc/") || path.equals("/renameDoc") || path.equals("/exportBills")
+                        || path.equals("/uploadDocument") || path.startsWith("/api/files/") || path.equals("/file-logs")
+                        || path.startsWith("/api/audit/")) {
+                    return true;
+                }
+                if (path.startsWith("/deleteCard/") || path.equals("/addCard")) return true;
+                if (path.startsWith("/deleteSecret/") || path.equals("/addSecret")) return true;
+                if (path.startsWith("/deleteSub/") || path.equals("/addSub")) return true;
+                if (path.startsWith("/deleteAsset/") || path.equals("/addAsset")) return true;
+
+                // 3. Background API and AJAX endpoints (must never trigger auto-lock)
+                if (path.startsWith("/api/")) return true;
+
+                // 4. User profile update from modal (stays on current page)
+                if (path.equals("/updateProfile")) return true;
+
+                return false;
             }
         });
     }

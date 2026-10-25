@@ -74,7 +74,7 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
         promptBuilder.append("CRITICAL INSTRUCTION: DO NOT list or summarize all features of LifeOS 2.0 unless the user EXPLICITLY asks 'what are the features' or 'how does this website work'. If they ask about one specific feature (e.g. Digital Vault), ONLY talk about that feature. Do not offer unprompted summaries of the entire system.\n\n");
         
         promptBuilder.append("VAULT ACCESS RULE (CRITICAL):\n");
-        boolean isVaultUnlockedInSession = session != null && Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
+        boolean isVaultUnlockedInSession = session != null && (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked")));
         boolean effectiveVaultAccess = vaultAccessGranted && isVaultUnlockedInSession;
         if (effectiveVaultAccess) {
             promptBuilder.append("Vault Access is ON. You may answer questions about the user's personal data using the context provided below.\n");
@@ -293,7 +293,7 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
 
     private String executeTool(String name, Map<String, Object> args, Long userId, HttpSession session) {
         if (!"generate_image".equals(name)) {
-            boolean vaultUnlocked = session != null && Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
+            boolean vaultUnlocked = session != null && (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked")));
             if (!vaultUnlocked) {
                 return "{\"error\": \"Vault Access is OFF. Instruct the user to turn on Vault Access to proceed.\"}";
             }

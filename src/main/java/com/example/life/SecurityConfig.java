@@ -89,6 +89,15 @@ public class SecurityConfig {
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/?logout=true")
                 .invalidateHttpSession(true)
+                .addLogoutHandler((request, response, authentication) -> {
+                    jakarta.servlet.http.HttpSession session = request.getSession(false);
+                    if (session != null) {
+                        session.removeAttribute("vaultUnlocked");
+                        session.removeAttribute("vault_unlocked");
+                        session.removeAttribute("active_vault_module");
+                        session.removeAttribute("isFakeVault");
+                    }
+                })
                 .permitAll()
             )
             .exceptionHandling(exception -> exception

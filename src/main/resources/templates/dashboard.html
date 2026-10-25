@@ -2807,7 +2807,7 @@ async function verifyVaultPin() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'same-origin',
-            body: JSON.stringify({ password: pin, pin: pin })
+            body: JSON.stringify({ password: pin, pin: pin, redirectUrl: vaultNavDestination })
         });
         
         const data = await res.json();

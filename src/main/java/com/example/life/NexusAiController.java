@@ -286,7 +286,9 @@ public class NexusAiController {
     @PostMapping("/lock-vault")
     public ResponseEntity<Map<String, Object>> lockVaultNexus(HttpSession session) {
         if (session != null) {
+            session.removeAttribute("vaultUnlocked");
             session.removeAttribute("vault_unlocked");
+            session.setAttribute("vaultUnlocked", false);
             session.setAttribute("vault_unlocked", false);
         }
         return ResponseEntity.ok(Map.of("success", true));
@@ -299,7 +301,7 @@ public class NexusAiController {
         boolean wantVoiceReply = "true".equalsIgnoreCase(voiceReplyStr);
         String vaultAccessStr = request.get("vaultAccessGranted");
         boolean vaultAccessRequested = "true".equalsIgnoreCase(vaultAccessStr);
-        boolean isVaultUnlockedInSession = session != null && Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
+        boolean isVaultUnlockedInSession = session != null && (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked")));
         boolean vaultAccessGranted = vaultAccessRequested && isVaultUnlockedInSession;
         
         String responseText = null;

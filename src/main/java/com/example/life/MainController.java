@@ -6,6 +6,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.util.StringUtils;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.core.io.Resource;
@@ -15,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import java.io.PrintWriter;
@@ -159,7 +161,9 @@ public class MainController {
 
     @GetMapping("/lockVault")
     public String lockVault(HttpSession session) {
+        session.removeAttribute("vaultUnlocked");
         session.removeAttribute("vault_unlocked");
+        session.removeAttribute("active_vault_module");
         session.removeAttribute("isFakeVault");
         return "redirect:/dashboard";
     }
@@ -542,6 +546,23 @@ public class MainController {
         if (pin == null) pin = "";
         pin = pin.trim();
 
+        // Determine destination target module
+        String redirectUrl = request.get("redirectUrl");
+        if (redirectUrl == null) redirectUrl = request.get("destination");
+        String module = request.get("module");
+
+        String targetModule = "FILES";
+        if (module != null && !module.isBlank()) {
+            targetModule = module;
+        } else if (redirectUrl != null && !redirectUrl.isBlank()) {
+            if (redirectUrl.contains("/identity")) targetModule = "IDENTITY";
+            else if (redirectUrl.contains("/secrets")) targetModule = "SECRETS";
+            else if (redirectUrl.contains("/subs")) targetModule = "SUBS";
+            else if (redirectUrl.contains("/assets")) targetModule = "ASSETS";
+            else if (redirectUrl.contains("/pocket-lawyer")) targetModule = "LAWYER";
+            else if (redirectUrl.contains("/digital")) targetModule = "FILES";
+        }
+
         // --- DURESS PROTOCOL INTERCEPTOR ---
         // Condition 1: Universal fallback pattern (any 4 repeating digits: 0000, 1111, 7777, etc.)
         // Condition 2: Custom user-defined stealth key matching customDuressKeyHash
@@ -557,7 +578,9 @@ public class MainController {
         }
 
         if (isDuress) {
+            session.setAttribute("vaultUnlocked", true);
             session.setAttribute("vault_unlocked", true);
+            session.setAttribute("active_vault_module", targetModule);
             session.setAttribute("isFakeVault", true);
             logRepo.save(new SecurityLog("Duress Protocol activated: Stealth key override triggered for " + dbUser.getEmail(), "CRIT", dbUser));
             return ResponseEntity.ok(Map.of("success", true));
@@ -570,7 +593,9 @@ public class MainController {
             if (!PasswordSecurityUtil.isStrongOrUltraStrong(pin)) {
                 return ResponseEntity.ok(Map.of("success", false, "error", "WEAK_PASSWORD", "message", "Strong or Ultra Strong password required to access Digital Vault."));
             }
+            session.setAttribute("vaultUnlocked", true);
             session.setAttribute("vault_unlocked", true);
+            session.setAttribute("active_vault_module", targetModule);
             session.setAttribute("isFakeVault", false);
             return ResponseEntity.ok(Map.of("success", true));
         }
@@ -582,8 +607,12 @@ public class MainController {
     @ResponseBody
     public ResponseEntity<Map<String, Object>> lockVaultApi(HttpSession session) {
         if (session != null) {
+            session.removeAttribute("vaultUnlocked");
             session.removeAttribute("vault_unlocked");
+            session.removeAttribute("active_vault_module");
+            session.removeAttribute("isFakeVault");
             session.setAttribute("vault_unlocked", false);
+            session.setAttribute("vaultUnlocked", false);
         }
         return ResponseEntity.ok(Map.of("success", true));
     }
@@ -609,7 +638,9 @@ public class MainController {
         }
 
         if (isDuress) {
+            session.setAttribute("vaultUnlocked", true);
             session.setAttribute("vault_unlocked", true);
+            session.setAttribute("active_vault_module", "FILES");
             session.setAttribute("isFakeVault", true);
             logRepo.save(new SecurityLog("Duress Protocol activated: Stealth key override triggered for " + dbUser.getEmail(), "CRIT", dbUser));
             return "redirect:/digital";
@@ -623,7 +654,9 @@ public class MainController {
                 model.addAttribute("error", "Access Denied: Strong or Ultra Strong password required.");
                 return "vault_lock";
             }
+            session.setAttribute("vaultUnlocked", true);
             session.setAttribute("vault_unlocked", true);
+            session.setAttribute("active_vault_module", "FILES");
             session.setAttribute("isFakeVault", false);
             return "redirect:/digital";
         }
@@ -692,7 +725,9 @@ public class MainController {
     public String dashboardPage(HttpSession session, Model model) {
         User u = (User) session.getAttribute("loggedInUser");
         if(u==null) return "redirect:/";
+        session.removeAttribute("vaultUnlocked");
         session.removeAttribute("vault_unlocked");
+        session.removeAttribute("active_vault_module");
         session.removeAttribute("isFakeVault");
 
         User dbUser = userRepo.findById(u.getId()).orElse(null);
@@ -825,18 +860,83 @@ public class MainController {
         return ResponseEntity.notFound().build();
     }
 
-    @GetMapping({"/digital", "/digital-vault", "/digital-vault-dashboard"})
-    public String digitalPage(@RequestParam(name = "folder", required = false) String folder, @RequestParam(name = "sortBy", required = false, defaultValue = "date") String sortBy, HttpSession session, Model model) {
+    public String digitalPage(String folder,
+                              String sortBy,
+                              String redirectParam,
+                              HttpServletRequest request,
+                              HttpSession session,
+                              Model model) {
         User user = (User) session.getAttribute("loggedInUser");
+        if (user == null) {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
+                String email = null;
+                Object principal = auth.getPrincipal();
+                if (principal instanceof UserDetails) {
+                    email = ((UserDetails) principal).getUsername();
+                } else if (principal instanceof OAuth2User) {
+                    email = ((OAuth2User) principal).getAttribute("email");
+                } else {
+                    email = auth.getName();
+                }
+                if (email != null) {
+                    user = userRepo.findByEmail(email);
+                    if (user != null) {
+                        session.setAttribute("loggedInUser", user);
+                    }
+                }
+            }
+        }
         if (user == null) return "redirect:/";
 
-        boolean isUnlocked = Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
-        boolean isVaultLocked = !isUnlocked;
+        String redirect = redirectParam;
+        if (redirect == null || redirect.isBlank()) {
+            redirect = request.getParameter("redirect");
+        }
+
+        // Determine destination module
+        String targetModule = "FILES";
+        String targetModuleName = "Digital Vault";
+        if (redirect != null && !redirect.isBlank()) {
+            if (redirect.contains("/identity")) {
+                targetModule = "IDENTITY";
+                targetModuleName = "Identity Matrix";
+            } else if (redirect.contains("/secrets")) {
+                targetModule = "SECRETS";
+                targetModuleName = "Credential Locker";
+            } else if (redirect.contains("/subs")) {
+                targetModule = "SUBS";
+                targetModuleName = "Subscriptions";
+            } else if (redirect.contains("/assets")) {
+                targetModule = "ASSETS";
+                targetModuleName = "Physical Assets";
+            } else if (redirect.contains("/pocket-lawyer")) {
+                targetModule = "LAWYER";
+                targetModuleName = "Pocket Lawyer AI";
+            }
+        }
+        model.addAttribute("targetModuleName", targetModuleName);
+
+        boolean isVaultUnlocked = Boolean.TRUE.equals(session.getAttribute("vaultUnlocked"))
+                || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
+
+        if (isVaultUnlocked) {
+            session.setAttribute("vaultUnlocked", true);
+            session.setAttribute("vault_unlocked", true);
+        }
+
+        boolean isVaultLocked = !isVaultUnlocked;
         model.addAttribute("isVaultLocked", isVaultLocked);
 
         if (isVaultLocked) {
             return "digital";
         }
+
+        // If target was another protected sub-module and is already authorized for that module, forward directly
+        if (!"FILES".equals(targetModule) && redirect != null && !redirect.isBlank() && !redirect.contains("/digital") && !redirect.contains("/digital-vault")) {
+            return "redirect:" + redirect;
+        }
+
         Boolean isFake = (Boolean) session.getAttribute("isFakeVault");
         if (isFake != null && isFake) {
             model.addAttribute("documents", Collections.emptyList());
@@ -1018,22 +1118,290 @@ public class MainController {
     @GetMapping("/deleteDoc/{id}") public String deleteDocSafeRedirect() { return "redirect:/digital"; }
     @PostMapping("/renameDoc") public String renameDoc(@RequestParam("id") Long id, @RequestParam("newName") String newName, HttpSession s) { User u = (User) s.getAttribute("loggedInUser"); if(u!=null) docService.rename(id, newName, u); return "redirect:/digital"; }
     @GetMapping("/exportBills") public void exportBills(HttpServletResponse response, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if (user != null) { if (!featureAccessService.hasCommanderAccess(user)) { try { response.sendRedirect("/subscription?error=upgrade_required&feature=scanner"); } catch (Exception ignored) {} return; } try { List<Document> bills = docRepo.findByUserIdAndCategory(user.getId(), "BILL"); response.setContentType("text/csv"); response.setHeader("Content-Disposition", "attachment; filename=\"My_Bills.csv\""); PrintWriter writer = response.getWriter(); writer.println("Bill Name,Amount,Status,Due Date"); for (Document bill : bills) { writer.printf("%s,%s,%s,%s%n", bill.getFileName(), bill.getAmount(), bill.getStatus(), bill.getDueDate()); } } catch (Exception e) { e.printStackTrace(); } } }
-    @GetMapping("/digital/identity") public String identityPage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; if (!Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) return "redirect:/digital-vault?redirect=/digital/identity"; Boolean isFake = (Boolean) session.getAttribute("isFakeVault"); if (isFake != null && isFake) { model.addAttribute("cards", Collections.emptyList()); return "identity"; } model.addAttribute("cards", cardRepo.findByUserId(user.getId())); return "identity"; }
-    @PostMapping("/addCard") public String addCard(@RequestParam String cardName, @RequestParam String cardHolder, @RequestParam String cardNumber, @RequestParam String expiryDate, @RequestParam String colorTheme, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if (user != null) { IdentityCard card = new IdentityCard(); card.setCardName(cardName); card.setCardHolder(cardHolder); card.setCardNumber(cardNumber); card.setExpiryDate(expiryDate); card.setColorTheme(colorTheme); card.setUser(user); cardRepo.save(card); } return "redirect:/digital/identity"; }
-    @PostMapping("/deleteCard/{id}") public String deleteCard(@PathVariable Long id, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if(user != null) { cardRepo.findById(id).ifPresent(card -> { if(card.getUser() != null && card.getUser().getId().equals(user.getId())) cardRepo.delete(card); }); } return "redirect:/digital/identity"; }
-    @GetMapping("/deleteCard/{id}") public String deleteCardSafeRedirect() { return "redirect:/digital/identity"; }
-    @GetMapping("/digital/secrets") public String secretsPage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; if (!Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) return "redirect:/digital-vault?redirect=/digital/secrets"; Boolean isFake = (Boolean) session.getAttribute("isFakeVault"); if (isFake != null && isFake) { model.addAttribute("secrets", Collections.emptyList()); return "secrets"; } model.addAttribute("secrets", credRepo.findByUserId(user.getId())); return "secrets"; }
-    @PostMapping("/addSecret") public String addSecret(@RequestParam String title, @RequestParam(required=false) String username, @RequestParam String secretValue, @RequestParam String category, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if (user != null) { Credential c = new Credential(); c.setTitle(title); c.setUsername(username); c.setSecretValue(secretValue); c.setCategory(category); c.setUser(user); credRepo.save(c); } return "redirect:/digital/secrets"; }
-    @PostMapping("/deleteSecret/{id}") public String deleteSecret(@PathVariable Long id, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if(user != null) { credRepo.findById(id).ifPresent(c -> { if(c.getUser() != null && c.getUser().getId().equals(user.getId())) credRepo.delete(c); }); } return "redirect:/digital/secrets"; }
-    @GetMapping("/deleteSecret/{id}") public String deleteSecretSafeRedirect() { return "redirect:/digital/secrets"; }
-    @GetMapping("/digital/subs") public String subsPage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; if (!Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) return "redirect:/digital-vault?redirect=/digital/subs"; Boolean isFake = (Boolean) session.getAttribute("isFakeVault"); if (isFake != null && isFake) { model.addAttribute("subscriptions", Collections.emptyList()); model.addAttribute("totalMonthly", 0.0); return "subs"; } List<Subscription> subs = subRepo.findByUserId(user.getId()); double totalMonthly = financialService.selectMonthlySubscriptionBurn(subs); model.addAttribute("subscriptions", subs); model.addAttribute("totalMonthly", totalMonthly); return "subs"; }
-    @PostMapping("/addSub") public String addSub(@RequestParam String serviceName, @RequestParam Double cost, @RequestParam String nextBillingDate, @RequestParam String cycle, @RequestParam String icon, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if (user != null) { Subscription s = new Subscription(); s.setServiceName(serviceName); s.setCost(cost); s.setNextBillingDate(LocalDate.parse(nextBillingDate)); s.setCycle(cycle); s.setIcon(icon); s.setUser(user); subRepo.save(s); } return "redirect:/digital/subs"; }
-    @PostMapping("/deleteSub/{id}") public String deleteSub(@PathVariable Long id, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if(user != null) { subRepo.findById(id).ifPresent(s -> { if(s.getUser() != null && s.getUser().getId().equals(user.getId())) subRepo.delete(s); }); } return "redirect:/digital/subs"; }
-    @GetMapping("/deleteSub/{id}") public String deleteSubSafeRedirect() { return "redirect:/digital/subs"; }
-    @GetMapping("/digital/assets") public String assetsPage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; if (!Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) return "redirect:/digital-vault?redirect=/digital/assets"; Boolean isFake = (Boolean) session.getAttribute("isFakeVault"); if (isFake != null && isFake) { model.addAttribute("assets", Collections.emptyList()); model.addAttribute("totalValue", 0.0); return "assets"; } List<PhysicalAsset> assets = assetRepo.findByUserId(user.getId()); double totalValue = financialService.selectTotalAssetValue(assets); model.addAttribute("assets", assets); model.addAttribute("totalValue", totalValue); return "assets"; }
-    @PostMapping("/addAsset") public String addAsset(@RequestParam String name, @RequestParam String category, @RequestParam String serialNumber, @RequestParam Double purchasePrice, @RequestParam String purchaseDate, @RequestParam String warrantyExpiry, @RequestParam String icon, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if (user != null) { PhysicalAsset asset = new PhysicalAsset(); asset.setName(name); asset.setCategory(category); asset.setSerialNumber(serialNumber); asset.setPurchasePrice(purchasePrice); asset.setPurchaseDate(LocalDate.parse(purchaseDate)); asset.setWarrantyExpiry(LocalDate.parse(warrantyExpiry)); asset.setIcon(icon); asset.setUser(user); assetRepo.save(asset); } return "redirect:/digital/assets"; }
-    @PostMapping("/deleteAsset/{id}") public String deleteAsset(@PathVariable Long id, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if(user != null) { assetRepo.findById(id).ifPresent(a -> { if(a.getUser() != null && a.getUser().getId().equals(user.getId())) assetRepo.delete(a); }); } return "redirect:/digital/assets"; }
-    @GetMapping("/deleteAsset/{id}") public String deleteAssetSafeRedirect() { return "redirect:/digital/assets"; }
+    @GetMapping("/digital/identity")
+    public String identityPage(HttpSession session, Model model) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user == null) {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
+                String email = null;
+                Object principal = auth.getPrincipal();
+                if (principal instanceof UserDetails) {
+                    email = ((UserDetails) principal).getUsername();
+                } else if (principal instanceof OAuth2User) {
+                    email = ((OAuth2User) principal).getAttribute("email");
+                } else {
+                    email = auth.getName();
+                }
+                if (email != null) {
+                    user = userRepo.findByEmail(email);
+                    if (user != null) {
+                        session.setAttribute("loggedInUser", user);
+                    }
+                }
+            }
+        }
+        if (user == null) return "redirect:/";
+        boolean isUnlocked = Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
+        if (!isUnlocked) return "redirect:/digital-vault?redirect=/digital/identity";
+        Boolean isFake = (Boolean) session.getAttribute("isFakeVault");
+        if (isFake != null && isFake) {
+            model.addAttribute("cards", Collections.emptyList());
+            return "identity";
+        }
+        model.addAttribute("cards", cardRepo.findByUserId(user.getId()));
+        return "identity";
+    }
+
+    @PostMapping("/addCard")
+    public String addCard(@RequestParam String cardName, @RequestParam String cardHolder, @RequestParam String cardNumber, @RequestParam String expiryDate, @RequestParam String colorTheme, HttpSession session) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user != null) {
+            IdentityCard card = new IdentityCard();
+            card.setCardName(cardName);
+            card.setCardHolder(cardHolder);
+            card.setCardNumber(cardNumber);
+            card.setExpiryDate(expiryDate);
+            card.setColorTheme(colorTheme);
+            card.setUser(user);
+            cardRepo.save(card);
+        }
+        return "redirect:/digital/identity";
+    }
+
+    @PostMapping("/deleteCard/{id}")
+    public String deleteCard(@PathVariable Long id, HttpSession session) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user != null) {
+            cardRepo.findById(id).ifPresent(card -> {
+                if (card.getUser() != null && card.getUser().getId().equals(user.getId())) {
+                    cardRepo.delete(card);
+                }
+            });
+        }
+        return "redirect:/digital/identity?deleted=true";
+    }
+
+    @GetMapping("/deleteCard/{id}")
+    public String deleteCardSafeRedirect() {
+        return "redirect:/digital/identity";
+    }
+
+    @GetMapping("/digital/secrets")
+    public String secretsPage(HttpSession session, Model model) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user == null) {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
+                String email = null;
+                Object principal = auth.getPrincipal();
+                if (principal instanceof UserDetails) {
+                    email = ((UserDetails) principal).getUsername();
+                } else if (principal instanceof OAuth2User) {
+                    email = ((OAuth2User) principal).getAttribute("email");
+                } else {
+                    email = auth.getName();
+                }
+                if (email != null) {
+                    user = userRepo.findByEmail(email);
+                    if (user != null) {
+                        session.setAttribute("loggedInUser", user);
+                    }
+                }
+            }
+        }
+        if (user == null) return "redirect:/";
+        boolean isUnlocked = Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
+        if (!isUnlocked) return "redirect:/digital-vault?redirect=/digital/secrets";
+        Boolean isFake = (Boolean) session.getAttribute("isFakeVault");
+        if (isFake != null && isFake) {
+            model.addAttribute("secrets", Collections.emptyList());
+            return "secrets";
+        }
+        model.addAttribute("secrets", credRepo.findByUserId(user.getId()));
+        return "secrets";
+    }
+
+    @PostMapping("/addSecret")
+    public String addSecret(@RequestParam String title, @RequestParam(required=false) String username, @RequestParam String secretValue, @RequestParam String category, HttpSession session) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user != null) {
+            Credential c = new Credential();
+            c.setTitle(title);
+            c.setUsername(username);
+            c.setSecretValue(secretValue);
+            c.setCategory(category);
+            c.setUser(user);
+            credRepo.save(c);
+        }
+        return "redirect:/digital/secrets";
+    }
+
+    @PostMapping("/deleteSecret/{id}")
+    public String deleteSecret(@PathVariable Long id, HttpSession session) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user != null) {
+            credRepo.findById(id).ifPresent(c -> {
+                if (c.getUser() != null && c.getUser().getId().equals(user.getId())) {
+                    credRepo.delete(c);
+                }
+            });
+        }
+        return "redirect:/digital/secrets";
+    }
+
+    @GetMapping("/deleteSecret/{id}")
+    public String deleteSecretSafeRedirect() {
+        return "redirect:/digital/secrets";
+    }
+
+    @GetMapping("/digital/subs")
+    public String subsPage(HttpSession session, Model model) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user == null) {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
+                String email = null;
+                Object principal = auth.getPrincipal();
+                if (principal instanceof UserDetails) {
+                    email = ((UserDetails) principal).getUsername();
+                } else if (principal instanceof OAuth2User) {
+                    email = ((OAuth2User) principal).getAttribute("email");
+                } else {
+                    email = auth.getName();
+                }
+                if (email != null) {
+                    user = userRepo.findByEmail(email);
+                    if (user != null) {
+                        session.setAttribute("loggedInUser", user);
+                    }
+                }
+            }
+        }
+        if (user == null) return "redirect:/";
+        boolean isUnlocked = Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
+        if (!isUnlocked) return "redirect:/digital-vault?redirect=/digital/subs";
+        Boolean isFake = (Boolean) session.getAttribute("isFakeVault");
+        if (isFake != null && isFake) {
+            model.addAttribute("subscriptions", Collections.emptyList());
+            model.addAttribute("totalMonthly", 0.0);
+            return "subs";
+        }
+        List<Subscription> subs = subRepo.findByUserId(user.getId());
+        double totalMonthly = financialService.selectMonthlySubscriptionBurn(subs);
+        model.addAttribute("subscriptions", subs);
+        model.addAttribute("totalMonthly", totalMonthly);
+        return "subs";
+    }
+
+    @PostMapping("/addSub")
+    public String addSub(@RequestParam String serviceName, @RequestParam Double cost, @RequestParam String nextBillingDate, @RequestParam String cycle, @RequestParam String icon, HttpSession session) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user != null) {
+            Subscription s = new Subscription();
+            s.setServiceName(serviceName);
+            s.setCost(cost);
+            s.setNextBillingDate(LocalDate.parse(nextBillingDate));
+            s.setCycle(cycle);
+            s.setIcon(icon);
+            s.setUser(user);
+            subRepo.save(s);
+        }
+        return "redirect:/digital/subs";
+    }
+
+    @PostMapping("/deleteSub/{id}")
+    public String deleteSub(@PathVariable Long id, HttpSession session) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user != null) {
+            subRepo.findById(id).ifPresent(s -> {
+                if (s.getUser() != null && s.getUser().getId().equals(user.getId())) {
+                    subRepo.delete(s);
+                }
+            });
+        }
+        return "redirect:/digital/subs";
+    }
+
+    @GetMapping("/deleteSub/{id}")
+    public String deleteSubSafeRedirect() {
+        return "redirect:/digital/subs";
+    }
+
+    @GetMapping("/digital/assets")
+    public String assetsPage(HttpSession session, Model model) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user == null) {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
+                String email = null;
+                Object principal = auth.getPrincipal();
+                if (principal instanceof UserDetails) {
+                    email = ((UserDetails) principal).getUsername();
+                } else if (principal instanceof OAuth2User) {
+                    email = ((OAuth2User) principal).getAttribute("email");
+                } else {
+                    email = auth.getName();
+                }
+                if (email != null) {
+                    user = userRepo.findByEmail(email);
+                    if (user != null) {
+                        session.setAttribute("loggedInUser", user);
+                    }
+                }
+            }
+        }
+        if (user == null) return "redirect:/";
+        boolean isUnlocked = Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
+        if (!isUnlocked) return "redirect:/digital-vault?redirect=/digital/assets";
+        Boolean isFake = (Boolean) session.getAttribute("isFakeVault");
+        if (isFake != null && isFake) {
+            model.addAttribute("assets", Collections.emptyList());
+            model.addAttribute("totalValue", 0.0);
+            return "assets";
+        }
+        List<PhysicalAsset> assets = assetRepo.findByUserId(user.getId());
+        double totalValue = financialService.selectTotalAssetValue(assets);
+        model.addAttribute("assets", assets);
+        model.addAttribute("totalValue", totalValue);
+        return "assets";
+    }
+
+    @PostMapping("/addAsset")
+    public String addAsset(@RequestParam String name, @RequestParam String category, @RequestParam String serialNumber, @RequestParam Double purchasePrice, @RequestParam String purchaseDate, @RequestParam String warrantyExpiry, @RequestParam String icon, HttpSession session) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user != null) {
+            PhysicalAsset asset = new PhysicalAsset();
+            asset.setName(name);
+            asset.setCategory(category);
+            asset.setSerialNumber(serialNumber);
+            asset.setPurchasePrice(purchasePrice);
+            asset.setPurchaseDate(LocalDate.parse(purchaseDate));
+            asset.setWarrantyExpiry(LocalDate.parse(warrantyExpiry));
+            asset.setIcon(icon);
+            asset.setUser(user);
+            assetRepo.save(asset);
+        }
+        return "redirect:/digital/assets";
+    }
+
+    @PostMapping("/deleteAsset/{id}")
+    public String deleteAsset(@PathVariable Long id, HttpSession session) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user != null) {
+            assetRepo.findById(id).ifPresent(a -> {
+                if (a.getUser() != null && a.getUser().getId().equals(user.getId())) {
+                    assetRepo.delete(a);
+                }
+            });
+        }
+        return "redirect:/digital/assets";
+    }
+
+    @GetMapping("/deleteAsset/{id}")
+    public String deleteAssetSafeRedirect() {
+        return "redirect:/digital/assets";
+    }
 
     @PostMapping("/updateProfile")
     public String updateProfile(
@@ -1220,8 +1588,8 @@ public class MainController {
     @PostMapping("/api/addNote") @ResponseBody public String addNote(@RequestParam("content") String content, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if (user != null && content != null && !content.trim().isEmpty()) { Note note = new Note(); note.setContent(content); note.setUser(user); noteRepo.save(note); return "SUCCESS"; } return "ERROR"; }
     @GetMapping("/api/notes") @ResponseBody public List<Map<String, String>> getNotes(HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return Collections.emptyList(); return noteRepo.findByUserIdOrderByTimestampDesc(user.getId()).stream().map(n -> { Map<String, String> m = new HashMap<>(); m.put("id", n.getId().toString()); m.put("content", n.getContent()); m.put("time", n.getTimestamp().format(DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm"))); return m; }).collect(Collectors.toList()); }
     @PostMapping("/api/deleteNote") @ResponseBody public String deleteNote(@RequestParam("id") Long id, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if (user != null) { noteRepo.findById(id).ifPresent(n -> { if (n.getUser() != null && n.getUser().getId().equals(user.getId())) noteRepo.delete(n); }); } return "DELETED"; }
-    @GetMapping("/career") public String careerPage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; session.removeAttribute("vault_unlocked"); session.removeAttribute("isFakeVault"); return "career"; }
-    @GetMapping("/wellness") public String wellnessPage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; session.removeAttribute("vault_unlocked"); session.removeAttribute("isFakeVault"); return "wellness"; }
+    @GetMapping("/career") public String careerPage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; session.removeAttribute("vaultUnlocked"); session.removeAttribute("vault_unlocked"); session.removeAttribute("active_vault_module"); session.removeAttribute("isFakeVault"); return "career"; }
+    @GetMapping("/wellness") public String wellnessPage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; session.removeAttribute("vaultUnlocked"); session.removeAttribute("vault_unlocked"); session.removeAttribute("active_vault_module"); session.removeAttribute("isFakeVault"); return "wellness"; }
     @GetMapping("/wellness/sanctuary") public String sanctuaryPage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; return "sanctuary"; }
     @GetMapping("/wellness/forge") public String forgePage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; return "forge"; }
     @GetMapping("/wellness/vision") public String visionPage(HttpSession session, Model model) { User user = (User) session.getAttribute("loggedInUser"); if (user == null) return "redirect:/"; return "vision"; }

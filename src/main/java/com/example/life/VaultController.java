@@ -1,8 +1,10 @@
 package com.example.life;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.user.OAuth2User;
@@ -26,6 +28,9 @@ public class VaultController {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private MainController mainController;
 
     /**
      * Handles secure vault authentication submission via HTTP POST.
@@ -68,6 +73,18 @@ public class VaultController {
         if (pin == null) pin = "";
         pin = pin.trim();
 
+        // Resolve target module from redirectUrl
+        String targetModule = "FILES";
+        if (redirectUrl != null && !redirectUrl.isBlank()) {
+            String cleanUrl = redirectUrl.trim();
+            if (cleanUrl.contains("/identity")) targetModule = "IDENTITY";
+            else if (cleanUrl.contains("/secrets")) targetModule = "SECRETS";
+            else if (cleanUrl.contains("/subs")) targetModule = "SUBS";
+            else if (cleanUrl.contains("/assets")) targetModule = "ASSETS";
+            else if (cleanUrl.contains("/pocket-lawyer")) targetModule = "LAWYER";
+            else if (cleanUrl.contains("/digital")) targetModule = "FILES";
+        }
+
         // --- DURESS PROTOCOL INTERCEPTOR ---
         boolean isDuress = false;
         if (pin.matches("^(\\d)\\1{3}$")) {
@@ -81,7 +98,9 @@ public class VaultController {
         }
 
         if (isDuress) {
+            session.setAttribute("vaultUnlocked", true);
             session.setAttribute("vault_unlocked", true);
+            session.setAttribute("active_vault_module", targetModule);
             session.setAttribute("isFakeVault", true);
             logRepo.save(new SecurityLog("Duress Protocol activated: Stealth key override triggered for " + dbUser.getEmail(), "CRIT", dbUser));
             if (redirectUrl != null && !redirectUrl.trim().isEmpty()) {
@@ -104,7 +123,9 @@ public class VaultController {
                 return "redirect:" + redirectTarget;
             }
 
+            session.setAttribute("vaultUnlocked", true);
             session.setAttribute("vault_unlocked", true);
+            session.setAttribute("active_vault_module", targetModule);
             session.setAttribute("isFakeVault", false);
             if (redirectUrl != null && !redirectUrl.trim().isEmpty()) {
                 return "redirect:" + redirectUrl.trim();
@@ -123,11 +144,74 @@ public class VaultController {
     }
 
     /**
-     * Default vault dashboard redirect mapping.
+     * Consolidated Digital Vault GET handler for '/digital', '/digital-vault', and '/digital-vault-dashboard'.
+     * Resolves the ambiguous mapping conflict and enforces strict session-based vaultUnlocked check.
      */
-    @GetMapping("/digital-vault-dashboard")
-    public String vaultDashboard(HttpSession session) {
-        return "redirect:/digital-vault";
+    @GetMapping({"/digital", "/digital-vault", "/digital-vault-dashboard"})
+    public String digitalVaultView(@RequestParam(name = "folder", required = false) String folder,
+                                  @RequestParam(name = "sortBy", required = false, defaultValue = "date") String sortBy,
+                                  @RequestParam(name = "redirect", required = false) String redirectParam,
+                                  HttpServletRequest request,
+                                  HttpSession session,
+                                  Model model) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user == null) {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
+                String email = null;
+                Object principal = auth.getPrincipal();
+                if (principal instanceof UserDetails) {
+                    email = ((UserDetails) principal).getUsername();
+                } else if (principal instanceof OAuth2User) {
+                    email = ((OAuth2User) principal).getAttribute("email");
+                } else {
+                    email = auth.getName();
+                }
+                if (email != null) {
+                    user = userRepo.findByEmail(email);
+                    if (user != null) {
+                        session.setAttribute("loggedInUser", user);
+                    }
+                }
+            }
+        }
+        if (user == null) return "redirect:/";
+
+        String redirect = redirectParam;
+        if (redirect == null || redirect.isBlank()) {
+            redirect = request.getParameter("redirect");
+        }
+
+        // Prevent self-redirect loop if redirect points back to digital vault
+        if (redirect != null) {
+            String r = redirect.trim();
+            if (r.equals("/digital") || r.equals("/digital-vault") || r.equals("/digital-vault-dashboard")
+                    || r.startsWith("/digital?") || r.startsWith("/digital-vault?") || r.startsWith("/digital-vault-dashboard?")) {
+                redirect = null;
+            }
+        }
+
+        boolean isUnlocked = Boolean.TRUE.equals(session.getAttribute("vaultUnlocked"))
+                || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
+
+        if (isUnlocked) {
+            session.setAttribute("vaultUnlocked", true);
+            session.setAttribute("vault_unlocked", true);
+            session.setAttribute("active_vault_module", "FILES");
+
+            // If a valid redirect exists to a different sub-module (e.g. /digital/identity), forward there
+            if (redirect != null && !redirect.isBlank()) {
+                return "redirect:" + redirect;
+            }
+
+            mainController.digitalPage(folder, sortBy, null, request, session, model);
+            model.addAttribute("isVaultLocked", false);
+            return "digital-vault-folder-view";
+        } else {
+            mainController.digitalPage(folder, sortBy, redirectParam, request, session, model);
+            model.addAttribute("isVaultLocked", true);
+            return "digital-vault";
+        }
     }
 
     /**
@@ -140,10 +224,93 @@ public class VaultController {
         if (!user.hasPremiumAccess(SubscriptionTier.PRO_COMMANDER)) {
             return "redirect:/subscription?error=upgrade_required&feature=lawyer";
         }
-        if (!Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) {
+        boolean isUnlocked = Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
+        if (!isUnlocked) {
             return "redirect:/digital-vault?redirect=/pocket-lawyer";
         }
         return "redirect:/digital-vault?audit=true";
+    }
+
+    /**
+     * Category routes for Digital Vault:
+     * e.g., '/digital-vault/bills', '/digital-vault/images', '/digital-vault/documents', '/digital-vault/codes'
+     */
+    @GetMapping({"/digital-vault/bills", "/digital/bills"})
+    public String vaultBills(HttpSession session, Model model, HttpServletRequest request) {
+        if (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) {
+            session.setAttribute("vaultUnlocked", true);
+            session.setAttribute("vault_unlocked", true);
+            session.setAttribute("active_vault_module", "FILES");
+            mainController.digitalPage("BILL", "date", null, request, session, model);
+            model.addAttribute("isVaultLocked", false);
+            return "digital-vault-folder-view";
+        }
+        return "redirect:/digital-vault";
+    }
+
+    @GetMapping({"/digital-vault/images", "/digital/images"})
+    public String vaultImages(HttpSession session, Model model, HttpServletRequest request) {
+        if (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) {
+            session.setAttribute("vaultUnlocked", true);
+            session.setAttribute("vault_unlocked", true);
+            session.setAttribute("active_vault_module", "FILES");
+            mainController.digitalPage("IMAGE", "date", null, request, session, model);
+            model.addAttribute("isVaultLocked", false);
+            return "digital-vault-folder-view";
+        }
+        return "redirect:/digital-vault";
+    }
+
+    @GetMapping({"/digital-vault/documents", "/digital/documents"})
+    public String vaultDocuments(HttpSession session, Model model, HttpServletRequest request) {
+        if (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) {
+            session.setAttribute("vaultUnlocked", true);
+            session.setAttribute("vault_unlocked", true);
+            session.setAttribute("active_vault_module", "FILES");
+            mainController.digitalPage("DOCUMENT", "date", null, request, session, model);
+            model.addAttribute("isVaultLocked", false);
+            return "digital-vault-folder-view";
+        }
+        return "redirect:/digital-vault";
+    }
+
+    @GetMapping({"/digital-vault/codes", "/digital-vault/code", "/digital/codes", "/digital/code"})
+    public String vaultCodes(HttpSession session, Model model, HttpServletRequest request) {
+        if (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) {
+            session.setAttribute("vaultUnlocked", true);
+            session.setAttribute("vault_unlocked", true);
+            session.setAttribute("active_vault_module", "FILES");
+            mainController.digitalPage("PROJECT", "date", null, request, session, model);
+            model.addAttribute("isVaultLocked", false);
+            return "digital-vault-folder-view";
+        }
+        return "redirect:/digital-vault";
+    }
+
+    @GetMapping({"/digital-vault/identity-docs", "/digital-vault/id-docs", "/digital/identity-docs", "/digital/id-docs"})
+    public String vaultIdDocs(HttpSession session, Model model, HttpServletRequest request) {
+        if (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) {
+            session.setAttribute("vaultUnlocked", true);
+            session.setAttribute("vault_unlocked", true);
+            session.setAttribute("active_vault_module", "FILES");
+            mainController.digitalPage("IDENTITY", "date", null, request, session, model);
+            model.addAttribute("isVaultLocked", false);
+            return "digital-vault-folder-view";
+        }
+        return "redirect:/digital-vault";
+    }
+
+    @GetMapping({"/digital-vault/all", "/digital/all"})
+    public String vaultAll(HttpSession session, Model model, HttpServletRequest request) {
+        if (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) {
+            session.setAttribute("vaultUnlocked", true);
+            session.setAttribute("vault_unlocked", true);
+            session.setAttribute("active_vault_module", "FILES");
+            mainController.digitalPage(null, "date", null, request, session, model);
+            model.addAttribute("isVaultLocked", false);
+            return "digital-vault-folder-view";
+        }
+        return "redirect:/digital-vault";
     }
 
     @GetMapping("/identity")

@@ -1096,11 +1096,15 @@
         </div>
       </div>
 
-      <h2 class="lock-title">DIGITAL <span class="v-accent">VAULT</span></h2>
+      <h2 class="lock-title" th:if="${targetModuleName == null or targetModuleName == 'Digital Vault'}">DIGITAL <span class="v-accent">VAULT</span></h2>
+      <h2 class="lock-title" th:if="${targetModuleName != null and targetModuleName != 'Digital Vault'}" th:text="${#strings.toUpperCase(targetModuleName)}">DESTINATION MODULE</h2>
       <div class="lock-badge">
         <i class="fa-solid fa-lock"></i> AES-256 ZERO-KNOWLEDGE ENCRYPTED
       </div>
-      <p class="lock-desc">
+      <p class="lock-desc" th:if="${targetModuleName != null and targetModuleName != 'Digital Vault'}" th:text="'To access ' + ${targetModuleName} + ', enter your Digital Vault password.'">
+        To access Credential Locker, enter your Digital Vault password.
+      </p>
+      <p class="lock-desc" th:unless="${targetModuleName != null and targetModuleName != 'Digital Vault'}">
         Access restricted. Enter your Master Security Password to decrypt and access your confidential vault.
       </p>
 

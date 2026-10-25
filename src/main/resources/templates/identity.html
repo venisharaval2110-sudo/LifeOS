@@ -2102,6 +2102,18 @@ if(customAvatarInput) {
 
 /* First render */
 updatePreview();
+
+document.addEventListener('DOMContentLoaded', () => {
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('deleted') === 'true') {
+    if (typeof toast === 'function') {
+      toast('Identity card permanently deleted');
+    }
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }
+});
 </script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
