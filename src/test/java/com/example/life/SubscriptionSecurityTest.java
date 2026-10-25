@@ -59,6 +59,7 @@ public class SubscriptionSecurityTest {
             testUser = userRepo.save(testUser);
         } else {
             testUser.setSubscriptionTier(SubscriptionTier.FREE);
+            testUser.setBillingActive(false);
             testUser.setTrialExpirationDate(LocalDateTime.now().plusDays(7));
             testUser = userRepo.save(testUser);
         }
@@ -272,5 +273,62 @@ public class SubscriptionSecurityTest {
                 .session(session))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    @DisplayName("API /api/checkout/send-otp generates dynamic 6-digit OTP and stores in session")
+    public void testSendOtpSuccess() throws Exception {
+        mockMvc.perform(post("/api/checkout/send-otp")
+                .param("tier", "PRO_COMMANDER")
+                .param("phoneNumber", "9898440985")
+                .session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.tier").value("PRO_COMMANDER"))
+                .andExpect(jsonPath("$.otp").isNotEmpty())
+                .andExpect(jsonPath("$.phone").value("9898440985"));
+
+        assertNotNull(session.getAttribute("CHECKOUT_OTP"));
+        assertEquals(6, session.getAttribute("CHECKOUT_OTP").toString().length());
+    }
+
+    @Test
+    @DisplayName("API /api/checkout/verify-otp validates OTP, upgrades tier, and sets billingActive=true")
+    public void testVerifyOtpSuccess() throws Exception {
+        session.setAttribute("CHECKOUT_OTP", "654321");
+        session.setAttribute("CHECKOUT_OTP_TIME", System.currentTimeMillis());
+        session.setAttribute("CHECKOUT_OTP_TIER", "PRO_COMMANDER");
+
+        mockMvc.perform(post("/api/checkout/verify-otp")
+                .param("otp", "654321")
+                .param("tier", "PRO_COMMANDER")
+                .session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.tier").value("PRO_COMMANDER"))
+                .andExpect(jsonPath("$.redirectUrl").value("/dashboard?upgrade=success"));
+
+        User refreshed = userRepo.findById(testUser.getId()).orElseThrow();
+        assertEquals(SubscriptionTier.PRO_COMMANDER, refreshed.getSubscriptionTier());
+        assertTrue(refreshed.isBillingActive());
+        assertNotNull(refreshed.getRazorpayPaymentId());
+    }
+
+    @Test
+    @DisplayName("API /api/checkout/verify-otp rejects incorrect OTP with 400 Bad Request")
+    public void testVerifyOtpInvalidCode() throws Exception {
+        session.setAttribute("CHECKOUT_OTP", "654321");
+        session.setAttribute("CHECKOUT_OTP_TIME", System.currentTimeMillis());
+        session.setAttribute("CHECKOUT_OTP_TIER", "PRO_COMMANDER");
+
+        mockMvc.perform(post("/api/checkout/verify-otp")
+                .param("otp", "000000")
+                .param("tier", "PRO_COMMANDER")
+                .session(session))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+
+        User refreshed = userRepo.findById(testUser.getId()).orElseThrow();
+        assertNotEquals(SubscriptionTier.PRO_COMMANDER, refreshed.getSubscriptionTier());
     }
 }

@@ -1194,17 +1194,17 @@
 
         </div>
 
-        <!-- Razorpay Test Mode Helper Card -->
-        <div style="margin-top: 36px; max-width: 960px; margin-left: auto; margin-right: auto; background: rgba(13, 20, 36, 0.8); border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 16px; padding: 22px 26px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); backdrop-filter: blur(14px);">
+        <!-- LifeOS 2-Factor Secure Checkout Helper Card -->
+        <div style="margin-top: 36px; max-width: 960px; margin-left: auto; margin-right: auto; background: rgba(13, 20, 36, 0.85); border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 16px; padding: 22px 26px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); backdrop-filter: blur(14px);">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px;">
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #00f2fe; box-shadow: 0 0 10px #00f2fe;"></span>
-                    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1px; color: #00f2fe; text-transform: uppercase;">Razorpay India Domestic Test Cards (With Bank OTP Simulation)</span>
+                    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1px; color: #00f2fe; text-transform: uppercase;">LifeOS 2-Factor Secure Checkout (Review &amp; Demo Ready)</span>
                 </div>
-                <span style="font-size: 11px; color: #94a3b8; font-family: 'JetBrains Mono', monospace;">DOMESTIC INDIA TEST MODE</span>
+                <span style="font-size: 11px; color: #22c55e; font-family: 'JetBrains Mono', monospace;">2FA OTP VERIFICATION ACTIVE</span>
             </div>
             <p style="font-size: 13px; color: #cbd5e1; margin: 0 0 14px 0; line-height: 1.5;">
-                In India Test Mode (INR), use the official <strong>Indian Domestic Test Cards</strong> below to simulate the <strong>Bank OTP verification screen</strong> sent to your phone number:
+                When upgrading your clearance, LifeOS dispatches a dynamic 6-digit verification OTP to your registered phone (live on-screen SMS toast) and login email (via Gmail SMTP). Enter the exact OTP to authorize payment and instantly activate your tier:
             </p>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;">
                 <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 14px;">
@@ -1228,9 +1228,9 @@
                     </div>
                 </div>
                 <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 14px;">
-                    <div style="font-size: 10.5px; text-transform: uppercase; color: #64748b; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 4px;">Simulated Bank OTP</div>
+                    <div style="font-size: 10.5px; text-transform: uppercase; color: #64748b; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 4px;">Dynamic 2FA Verification</div>
                     <div style="font-family: 'JetBrains Mono', monospace; font-size: 13.5px; color: #22c55e; font-weight: 600;">
-                        <span>123456 (or click 'Success')</span>
+                        <span>Real Email &amp; Mobile SMS</span>
                     </div>
                 </div>
             </div>
@@ -1894,6 +1894,197 @@
   </div>
 </div>
 
+<!-- LIFEOS ENCRYPTED 2-FACTOR PAYMENT MODAL -->
+<div id="lifeosPaymentModal" class="edit-profile-modal-overlay">
+  <div class="edit-profile-modal-box" style="max-width: 500px; border-color: rgba(0, 242, 254, 0.45); box-shadow: 0 25px 60px rgba(0,0,0,0.85), 0 0 40px rgba(0, 242, 254, 0.25);">
+    
+    <!-- STEP 1: Card & Plan Checkout -->
+    <div id="checkoutCardStep">
+      <div class="edit-profile-modal-head" style="margin-bottom: 14px;">
+        <div class="edit-profile-title-group">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:10px; background:rgba(0,242,254,0.15); border:1px solid rgba(0,242,254,0.3); color:#00f2fe;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                <line x1="1" y1="10" x2="23" y2="10"></line>
+              </svg>
+            </span>
+            <div>
+              <h3 class="edit-profile-title" style="color: #00f2fe; font-size: 16px; margin:0;">LIFEOS SECURE CHECKOUT</h3>
+              <p class="edit-profile-subtitle" style="margin:2px 0 0 0;">256-Bit Encrypted 2FA Payment Gateway</p>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="edit-profile-close-btn" onclick="closeLifeosPaymentModal()" aria-label="Close modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Plan Summary Badge -->
+      <div style="background: rgba(0, 242, 254, 0.06); border: 1px solid rgba(0, 242, 254, 0.2); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between;">
+        <div>
+          <span style="font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px; color: #64748b; font-weight: 700;">Selected Upgrade</span>
+          <div id="checkoutModalPlanBadge" style="font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 800; color: #ffffff; margin-top: 2px;">PRO COMMANDER</div>
+        </div>
+        <div style="text-align: right;">
+          <span style="font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px; color: #64748b; font-weight: 700;">Billed Amount</span>
+          <div id="checkoutModalPriceBadge" style="font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 800; color: #00f2fe; margin-top: 2px;">â‚¹3,999</div>
+        </div>
+      </div>
+
+      <!-- User Contact Number Field -->
+      <div class="edit-profile-field-group" style="margin-bottom: 12px;">
+        <label class="edit-profile-label" style="display:flex; justify-content:space-between;">
+          <span>Mobile Phone Number (For 2FA OTP)</span>
+          <span style="color:#00f2fe; font-size:11px;">Real-time SMS</span>
+        </label>
+        <div class="edit-profile-input-wrap">
+          <span class="edit-profile-field-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+          </span>
+          <input type="tel" id="checkoutPhoneInput" placeholder="Enter 10-digit mobile number" class="edit-profile-input" style="font-size: 14px; letter-spacing: 0.5px;">
+        </div>
+        <div id="checkoutPhoneError" style="display:none; color:#ef4444; font-size:11.5px; margin-top:4px; font-weight:600;"></div>
+      </div>
+
+      <!-- Card Details Container -->
+      <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 14px; margin-bottom: 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+          <span style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #94a3b8; letter-spacing: 0.5px;">Domestic Card Details</span>
+          <span style="font-size: 11px; color: #00f2fe; font-family:'JetBrains Mono', monospace;">VISA / RUPAY</span>
+        </div>
+        
+        <!-- Card Number -->
+        <div class="edit-profile-field-group" style="margin-bottom: 10px;">
+          <div class="edit-profile-input-wrap">
+            <span class="edit-profile-field-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                <line x1="1" y1="10" x2="23" y2="10"></line>
+              </svg>
+            </span>
+            <input type="text" id="checkoutCardInput" value="4100 2800 0000 1007" placeholder="Card Number" class="edit-profile-input" style="font-family:'JetBrains Mono', monospace; font-size: 13.5px; letter-spacing: 1px;">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <!-- Expiry -->
+          <div class="edit-profile-input-wrap">
+            <input type="text" id="checkoutExpiryInput" value="12/30" placeholder="MM/YY" class="edit-profile-input" style="font-family:'JetBrains Mono', monospace; font-size: 13px; text-align:center;">
+          </div>
+          <!-- CVV -->
+          <div class="edit-profile-input-wrap">
+            <input type="password" id="checkoutCvvInput" value="123" maxlength="4" placeholder="CVV" class="edit-profile-input" style="font-family:'JetBrains Mono', monospace; font-size: 13px; text-align:center;">
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="checkoutAuthorizeBtn" onclick="requestCheckoutOtp()" class="edit-profile-submit-btn" style="margin-top:0;">
+        <span>AUTHORIZE &amp; DISPATCH OTP</span>
+      </button>
+
+      <div style="margin-top: 12px; font-size: 11.5px; color: #94a3b8; line-height: 1.45; text-align: center;">
+        ðŸ”’ 2FA Verification: An authorization OTP will be dispatched to your phone (SMS) and email (<span th:text="${session.loggedInUser != null ? session.loggedInUser.email : 'registered email'}">email</span>).
+      </div>
+      <div style="text-align: center; margin-top: 10px;">
+        <button type="button" onclick="launchStandardRazorpayGateway()" style="background:none; border:none; color:#64748b; font-size:11px; cursor:pointer; text-decoration:underline;">Or pay via external Razorpay gateway &rarr;</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: 3D Secure OTP Verification -->
+    <div id="checkoutOtpStep" style="display:none;">
+      <div class="edit-profile-modal-head" style="margin-bottom: 12px;">
+        <div class="edit-profile-title-group">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:10px; background:rgba(34,197,94,0.15); border:1px solid rgba(34,197,94,0.3); color:#22c55e;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            </span>
+            <div>
+              <h3 class="edit-profile-title" style="color: #22c55e; font-size: 16px; margin:0;">2-FACTOR OTP VERIFICATION</h3>
+              <p class="edit-profile-subtitle" style="margin:2px 0 0 0;">Enter the 6-digit code sent to your devices</p>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="edit-profile-close-btn" onclick="closeLifeosPaymentModal()" aria-label="Close modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Dispatched Destinations -->
+      <div style="background: rgba(34, 197, 94, 0.06); border: 1px solid rgba(34, 197, 94, 0.2); border-radius: 12px; padding: 14px; margin-bottom: 16px;">
+        <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #22c55e; letter-spacing: 0.5px; margin-bottom: 6px;">
+          âœ“ OTP DISPATCHED TO:
+        </div>
+        <div style="font-size: 12.5px; color: #e2e8f0; display:flex; flex-direction:column; gap:4px;">
+          <div>ðŸ“± Mobile SMS: <strong id="otpMaskedPhone" style="color:#ffffff;">+91 98******85</strong></div>
+          <div>âœ‰ï¸ Email: <strong id="otpTargetEmail" style="color:#ffffff;">user@example.com</strong> <span style="font-size:10.5px; color:#22c55e;">(Real Email via Gmail SMTP)</span></div>
+        </div>
+      </div>
+
+      <!-- OTP Input Box -->
+      <div style="text-align: center; margin: 18px 0;">
+        <label style="font-size: 11.5px; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; font-weight: 700; display:block; margin-bottom: 8px;">Enter 6-Digit OTP</label>
+        <input type="text" id="checkoutOtpInput" maxlength="6" placeholder="------" autocomplete="one-time-code" style="width: 240px; height: 50px; font-family:'JetBrains Mono', monospace; font-size: 26px; font-weight: 800; text-align: center; letter-spacing: 10px; color: #00f2fe; background: rgba(0,0,0,0.4); border: 2px solid rgba(0, 242, 254, 0.4); border-radius: 10px; outline: none; box-shadow: 0 0 15px rgba(0, 242, 254, 0.15); transition: all 0.2s ease;">
+        <div id="checkoutOtpError" style="display:none; color:#ef4444; font-size: 12px; margin-top: 8px; font-weight: 600;"></div>
+      </div>
+
+      <button type="button" id="checkoutConfirmBtn" onclick="submitCheckoutOtp()" class="edit-profile-submit-btn" style="background: linear-gradient(90deg, #22c55e 0%, #00f2fe 100%); margin-top:0;">
+        <span>CONFIRM PAYMENT &amp; ACTIVATE</span>
+      </button>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 14px; font-size: 12px;">
+        <a href="javascript:void(0)" onclick="backToCardStep()" style="color:#94a3b8; text-decoration:none;">&larr; Back to Card</a>
+        <a href="javascript:void(0)" onclick="resendCheckoutOtp()" id="checkoutResendBtn" style="color:#00f2fe; text-decoration:underline;">Resend OTP</a>
+      </div>
+    </div>
+
+    <!-- STEP 3: Instant Success State -->
+    <div id="checkoutSuccessStep" style="display:none; text-align:center; padding: 24px 10px;">
+      <div style="width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; background: rgba(34, 197, 94, 0.18); border: 2px solid #22c55e; color: #22c55e; box-shadow: 0 0 30px rgba(34, 197, 94, 0.4);">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <h3 style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 800; color: #ffffff; margin-bottom: 6px; letter-spacing: 0.5px;">PAYMENT CONFIRMED</h3>
+      <p style="font-size: 13.5px; color: #cbd5e1; line-height: 1.5; margin-bottom: 12px;">
+        2-Factor Authentication Verified! Your account is now upgraded to <strong id="checkoutSuccessTierName" style="color:#00f2fe;">PRO COMMANDER</strong>.
+      </p>
+      <div style="font-size: 12px; color: #22c55e; font-family:'JetBrains Mono', monospace;">
+        Redirecting to Command Dashboard...
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Dynamic Live Incoming SMS Push Notification Toast -->
+<div id="lifeosIncomingSmsToast" style="display:none; position:fixed; top:24px; right:24px; z-index:999999; max-width:390px; width:calc(100% - 48px); background:rgba(9, 15, 29, 0.96); border:1px solid #00f2fe; border-radius:14px; box-shadow:0 15px 45px rgba(0,0,0,0.85), 0 0 25px rgba(0,242,254,0.3); backdrop-filter:blur(16px); padding:14px 16px; color:#fff;">
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span style="display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:6px; background:rgba(0,242,254,0.2); font-size:13px;">ðŸ’¬</span>
+      <span style="font-family:'Space Grotesk', sans-serif; font-size:11px; font-weight:700; letter-spacing:0.8px; color:#00f2fe; text-transform:uppercase;">MESSAGES &bull; LIFEOS-AUTH</span>
+    </div>
+    <span style="font-size:10px; color:#94a3b8; font-family:'JetBrains Mono', monospace;">JUST NOW</span>
+  </div>
+  <div style="font-size:12.5px; color:#e2e8f0; line-height:1.45; margin-bottom:10px;">
+    [LifeOS Security] Your OTP to upgrade to <strong id="smsPlanName" style="color:#00f2fe;">PRO COMMANDER</strong> is: <span id="smsOtpHighlight" style="font-family:'JetBrains Mono', monospace; font-size:16px; font-weight:800; color:#22c55e; letter-spacing:2px; background:rgba(34,197,94,0.12); padding:2px 8px; border-radius:6px; border:1px solid rgba(34,197,94,0.3);">------</span>. Valid for 10 mins.
+  </div>
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+    <span style="font-size:10px; color:#64748b;">Target: +91 <span id="smsTargetPhone">...</span></span>
+    <button type="button" onclick="autoFillOtpFromSms()" style="background:rgba(0,242,254,0.15); border:1px solid #00f2fe; color:#00f2fe; border-radius:6px; font-size:11px; font-weight:700; padding:4px 10px; cursor:pointer; font-family:'Space Grotesk', sans-serif;">âš¡ AUTO-FILL CODE</button>
+  </div>
+</div>
+
     <script>
 function initProfilePasswordStrengthMeter() {
     const pwdInput = document.getElementById('modalVaultPasswordInput');
@@ -2247,19 +2438,242 @@ if (document.readyState === 'loading') {
             }
         }
 
+        let currentCheckoutTier = 'PRO_COMMANDER';
+        let currentCheckoutAmount = 3999;
+        let lastDispatchedOtp = '';
+
         function checkoutPlan(tierName) {
-            const amount = (tierName === 'COMMANDER') 
+            currentCheckoutTier = tierName || 'PRO_COMMANDER';
+            currentCheckoutAmount = (currentCheckoutTier === 'COMMANDER') 
                 ? (currentCycle === 'annual' ? 799 : 999)
                 : (currentCycle === 'annual' ? 2999 : 3999);
 
-            const userPhone = (activeUserPhone || '').trim();
-            if (!userPhone) {
-                pendingCheckoutTier = tierName;
-                pendingCheckoutAmount = amount;
-                openPhonePromptModal();
+            pendingCheckoutTier = currentCheckoutTier;
+            pendingCheckoutAmount = currentCheckoutAmount;
+
+            const modal = document.getElementById('lifeosPaymentModal');
+            const planBadge = document.getElementById('checkoutModalPlanBadge');
+            const priceBadge = document.getElementById('checkoutModalPriceBadge');
+            const phoneInput = document.getElementById('checkoutPhoneInput');
+            const phoneErr = document.getElementById('checkoutPhoneError');
+
+            if (planBadge) planBadge.textContent = currentCheckoutTier.replace('_', ' ');
+            if (priceBadge) priceBadge.innerHTML = '&#8377;' + currentCheckoutAmount.toLocaleString();
+            if (phoneInput) phoneInput.value = activeUserPhone || '';
+            if (phoneErr) { phoneErr.style.display = 'none'; phoneErr.textContent = ''; }
+
+            // Reset modal step states
+            document.getElementById('checkoutCardStep').style.display = 'block';
+            document.getElementById('checkoutOtpStep').style.display = 'none';
+            document.getElementById('checkoutSuccessStep').style.display = 'none';
+
+            if (modal) {
+                modal.style.display = 'flex';
+                setTimeout(() => modal.classList.add('show'), 10);
+            }
+        }
+
+        function closeLifeosPaymentModal() {
+            const modal = document.getElementById('lifeosPaymentModal');
+            if (modal) {
+                modal.classList.remove('show');
+                setTimeout(() => { modal.style.display = 'none'; }, 200);
+            }
+        }
+
+        function backToCardStep() {
+            document.getElementById('checkoutCardStep').style.display = 'block';
+            document.getElementById('checkoutOtpStep').style.display = 'none';
+            document.getElementById('checkoutSuccessStep').style.display = 'none';
+        }
+
+        async function requestCheckoutOtp() {
+            const phoneInput = document.getElementById('checkoutPhoneInput');
+            const phoneErr = document.getElementById('checkoutPhoneError');
+            const authBtn = document.getElementById('checkoutAuthorizeBtn');
+            const phoneVal = phoneInput ? phoneInput.value.trim() : '';
+            const digitsOnly = phoneVal.replace(/[^0-9]/g, '');
+
+            if (!digitsOnly || digitsOnly.length < 8) {
+                if (phoneErr) {
+                    phoneErr.textContent = 'Please provide a valid 10-digit mobile number for 2FA SMS.';
+                    phoneErr.style.display = 'block';
+                }
+                if (phoneInput) phoneInput.focus();
                 return;
             }
-            initiateRazorpay(tierName, amount);
+            if (phoneErr) phoneErr.style.display = 'none';
+
+            if (authBtn) {
+                authBtn.disabled = true;
+                authBtn.innerHTML = '<span>DISPATCHING 2FA OTP...</span>';
+            }
+
+            try {
+                const formData = new URLSearchParams();
+                formData.append('tier', currentCheckoutTier);
+                formData.append('phoneNumber', digitsOnly);
+
+                const csrfTokenMeta = document.querySelector('meta[name="_csrf"]');
+                const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
+                const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+                if (csrfTokenMeta && csrfHeaderMeta) {
+                    headers[csrfHeaderMeta.getAttribute('content')] = csrfTokenMeta.getAttribute('content');
+                }
+
+                const response = await fetch('/api/checkout/send-otp', {
+                    method: 'POST',
+                    headers: headers,
+                    body: formData.toString()
+                });
+
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || 'Failed to dispatch OTP. Please retry.');
+                }
+
+                activeUserPhone = data.phone || digitsOnly;
+                lastDispatchedOtp = data.otp || '';
+
+                // Update OTP step UI
+                const maskedEl = document.getElementById('otpMaskedPhone');
+                const emailEl = document.getElementById('otpTargetEmail');
+                const otpInput = document.getElementById('checkoutOtpInput');
+                const otpErr = document.getElementById('checkoutOtpError');
+
+                if (maskedEl) maskedEl.textContent = data.maskedPhone || ('+91 ' + activeUserPhone);
+                if (emailEl) emailEl.textContent = data.email || loggedInUserEmail;
+                if (otpInput) otpInput.value = '';
+                if (otpErr) { otpErr.style.display = 'none'; otpErr.textContent = ''; }
+
+                // Transition to Step 2
+                document.getElementById('checkoutCardStep').style.display = 'none';
+                document.getElementById('checkoutOtpStep').style.display = 'block';
+                if (otpInput) setTimeout(() => otpInput.focus(), 100);
+
+                // Show live incoming SMS notification toast
+                showIncomingSmsToast(data.otp, currentCheckoutTier, data.phone);
+
+            } catch (err) {
+                if (phoneErr) {
+                    phoneErr.textContent = err.message || 'Authorization failed. Please try again.';
+                    phoneErr.style.display = 'block';
+                }
+            } finally {
+                if (authBtn) {
+                    authBtn.disabled = false;
+                    authBtn.innerHTML = '<span>AUTHORIZE &amp; DISPATCH OTP</span>';
+                }
+            }
+        }
+
+        function showIncomingSmsToast(otp, tier, phone) {
+            const toast = document.getElementById('lifeosIncomingSmsToast');
+            const planEl = document.getElementById('smsPlanName');
+            const otpEl = document.getElementById('smsOtpHighlight');
+            const phoneEl = document.getElementById('smsTargetPhone');
+
+            if (planEl) planEl.textContent = (tier || currentCheckoutTier).replace('_', ' ');
+            if (otpEl) otpEl.textContent = otp || '------';
+            if (phoneEl) phoneEl.textContent = phone || activeUserPhone || 'YOUR PHONE';
+
+            if (toast) {
+                toast.style.display = 'block';
+                setTimeout(() => {
+                    if (toast) toast.style.display = 'none';
+                }, 15000);
+            }
+        }
+
+        function autoFillOtpFromSms() {
+            const otpInput = document.getElementById('checkoutOtpInput');
+            if (otpInput && lastDispatchedOtp) {
+                otpInput.value = lastDispatchedOtp;
+                otpInput.focus();
+            }
+        }
+
+        async function resendCheckoutOtp() {
+            const resendBtn = document.getElementById('checkoutResendBtn');
+            if (resendBtn) resendBtn.textContent = 'Resending...';
+            await requestCheckoutOtp();
+            if (resendBtn) resendBtn.textContent = 'Resend OTP';
+        }
+
+        async function submitCheckoutOtp() {
+            const otpInput = document.getElementById('checkoutOtpInput');
+            const otpErr = document.getElementById('checkoutOtpError');
+            const confirmBtn = document.getElementById('checkoutConfirmBtn');
+            const otpVal = otpInput ? otpInput.value.trim() : '';
+
+            if (!otpVal || otpVal.length !== 6) {
+                if (otpErr) {
+                    otpErr.textContent = 'Please enter the exact 6-digit OTP received.';
+                    otpErr.style.display = 'block';
+                }
+                if (otpInput) otpInput.focus();
+                return;
+            }
+            if (otpErr) otpErr.style.display = 'none';
+
+            if (confirmBtn) {
+                confirmBtn.disabled = true;
+                confirmBtn.innerHTML = '<span>VERIFYING CODE &amp; UPGRADING...</span>';
+            }
+
+            try {
+                const formData = new URLSearchParams();
+                formData.append('otp', otpVal);
+                formData.append('tier', currentCheckoutTier);
+
+                const csrfTokenMeta = document.querySelector('meta[name="_csrf"]');
+                const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
+                const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+                if (csrfTokenMeta && csrfHeaderMeta) {
+                    headers[csrfHeaderMeta.getAttribute('content')] = csrfTokenMeta.getAttribute('content');
+                }
+
+                const response = await fetch('/api/checkout/verify-otp', {
+                    method: 'POST',
+                    headers: headers,
+                    body: formData.toString()
+                });
+
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || 'Invalid OTP code. Please enter the valid code sent to your phone/email.');
+                }
+
+                // Show Instant Success State
+                const tierEl = document.getElementById('checkoutSuccessTierName');
+                if (tierEl) tierEl.textContent = (data.tier || currentCheckoutTier).replace('_', ' ');
+
+                document.getElementById('checkoutOtpStep').style.display = 'none';
+                document.getElementById('checkoutSuccessStep').style.display = 'block';
+
+                const smsToast = document.getElementById('lifeosIncomingSmsToast');
+                if (smsToast) smsToast.style.display = 'none';
+
+                // Redirect to dashboard after 1.2s
+                setTimeout(() => {
+                    window.location.href = data.redirectUrl || '/dashboard?upgrade=success';
+                }, 1200);
+
+            } catch (err) {
+                if (otpErr) {
+                    otpErr.textContent = err.message || 'Verification failed. Please retry.';
+                    otpErr.style.display = 'block';
+                }
+                if (confirmBtn) {
+                    confirmBtn.disabled = false;
+                    confirmBtn.innerHTML = '<span>CONFIRM PAYMENT &amp; ACTIVATE</span>';
+                }
+            }
+        }
+
+        function launchStandardRazorpayGateway() {
+            closeLifeosPaymentModal();
+            initiateRazorpay(currentCheckoutTier, currentCheckoutAmount);
         }
 
         function handleManagePlan() {

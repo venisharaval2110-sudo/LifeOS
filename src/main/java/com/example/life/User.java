@@ -174,6 +174,9 @@ public class User {
     public void setTrialExpirationDate(LocalDateTime trialExpirationDate) { this.trialExpirationDate = trialExpirationDate; }
 
     public boolean isTrialActive() {
+        if (subscriptionTier != null && subscriptionTier != SubscriptionTier.FREE && subscriptionTier != SubscriptionTier.FREE_OPERATOR) {
+            return false;
+        }
         if (id != null && TrialOverrideService.isTrialExpiredSimulatedStatic(id)) {
             return false;
         }
@@ -228,6 +231,7 @@ public class User {
     
     public Boolean getBillingActive() { return billingActive; }
     public void setBillingActive(Boolean billingActive) { this.billingActive = billingActive; }
+    public boolean isBillingActive() { return Boolean.TRUE.equals(billingActive); }
     
     public Workspace getWorkspace() { return workspace; }
     public void setWorkspace(Workspace workspace) { this.workspace = workspace; }
