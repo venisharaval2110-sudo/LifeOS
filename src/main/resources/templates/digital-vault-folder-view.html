@@ -2463,7 +2463,7 @@
                     <img id="editModalAvatarImg" th:src="@{'/uploads/' + ${(session.loggedInUser != null and session.loggedInUser.profileImagePath != null) ? session.loggedInUser.profileImagePath : currentUser.profileImagePath}}" alt="Avatar" class="edit-profile-avatar-img">
                   </th:block>
                   <th:block th:unless="${(session.loggedInUser != null and session.loggedInUser.profileImagePath != null and !session.loggedInUser.profileImagePath.isEmpty()) or (currentUser != null and currentUser.profileImagePath != null and !currentUser.profileImagePath.isEmpty())}">
-                    <img id="editModalAvatarImg" src="" alt="Avatar" class="edit-profile-avatar-img" style="display:none;">
+                    <img id="editModalAvatarImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="Avatar" class="edit-profile-avatar-img" style="display:none;">
                     <svg id="editModalAvatarFallback" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7f92b0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                       <circle cx="12" cy="7" r="4"/>

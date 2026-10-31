@@ -205,6 +205,7 @@ public class NexusAiController {
         }
 
         if (isDuress) {
+            session.setAttribute("vaultUnlocked", true);
             session.setAttribute("vault_unlocked", true);
             session.setAttribute("isFakeVault", true);
             if (logRepo != null) {
@@ -220,6 +221,7 @@ public class NexusAiController {
             if (!PasswordSecurityUtil.isStrongOrUltraStrong(pin)) {
                 return ResponseEntity.ok(Map.of("success", false, "error", "WEAK_PASSWORD", "message", "Strong or Ultra Strong password required to access Digital Vault."));
             }
+            session.setAttribute("vaultUnlocked", true);
             session.setAttribute("vault_unlocked", true);
             session.setAttribute("isFakeVault", false);
             return ResponseEntity.ok(Map.of("success", true));

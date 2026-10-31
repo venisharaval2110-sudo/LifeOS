@@ -89,12 +89,18 @@ public class WebConfig implements WebMvcConfigurer {
                 // Skip static assets, bundles, scripts, styles, media, and error dispatchers
                 if (path.startsWith("/css/") || path.startsWith("/js/") || path.startsWith("/images/")
                         || path.startsWith("/assets/") || path.startsWith("/uploads/") || path.startsWith("/downloads/")
-                        || path.equals("/favicon.ico") || path.equals("/error") || path.contains(".")) {
+                        || path.startsWith("/favicon") || path.startsWith("/apple-touch-icon") || path.equals("/error")
+                        || path.contains(".") || path.startsWith("/api/") || path.equals("/")) {
                     return true;
                 }
 
-                // If path is outside the Digital Vault area, invalidate vault unlock state
-                if (!isVaultPerimeterPath(path)) {
+                // If path is inside the Digital Vault area or its actions/sub-routes, keep unlocked
+                if (isVaultPerimeterPath(path)) {
+                    return true;
+                }
+
+                // Only invalidate vault unlock state when explicitly navigating to an external page route
+                if (isExplicitNonVaultPageRoute(path)) {
                     HttpSession session = request.getSession(false);
                     if (session != null && (Boolean.TRUE.equals(session.getAttribute("vault_unlocked")) || Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")))) {
                         session.removeAttribute("vaultUnlocked");
@@ -106,14 +112,22 @@ public class WebConfig implements WebMvcConfigurer {
                 return true;
             }
 
+            private boolean isExplicitNonVaultPageRoute(String path) {
+                return path.equals("/dashboard") || path.startsWith("/dashboard/")
+                        || path.equals("/career") || path.startsWith("/career/")
+                        || path.equals("/wellness") || path.startsWith("/wellness/")
+                        || path.equals("/sanctuary") || path.equals("/forge") || path.equals("/vision") || path.equals("/physical")
+                        || path.equals("/logout");
+            }
+
             private boolean isVaultPerimeterPath(String path) {
-                // 1. Digital vault main views and sub-module pages
+                // 1. Digital vault main views, folder queries, category tabs, and sub-module pages
                 if (path.startsWith("/digital")) return true;
                 if (path.equals("/identity") || path.equals("/secrets") || path.equals("/subs") || path.equals("/assets")) return true;
                 if (path.equals("/pocket-lawyer") || path.equals("/vault-lock") || path.equals("/lockVault") || path.equals("/unlockVault")) return true;
 
                 // 2. Vault action endpoints (documents, cards, secrets, subscriptions, assets)
-                if (path.startsWith("/deleteDoc/") || path.equals("/renameDoc") || path.equals("/exportBills")
+                if (path.startsWith("/deleteDoc/") || path.equals("/renameDoc") || path.startsWith("/exportBills")
                         || path.equals("/uploadDocument") || path.startsWith("/api/files/") || path.equals("/file-logs")
                         || path.startsWith("/api/audit/")) {
                     return true;

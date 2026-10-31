@@ -41,6 +41,7 @@ public class VaultController {
     public String unlockVault(@RequestParam(value = "password", required = false) String password,
                               @RequestParam(value = "securityPin", required = false) String securityPin,
                               @RequestParam(value = "redirectUrl", required = false) String redirectUrl,
+                              @RequestParam(value = "folder", required = false) String folderParam,
                               HttpSession session,
                               Authentication authentication,
                               Model model) {
@@ -103,8 +104,11 @@ public class VaultController {
             session.setAttribute("active_vault_module", targetModule);
             session.setAttribute("isFakeVault", true);
             logRepo.save(new SecurityLog("Duress Protocol activated: Stealth key override triggered for " + dbUser.getEmail(), "CRIT", dbUser));
-            if (redirectUrl != null && !redirectUrl.trim().isEmpty()) {
+            if (redirectUrl != null && !redirectUrl.trim().isEmpty() && !redirectUrl.trim().equals("/digital-vault")) {
                 return "redirect:" + redirectUrl.trim();
+            }
+            if (folderParam != null && !folderParam.trim().isEmpty() && !"ALL".equalsIgnoreCase(folderParam.trim())) {
+                return "redirect:/digital?folder=" + folderParam.trim();
             }
             return "redirect:/digital-vault-dashboard";
         }
@@ -117,6 +121,8 @@ public class VaultController {
                 String redirectTarget = "/digital-vault";
                 if (redirectUrl != null && !redirectUrl.isEmpty()) {
                     redirectTarget += "?redirect=" + redirectUrl + "&error=weak_password";
+                } else if (folderParam != null && !folderParam.isEmpty()) {
+                    redirectTarget += "?folder=" + folderParam + "&error=weak_password";
                 } else {
                     redirectTarget += "?error=weak_password";
                 }
@@ -127,8 +133,11 @@ public class VaultController {
             session.setAttribute("vault_unlocked", true);
             session.setAttribute("active_vault_module", targetModule);
             session.setAttribute("isFakeVault", false);
-            if (redirectUrl != null && !redirectUrl.trim().isEmpty()) {
+            if (redirectUrl != null && !redirectUrl.trim().isEmpty() && !redirectUrl.trim().equals("/digital-vault")) {
                 return "redirect:" + redirectUrl.trim();
+            }
+            if (folderParam != null && !folderParam.trim().isEmpty() && !"ALL".equalsIgnoreCase(folderParam.trim())) {
+                return "redirect:/digital?folder=" + folderParam.trim();
             }
             return "redirect:/digital-vault-dashboard";
         }
@@ -137,6 +146,8 @@ public class VaultController {
         String redirectTarget = "/digital-vault";
         if (redirectUrl != null && !redirectUrl.isEmpty()) {
             redirectTarget += "?redirect=" + redirectUrl + "&error=invalid";
+        } else if (folderParam != null && !folderParam.isEmpty()) {
+            redirectTarget += "?folder=" + folderParam + "&error=invalid";
         } else {
             redirectTarget += "?error=invalid";
         }
@@ -206,10 +217,12 @@ public class VaultController {
 
             mainController.digitalPage(folder, sortBy, null, request, session, model);
             model.addAttribute("isVaultLocked", false);
+            model.addAttribute("currentFolder", folder);
             return "digital-vault-folder-view";
         } else {
             mainController.digitalPage(folder, sortBy, redirectParam, request, session, model);
             model.addAttribute("isVaultLocked", true);
+            model.addAttribute("currentFolder", folder);
             return "digital-vault";
         }
     }
@@ -243,9 +256,10 @@ public class VaultController {
             session.setAttribute("active_vault_module", "FILES");
             mainController.digitalPage("BILL", "date", null, request, session, model);
             model.addAttribute("isVaultLocked", false);
+            model.addAttribute("currentFolder", "BILL");
             return "digital-vault-folder-view";
         }
-        return "redirect:/digital-vault";
+        return "redirect:/digital-vault?redirect=/digital?folder=BILL";
     }
 
     @GetMapping({"/digital-vault/images", "/digital/images"})
@@ -256,9 +270,10 @@ public class VaultController {
             session.setAttribute("active_vault_module", "FILES");
             mainController.digitalPage("IMAGE", "date", null, request, session, model);
             model.addAttribute("isVaultLocked", false);
+            model.addAttribute("currentFolder", "IMAGE");
             return "digital-vault-folder-view";
         }
-        return "redirect:/digital-vault";
+        return "redirect:/digital-vault?redirect=/digital?folder=IMAGE";
     }
 
     @GetMapping({"/digital-vault/documents", "/digital/documents"})
@@ -269,9 +284,10 @@ public class VaultController {
             session.setAttribute("active_vault_module", "FILES");
             mainController.digitalPage("DOCUMENT", "date", null, request, session, model);
             model.addAttribute("isVaultLocked", false);
+            model.addAttribute("currentFolder", "DOCUMENT");
             return "digital-vault-folder-view";
         }
-        return "redirect:/digital-vault";
+        return "redirect:/digital-vault?redirect=/digital?folder=DOCUMENT";
     }
 
     @GetMapping({"/digital-vault/codes", "/digital-vault/code", "/digital/codes", "/digital/code"})
@@ -282,9 +298,10 @@ public class VaultController {
             session.setAttribute("active_vault_module", "FILES");
             mainController.digitalPage("PROJECT", "date", null, request, session, model);
             model.addAttribute("isVaultLocked", false);
+            model.addAttribute("currentFolder", "PROJECT");
             return "digital-vault-folder-view";
         }
-        return "redirect:/digital-vault";
+        return "redirect:/digital-vault?redirect=/digital?folder=PROJECT";
     }
 
     @GetMapping({"/digital-vault/identity-docs", "/digital-vault/id-docs", "/digital/identity-docs", "/digital/id-docs"})
@@ -295,9 +312,10 @@ public class VaultController {
             session.setAttribute("active_vault_module", "FILES");
             mainController.digitalPage("IDENTITY", "date", null, request, session, model);
             model.addAttribute("isVaultLocked", false);
+            model.addAttribute("currentFolder", "IDENTITY");
             return "digital-vault-folder-view";
         }
-        return "redirect:/digital-vault";
+        return "redirect:/digital-vault?redirect=/digital?folder=IDENTITY";
     }
 
     @GetMapping({"/digital-vault/all", "/digital/all"})
@@ -308,6 +326,7 @@ public class VaultController {
             session.setAttribute("active_vault_module", "FILES");
             mainController.digitalPage(null, "date", null, request, session, model);
             model.addAttribute("isVaultLocked", false);
+            model.addAttribute("currentFolder", "ALL");
             return "digital-vault-folder-view";
         }
         return "redirect:/digital-vault";
