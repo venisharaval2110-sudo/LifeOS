@@ -11,36 +11,38 @@
 <!-- Inject Sidebar Styles -->
 <style>
 :root{
-  --bg-0:#05060F; --bg-1:#0A0C18;
+  --bg-0:#05060F; --bg-1:#060713;
   --glass:rgba(18,22,40,0.55); --glass-2:rgba(24,29,52,0.5);
-  --stroke:rgba(255,255,255,0.07); --stroke-2:rgba(255,255,255,0.15);
-  --txt:rgba(238,242,255,0.95); --txt-2:rgba(178,188,224,0.6); --txt-3:rgba(150,160,200,0.4);
-  --violet:#8B5CF6; --cyan:#2DD4F0; --magenta:#F0489B; --lime:#34E5B0;
-  --amber:#FBBF54; --blue:#3B9EFF; --red:#FF5468; --fire:#FB7324;
+  --stroke:rgba(255,255,255,0.08); --stroke-2:rgba(255,255,255,0.15);
+  --txt:rgba(238,242,255,0.95); --txt-2:rgba(178,188,224,0.7); --txt-3:rgba(150,160,200,0.45);
+  --pink:#ec4899; --pink-glow:rgba(236,72,153,0.35); --magenta:#d946ef;
+  --violet:#8b5cf6; --cyan:#2dd4f0; --amber:#f59e0b; --green:#22c55e; --red:#ef4444;
 }
-.side{ position: sticky; top: 12px; align-self: flex-start; width: 260px; flex-shrink: 0; box-sizing: border-box; margin:12px 0 12px 12px;padding:12px 12px;border-radius:20px;
-    background:linear-gradient(180deg,rgba(22,26,46,.65),rgba(12,15,28,.65));
-    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--stroke);
+
+  /* SIDEBAR */
+  .side{ position: sticky; top: 12px; align-self: flex-start; width: 260px; flex-shrink: 0; box-sizing: border-box; margin:12px 0 12px 12px;padding:12px 12px;border-radius:20px;
+    background:linear-gradient(180deg,rgba(16,18,34,.75),rgba(9,11,22,.85));
+    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,0.07);
     display:flex;flex-direction:column;gap:4px;overflow: hidden; height: calc(100vh - 24px);
     transition: width 0.3s cubic-bezier(.22,.61,.36,1); overflow-x: hidden; z-index: 100;}
   .side::-webkit-scrollbar{display: none;} .side { -ms-overflow-style: none; scrollbar-width: none; }
   .side .brand{display:flex;align-items:center;gap:10px;padding:2px 4px}
   .side .logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
-    background:linear-gradient(135deg,var(--violet),var(--cyan));box-shadow:0 0 22px rgba(139,92,246,.55),inset 0 0 12px rgba(255,255,255,.25)}
+    background:linear-gradient(135deg,#3b82f6,#06b6d4);box-shadow:0 0 22px rgba(59,130,246,.55),inset 0 0 12px rgba(255,255,255,.25)}
   .side .logo svg{width:20px;height:20px;color:#fff}
   .side .brand h1{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:18px;font-weight:700; margin: 0; color:#fff;}
   .side .brand h1 b{font-weight:400;color:var(--txt-2);font-size:14px}
 
   .side .profile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 8px;border-radius:16px;
-    background:linear-gradient(180deg, rgba(30, 26, 72, .55), rgba(20, 18, 52, .55));border:1px solid rgba(255,255,255,.05)}
+    background:linear-gradient(180deg, rgba(24, 20, 52, .55), rgba(16, 14, 38, .55));border:1px solid rgba(255,255,255,.05)}
   .side .avatar{position:relative;width:54px;height:54px}
-  .side .avatar .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#8B5CF6,#2DD4F0,#F0489B,#8B5CF6);box-shadow:0 0 24px rgba(139,92,246,.5); animation: sideSpin 6s linear infinite;}
+  .side .avatar .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#ec4899,#8b5cf6,#d946ef,#ec4899);box-shadow:0 0 24px rgba(236,72,153,.5); animation: sideSpin 6s linear infinite;}
   @keyframes sideSpin{to{transform:rotate(360deg)}}
   .side .avatar .disk{position:absolute;inset:4px;border-radius:50%;background:#0B0D1B;display:grid;place-items:center;overflow:hidden;padding:2px;}
   .side .avatar .disk img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
   .side .avatar .edit{position:absolute;bottom:0px;right:0px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
     background:#181B2E;border:1px solid var(--stroke-2);color:var(--txt-2);cursor:pointer;transition:0.2s;z-index:5;}
-  .side .avatar .edit:hover{color:#fff;background:var(--violet);border-color:var(--violet);}
+  .side .avatar .edit:hover{color:#fff;background:#ec4899;border-color:#ec4899;}
   .side .avatar .edit svg{width:12px;height:12px}
   .side .profile .nm{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:15px;font-weight:600; text-align: center; color:#fff;}
   .side .tier{display:flex;align-items:center;gap:5px;font-family:'JetBrains Mono', monospace;font-size:9px;font-weight:600;letter-spacing:1px;padding:4px 10px;border-radius:20px;
@@ -52,27 +54,27 @@
     font-size:13px;font-weight:500;cursor:pointer;position:relative;transition:.25s ease;border:1px solid transparent; text-decoration:none;}
   .side .nav-i svg.mi{width:16px;height:16px;flex:none;opacity:.85}
   .side .nav-i:hover{color:var(--txt);background:rgba(255,255,255,.04)}
-  .side .nav-i.on{color:#fff;background:linear-gradient(90deg,rgba(59,130,246,.3),rgba(139,92,246,.16));border-color:rgba(99,140,255,.4);box-shadow:0 4px 20px rgba(59,130,246,.18)}
+  .side .nav-i.on{color:#fff;background:linear-gradient(90deg,rgba(236,72,153,.22),rgba(139,92,246,.14));border-color:rgba(236,72,153,.45);box-shadow:0 4px 20px rgba(236,72,153,.18)}
   .side .nav-i.on svg.mi{opacity:1}
   .side .nav-i .chev{margin-left:auto;width:14px;height:14px;opacity:.5}
 
-  .side .storage{padding:14px;border-radius:14px;background:linear-gradient(180deg, rgba(30, 26, 72, .55), rgba(20, 18, 52, .55));border:1px solid rgba(255,255,255,.05)}
+  .side .storage{padding:14px;border-radius:14px;background:linear-gradient(180deg, rgba(24, 20, 52, .55), rgba(16, 14, 38, .55));border:1px solid rgba(255,255,255,.05)}
   .side .storage .sh{display:flex;justify-content:space-between;font-size:11px;color:var(--txt-2)}
   .side .storage .sh b{color:var(--txt);font-weight:600}
   .side .bar{height:5px;border-radius:6px;background:rgba(255,255,255,.07);margin:8px 0 6px;overflow:hidden}
-  .side .bar span{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--cyan),var(--violet));box-shadow:0 0 10px rgba(139,92,246,.6);transition:width 1.3s ease}
+  .side .bar span{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#2dd4f0,#ec4899);box-shadow:0 0 10px rgba(236,72,153,.6);transition:width 1.3s ease}
   .side .storage .sv{font-family:'JetBrains Mono', monospace;font-size:9.5px;color:var(--txt-3)}
 
-  .side .upsell{padding:14px;border-radius:14px;text-align:center;background:linear-gradient(150deg,rgba(139,92,246,.16),rgba(240,72,155,.1));border:1px solid rgba(139,92,246,.3)}
+  .side .upsell{padding:14px;border-radius:14px;text-align:center;background:linear-gradient(150deg,rgba(236,72,153,.12),rgba(139,92,246,.1));border:1px solid rgba(236,72,153,.35)}
   .side .upsell .crown{width:28px;height:28px;margin:0 auto 6px;border-radius:8px;display:grid;place-items:center;background:rgba(251,191,84,.16);color:var(--amber)}
   .side .upsell .crown svg{width:15px;height:15px}
   .side .upsell h5{font-size:10.5px;color:var(--txt-2);font-weight:500; margin:0;}
-  .side .upsell b{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:12.5px;display:block;margin:2px 0 3px;background:linear-gradient(90deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .side .upsell b{font-family:'Space Grotesk', 'Inter', sans-serif;font-size:12.5px;display:block;margin:2px 0 3px;background:linear-gradient(90deg,#ec4899,#d946ef);-webkit-background-clip:text;background-clip:text;color:transparent}
   .side .upsell p{font-size:9.5px;color:var(--txt-3);margin-bottom:10px}
   .side .upbtn{width:100%;padding:8px;border:none;border-radius:9px;font-family:'Inter', sans-serif;font-size:12px;font-weight:600;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
-    background:linear-gradient(90deg,var(--violet),var(--magenta));box-shadow:0 6px 20px rgba(139,92,246,.4);transition:.25s ease; text-decoration:none;}
+    background:linear-gradient(90deg,#ec4899,#d946ef);box-shadow:0 6px 20px rgba(236,72,153,.4);transition:.25s ease; text-decoration:none;}
   .side .upbtn svg{width:14px;height:14px}
-  .side .upbtn:hover{transform:translateY(-1px);box-shadow:0 8px 26px rgba(139,92,246,.55)}
+  .side .upbtn:hover{transform:translateY(-1px);box-shadow:0 8px 26px rgba(236,72,153,.55)}
   .side .collapse{display:flex;align-items:center;justify-content:center;gap:4px;padding:10px;border-radius:10px;font-size:12px;color:var(--txt-2);cursor:pointer;border:1px solid var(--stroke);transition:.22s}
   .side .collapse:hover{color:#fff;border-color:var(--stroke-2)}
   .side .collapse svg{width:13px;height:13px}
@@ -86,65 +88,17 @@
   .side.collapsed .avatar { width: 46px; height: 46px; }
   .side.collapsed .avatar .edit { display: none; }
   .side.collapsed .brand { justify-content: center; padding: 0; }
-</style>
 
-<style>
-
-.matrix-nav{
-  margin-top:10px;
-  height:60px; padding:6px;
-  display:flex;align-items:center;gap:7px;
-  border:1px solid #33437277;
-  border-radius:15px;
-  background:rgba(7,13,28,.80);
-  box-shadow:0 10px 35px rgba(0,0,0,.18);
-}
-.matrix-tab{
-  height:46px; padding:0 24px;
-  border-radius:10px;
-  display:flex;align-items:center;gap:8px;
-  color:#7885a4;
-  font-size:11.5px;font-weight:800;letter-spacing:.7px;
-  background:transparent;border:0;
-  transition: 0.2s;
-  text-transform: uppercase;
-  text-decoration:none;
-}
-.matrix-tab:hover{color:#fff;background:rgba(255,255,255,.05)}
-.matrix-tab.active{
-  color:#fff;
-  background:linear-gradient(90deg, #7c3aed, #ff2fd0);
-  box-shadow:0 0 20px rgba(124,58,237,.3);
-}
-
-  :root {
-    --bg: #07061a;
-    --input: rgba(14, 22, 44, 0.85);
-    --border-soft: rgba(255, 255, 255, 0.08);
-    --field-border: rgba(99, 140, 210, 0.35);
-    --text: #f4f2ff;
-    --text-2: #c7c3e6;
-    --muted: #8e8ab5;
-    --magenta: #ff2fd0;
-    --pink: #ff2fb9;
-    --purple: #7c3aed;
-    --red: #ff3b4f;
-    --orange: #ff6a1f;
-    --gold: #f5b82e;
-    --green: #22c55e;
-    --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --font-display: "Montserrat", "Inter", system-ui, sans-serif;
-  }
+  /* BODY & PAGE LAYOUT */
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: var(--font);
-    color: var(--text);
+    font-family: 'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif;
+    color: #f8fafc;
     min-height: 100vh;
     background:
-      radial-gradient(560px 320px at 82% 18%, rgba(220, 50, 255, 0.30), transparent 70%),
-      radial-gradient(600px 400px at 90% 90%, rgba(150, 40, 220, 0.18), transparent 70%),
-      radial-gradient(700px 450px at 40% 60%, rgba(70, 40, 190, 0.14), transparent 70%),
-      linear-gradient(180deg, #08071f 0%, var(--bg) 100%);
+      radial-gradient(750px 380px at 85% 10%, rgba(236, 72, 153, 0.16), transparent 70%),
+      radial-gradient(650px 350px at 15% 90%, rgba(168, 85, 247, 0.10), transparent 70%),
+      linear-gradient(180deg, #070614 0%, #05060f 100%);
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
     display: flex;
@@ -158,369 +112,734 @@
   #stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
   .star { position: absolute; border-radius: 50%; background: #fff; animation: tw var(--d, 4s) ease-in-out infinite; }
   @keyframes tw { 0%,100% { opacity: .12 } 50% { opacity: .85 } }
+  .rocks { position: fixed; right: 0; bottom: 0; width: 520px; height: 300px; pointer-events: none; z-index: 0; opacity: .7; }
 
-  /* Decorative crystal rocks */
-  .rocks { position: fixed; right: 0; bottom: 0; width: 520px; height: 300px; pointer-events: none; z-index: 0; opacity: .9; }
-
-  /* MAIN */
-  .main { flex: 1; padding: 13px 22px 34px; max-width: 1480px; margin: 0 auto;
+  .main {
+    flex: 1;
+    padding: 14px 28px 40px;
+    max-width: 1480px;
+    margin: 0 auto;
     min-width: 0;
     position: relative;
     z-index: 1;
     overflow-y: auto;
     overflow-x: hidden;
-   max-width: 1480px; margin: 0 auto;}
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .main::-webkit-scrollbar { width: 6px; }
+  .main::-webkit-scrollbar-thumb { background: rgba(236, 72, 153, 0.25); border-radius: 4px; }
 
-  .topbar { height: 48px; display: flex; align-items: center; gap: 10px; }
-  .search {
-    width: 574px; height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 16px;
-    background: rgba(18, 16, 48, .75); border: 1px solid var(--border-soft); border-radius: 12px;
+  /* TOP MATRIX NAV */
+  .matrix-nav{
+    height: 56px;
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 15px;
+    background: rgba(9, 11, 22, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 10px 35px rgba(0,0,0,0.25);
+    flex-shrink: 0;
   }
-  .search input { flex: 1; background: none; border: none; outline: none; font-size: 15px; color: var(--text); }
-  .search input::placeholder { color: var(--text-2); opacity: .8; }
-  .kbd { font-size: 12px; color: var(--text-2); padding: 3px 7px; border-radius: 6px; border: 1px solid rgba(255,255,255,.18); }
-  .grow { flex: 1; }
-  .icon-btn {
-    position: relative; width: 48px; height: 48px; border-radius: 50%;
-    display: grid; place-items: center; background: rgba(18, 16, 48, .75); border: 1px solid var(--border-soft); margin-left: 6px;
+  .matrix-tab{
+    height: 44px;
+    padding: 0 22px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #7885a4;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: .7px;
+    background: transparent;
+    border: 0;
+    transition: 0.2s;
+    text-transform: uppercase;
+    text-decoration: none;
+    font-family: 'Space Grotesk', sans-serif;
   }
-  .badge { position: absolute; top: -5px; right: -3px; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 10px rgba(255,59,79,.7); }
-  .user-circle {
-    width: 48px; height: 48px; border-radius: 50%; margin-left: 10px;
-    padding: 2px; background: conic-gradient(#ff2fb9, #a855f7, #ff2fb9);
-    box-shadow: 0 0 14px rgba(255, 47, 185, .5);
-    display: flex; align-items: center; justify-content: center;
+  .matrix-tab:hover{ color: #fff; background: rgba(255,255,255,.05); }
+  .matrix-tab.active{
+    color: #fff;
+    background: linear-gradient(135deg, #d946ef, #ec4899);
+    box-shadow: 0 0 22px rgba(236, 72, 153, 0.55);
   }
-  .user-circle div {
-    width: 100%; height: 100%; border-radius: 50%;
-    background: linear-gradient(160deg, #6d28d9, #db2777);
-    display: grid; place-items: center; font-size: 13px; font-weight: 600; color: white;
+  .vault-ai-btn {
+    margin-left: auto;
+    height: 40px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(236, 72, 153, 0.45);
+    background: rgba(236, 72, 153, 0.1);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #f472b6;
+    text-decoration: none;
+    cursor: pointer;
+    transition: 0.2s;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .vault-ai-btn:hover {
+    background: #ec4899;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 0 18px rgba(236, 72, 153, 0.6);
   }
 
-  
-  
-  
-  
-  .btn-vault-ai {
-    margin-left: auto; height: 42px; padding: 0 18px; display: flex; align-items: center; gap: 10px; border-radius: 10px;
-    border: 1px solid rgba(217, 70, 239, .75); background: rgba(80, 20, 90, .35);
-    color: #f472b6; font-size: 13px; font-weight: 800; letter-spacing: .8px; font-family: var(--font-display);
+  /* PAGE HEAD & VALUATION CARD */
+  .asset-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    position: relative;
+    z-index: 2;
+  }
+  .head-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .head-icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: rgba(236, 72, 153, 0.1);
+    border: 1.5px solid rgba(236, 72, 153, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: #ec4899;
+    box-shadow: 0 0 18px rgba(236, 72, 153, 0.25);
+    flex-shrink: 0;
+  }
+  .breadcrumb {
+    font-size: 12px;
+    color: #8e8ab5;
+    margin-bottom: 3px;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .breadcrumb b { color: #e2e8f0; }
+  .page-title {
+    font-family: 'Space Grotesk', 'Montserrat', sans-serif;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: #ffffff;
+    margin: 0;
+    line-height: 1.15;
+  }
+  .page-title .gradient-pink {
+    background: linear-gradient(180deg, #ff70d9 0%, #ec4899 55%, #db2777 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 16px rgba(236, 72, 153, 0.55));
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #8e8ab5;
+    margin-top: 4px;
   }
 
-  /* Hero */
-  .hero { position: relative; min-height: 222px; }
-  .hero h1 {
-    position: relative; z-index: 2; padding: 20px 0 0 30px;
-    font-family: var(--font-display); font-size: 52px; font-weight: 900; letter-spacing: 3px; line-height: 1;
+  .valuation-card {
+    min-width: 420px;
+    padding: 18px 24px;
+    border-radius: 18px;
+    border: 1.5px solid #ec4899;
+    background: #090b16;
+    box-shadow: 0 0 25px rgba(236, 72, 153, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
   }
-  .hero h1 span {
-    background: linear-gradient(180deg, #ff5ce0, #ff2fb9 60%, #e11d95);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 0 14px rgba(255, 47, 208, .45));
+  .val-left {
+    display: flex;
+    flex-direction: column;
+  }
+  .val-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #cbd5e1;
+    text-transform: uppercase;
+  }
+  .val-amount {
+    margin-top: 4px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+    color: #ffffff;
+    text-shadow: 0 0 20px rgba(236, 72, 153, 0.35);
+  }
+  .val-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .val-gem {
+    font-size: 30px;
+    color: #ec4899;
+    filter: drop-shadow(0 0 12px rgba(236, 72, 153, 0.7));
+  }
+  .val-count {
+    font-size: 12.5px;
+    color: #cbd5e1;
+    font-weight: 600;
+    white-space: nowrap;
   }
 
-  /* Valuation card */
-  .valuation {
-    position: relative; z-index: 2;
-    width: 712px; max-width: 100%; margin-top: 22px; height: 114px; padding: 16px 34px;
-    border-radius: 16px; border: 1.5px solid transparent;
-    background:
-      radial-gradient(360px 140px at 0% 50%, rgba(255, 47, 208, .14), transparent 70%),
-      linear-gradient(180deg, #17112f, #120d28) padding-box,
-      linear-gradient(90deg, #ff2fd0, #c026d3 50%, #a855f7) border-box;
-    box-shadow: 0 0 30px rgba(255, 47, 208, .25);
-  }
-  .valuation small { font-size: 16.5px; font-weight: 700; letter-spacing: 1.3px; color: #eae6ff; }
-  .valuation .amount {
-    margin-top: 6px; font-size: 49px; font-weight: 800; letter-spacing: -.5px; line-height: 1.1;
-    text-shadow: 0 0 18px rgba(255, 47, 208, .45);
-  }
-  .valuation .gem { position: absolute; right: 22px; top: 50%; transform: translateY(-50%); filter: drop-shadow(0 0 12px rgba(255, 47, 208, .75)); }
-  .valuation .count { position: absolute; right: 90px; bottom: 14px; font-size: 12.5px; color: var(--muted); }
-
-  /* Stats grid */
+  /* STATS GRID (4 METRIC CARDS) */
   .stats-grid {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
-    margin-top: 22px; position: relative; z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    position: relative;
+    z-index: 2;
   }
   .stat-card {
-    border-radius: 14px; padding: 18px;
-    background: linear-gradient(180deg, rgba(20, 17, 54, .92), rgba(14, 12, 40, .94));
-    border: 1px solid rgba(118, 98, 255, 0.28);
-    box-shadow: inset 0 0 28px rgba(110, 80, 255, .06);
-    display: flex; align-items: center; gap: 14px;
+    border-radius: 16px;
+    padding: 18px 20px;
+    background: #090b16;
+    border: 1.5px solid rgba(236, 72, 153, 0.35);
+    box-shadow: 0 0 20px rgba(236, 72, 153, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+  .stat-card:hover {
+    transform: translateY(-2px);
+    border-color: #ec4899;
+    box-shadow: 0 0 26px rgba(236, 72, 153, 0.25);
   }
   .stat-icon {
-    width: 50px; height: 50px; border-radius: 12px;
-    display: flex; justify-content: center; align-items: center; font-size: 1.3rem;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    flex-shrink: 0;
   }
-  .stat-icon.pink { background: rgba(255, 47, 208, .12); color: var(--pink); }
-  .stat-icon.orange { background: rgba(255, 106, 31, .12); color: var(--orange); }
-  .stat-icon.red { background: rgba(255, 59, 79, .12); color: var(--red); }
-  .stat-icon.yellow { background: rgba(245, 184, 46, .12); color: var(--gold); }
-  .stat-title { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: 1px; }
-  .stat-value { font-size: 1.5rem; color: white; font-weight: 700; margin: 4px 0; }
-  .stat-sub { font-size: 0.72rem; font-weight: 600; }
-  .stat-sub.up { color: var(--green); }
-  .stat-sub.warn { color: var(--orange); }
+  .stat-icon.pink {
+    background: rgba(236, 72, 153, 0.15);
+    border: 1px solid rgba(236, 72, 153, 0.35);
+    color: #ec4899;
+  }
+  .stat-icon.amber {
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #f59e0b;
+  }
+  .stat-title {
+    font-size: 10.5px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 1px;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .stat-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 20px;
+    color: #ffffff;
+    font-weight: 800;
+    margin: 4px 0;
+    line-height: 1.1;
+  }
+  .stat-sub {
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .stat-sub.up { color: #22c55e; }
+  .stat-sub.warn { color: #f59e0b; }
 
-  /* Register form */
-  .asset-form-panel {
-    margin-top: 18px; padding: 22px 32px 18px; border-radius: 18px;
-    border: 1.5px solid transparent; position: relative; z-index: 2;
-    background:
-      linear-gradient(180deg, #120f30, #0f0c28) padding-box,
-      linear-gradient(90deg, #a855f7, #ff2fd0 50%, #a855f7) border-box;
-    box-shadow: 0 0 30px rgba(200, 50, 255, .25);
+  /* MIDDLE GRID: FORM + PREVIEW */
+  .middle-grid {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 20px;
+    position: relative;
+    z-index: 2;
+    align-items: stretch;
   }
-  .form-header { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
-  .form-header .icon-box {
-    width: 44px; height: 44px; border-radius: 12px;
-    background: linear-gradient(145deg, #ff2fd0, #c026d3);
-    display: grid; place-items: center; color: white; font-size: 1.2rem;
-    box-shadow: 0 0 18px rgba(255, 47, 208, .5);
+  .register-panel {
+    padding: 24px 28px;
+    border-radius: 20px;
+    border: 1.5px solid #ec4899;
+    background: #090b16;
+    box-shadow: 0 0 25px rgba(236, 72, 153, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
-  .form-header h2 { font-size: 1.3rem; font-weight: 700; }
-  .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px 22px; }
-  .field label { display: block; font-size: 13.5px; font-weight: 600; color: #cbd5e1; margin-bottom: 8px; letter-spacing: 0.3px; }
-  .field.full { grid-column: 1 / -1; }
+  .form-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .plus-icon-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ec4899, #d946ef);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 16px;
+    box-shadow: 0 0 14px rgba(236, 72, 153, 0.5);
+  }
+  .form-header h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px 18px;
+  }
+  .field label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #e2e8f0;
+    margin-bottom: 7px;
+    letter-spacing: 0.3px;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .field.full {
+    grid-column: 1 / -1;
+  }
   .ctrl {
-    position: relative; height: 50px;
-    display: flex; align-items: center; gap: 14px; padding: 0 14px;
-    background: rgba(14, 22, 44, 0.85); border: 1px solid rgba(99, 140, 210, 0.35);
-    border-radius: 10px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.25);
-    transition: all 0.25s ease;
+    position: relative;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    background: rgba(14, 18, 32, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.25);
+    transition: all 0.2s ease;
   }
   .ctrl:hover {
-    border-color: rgba(99, 140, 255, 0.55);
-    background: rgba(18, 28, 52, 0.9);
+    border-color: rgba(236, 72, 153, 0.45);
+    background: rgba(18, 24, 42, 0.9);
   }
   .ctrl:focus-within {
-    border-color: #00e5ff;
-    box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.2), 0 0 16px rgba(0, 229, 255, 0.15);
-    background: rgba(20, 32, 60, 0.95);
+    border-color: #ec4899;
+    box-shadow: 0 0 0 2px rgba(236, 72, 153, 0.25), 0 0 16px rgba(236, 72, 153, 0.2);
+    background: rgba(18, 24, 42, 0.95);
+  }
+  .ctrl-ico {
+    color: #ec4899;
+    font-size: 14px;
+    flex-shrink: 0;
   }
   .ctrl input, .ctrl select {
-    flex: 1; min-width: 0; height: 100%; background: none; border: none; outline: none; font-size: 15px; font-weight: 500; color: #f8fafc;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    background: none;
+    border: none;
+    outline: none;
+    font-size: 14px;
+    font-weight: 500;
+    color: #f8fafc;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
   }
-  .ctrl input::placeholder { color: #788da8; opacity: 1; }
-  .ctrl select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 26px; }
-  .ctrl select option { background: #0e162c; color: #f8fafc; }
-  .ctrl .caret { position: absolute; right: 12px; pointer-events: none; color: #fff; }
-  .ctrl input[type="date"] { color-scheme: dark; font-size: 15.5px; }
+  .ctrl input::placeholder { color: #64748b; opacity: 1; }
+  .ctrl select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 28px; }
+  .ctrl select option { background: #090b16; color: #f8fafc; }
+  .ctrl .caret { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+  .ctrl input[type="date"] { color-scheme: dark; font-size: 13.5px; }
+
   .btn-register {
-    width: 100%; height: 44px; margin-top: 16px;
-    display: flex; align-items: center; justify-content: center; gap: 16px;
-    border-radius: 6px;
-    background: linear-gradient(90deg, #ff2fb9 0%, #d946ef 35%, #9b5cf6 65%, #60a5fa 100%);
-    color: #fff; font-size: 17px; font-weight: 800; letter-spacing: 2.4px;
-    box-shadow: 0 0 22px rgba(255, 47, 185, .4);
+    width: 100%;
+    height: 46px;
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #ec4899 0%, #d946ef 100%);
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    box-shadow: 0 0 22px rgba(236, 72, 153, 0.45);
     transition: transform .15s, box-shadow .2s;
+    border: none;
+    cursor: pointer;
   }
-  .btn-register:hover { transform: translateY(-1px); box-shadow: 0 0 30px rgba(255, 47, 185, .6); }
-
-  /* ASSET CARDS — 3D flip */
-  .assets-section-header {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-top: 22px; padding: 18px 28px; border-radius: 16px; position: relative; z-index: 2;
-    background: linear-gradient(180deg, rgba(20, 17, 54, .92), rgba(14, 12, 40, .94));
-    border: 1px solid rgba(118, 98, 255, 0.28);
-  }
-  .assets-section-header .left { display: flex; align-items: center; gap: 15px; }
-  .assets-section-header .left .icon {
-    width: 45px; height: 45px; border-radius: 12px;
-    background: rgba(255, 47, 208, .12); color: var(--pink);
-    display: flex; justify-content: center; align-items: center; font-size: 1.3rem;
-  }
-  .assets-section-header h2 { margin: 0; color: white; font-size: 1.2rem; }
-  .assets-section-header p { margin: 4px 0 0 0; color: var(--muted); font-size: 0.85rem; }
-
-  .assets-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 24px; margin-top: 18px; position: relative; z-index: 2;
-    perspective: 1500px; padding-bottom: 60px;
+  .btn-register:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 32px rgba(236, 72, 153, 0.7);
   }
 
-  .flip-card { background: transparent; width: 100%; height: 350px; cursor: pointer; }
-  .flip-card-inner {
-    position: relative; width: 100%; height: 100%; text-align: center;
-    transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    transform-style: preserve-3d;
+  /* PREVIEW PANEL */
+  .preview-panel {
+    border-radius: 20px;
+    border: 1.5px solid #ec4899;
+    background: #090b16;
+    box-shadow: 0 0 25px rgba(236, 72, 153, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 24px;
   }
-  .flip-card:hover .flip-card-inner { transform: rotateY(180deg); }
-  .flip-card-front, .flip-card-back {
-    position: absolute; width: 100%; height: 100%;
-    backface-visibility: hidden; border-radius: 18px; padding: 28px;
-    display: flex; flex-direction: column; justify-content: space-between;
-    box-sizing: border-box;
-    border: 1.5px solid transparent;
-    background:
-      linear-gradient(180deg, #171236, #110d2b) padding-box,
-      linear-gradient(135deg, #a855f7, #ff2fd0 55%, #8b5cf6) border-box;
-    box-shadow: 0 0 24px rgba(200, 50, 255, .28);
+  .preview-hero-banner {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 150px;
+    height: 95px;
+    border-radius: 14px;
+    background-size: cover;
+    background-position: center;
+    border: 1px solid rgba(236, 72, 153, 0.35);
+    box-shadow: 0 0 20px rgba(236, 72, 153, 0.25);
+    pointer-events: none;
+    opacity: 0.95;
   }
-  .flip-card-back { transform: rotateY(180deg); }
+  .preview-top-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+    z-index: 2;
+    max-width: calc(100% - 155px);
+  }
+  .preview-icon-box {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    background: rgba(236, 72, 153, 0.1);
+    border: 1.5px solid #ec4899;
+    display: grid;
+    place-items: center;
+    color: #ec4899;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .preview-title-group {
+    min-width: 0;
+  }
+  .preview-asset-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .preview-asset-cat {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #ec4899;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+  .preview-table {
+    margin-top: 24px;
+    margin-bottom: 16px;
+    position: relative;
+    z-index: 2;
+  }
+  .preview-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 13px;
+  }
+  .preview-row:last-child {
+    border-bottom: none;
+  }
+  .preview-row .lbl {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #94a3b8;
+    text-transform: uppercase;
+  }
+  .preview-row .val {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    color: #ffffff;
+    font-size: 13.5px;
+  }
+  .preview-status-btn {
+    width: 100%;
+    padding: 10px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 12.5px;
+    letter-spacing: 0.8px;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-transform: uppercase;
+    position: relative;
+    z-index: 2;
+  }
+  .preview-status-btn.expired {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1.5px solid #ef4444;
+    color: #ef4444;
+  }
+  .preview-status-btn.active {
+    background: rgba(34, 197, 94, 0.12);
+    border: 1.5px solid #22c55e;
+    color: #22c55e;
+  }
 
-  .card-icon-large {
-    width: 65px; height: 65px; border-radius: 16px;
-    background: rgba(255, 47, 208, .1); color: var(--pink);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 2rem; margin-bottom: 16px;
-    border: 1px solid rgba(255, 47, 208, 0.25);
+  /* YOUR ASSETS SECTION & GRID */
+  .your-assets-section {
+    margin-top: 6px;
+    position: relative;
+    z-index: 2;
   }
-  .flip-card-front h3 { color: white; font-size: 1.3rem; margin: 0 0 4px 0; text-align: left; }
-  .flip-card-front .category-badge {
-    color: var(--muted); font-size: 0.78rem; text-transform: uppercase;
-    letter-spacing: 1px; text-align: left; margin-bottom: 16px; font-weight: 700;
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
   }
-  .price-val { font-size: 1.7rem; color: white; font-weight: 800; text-align: left; margin-bottom: 16px; }
-  .status-badge {
-    padding: 12px; border-radius: 10px; font-weight: 700; font-size: 0.85rem;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
+  .section-icon-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: rgba(236, 72, 153, 0.15);
+    border: 1px solid rgba(236, 72, 153, 0.35);
+    display: grid;
+    place-items: center;
+    color: #ec4899;
+    font-size: 18px;
+    flex-shrink: 0;
   }
-  .status-active { color: var(--green); background: rgba(34,197,94,0.1); border: 1px solid var(--green); }
-  .status-expired { color: var(--red); background: rgba(255,59,79,0.1); border: 1px solid var(--red); }
+  .section-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+  }
+  .section-sub {
+    font-size: 12.5px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
 
-  .flip-card-back .back-header {
-    display: flex; justify-content: space-between; align-items: center;
-    border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px; margin-bottom: 12px;
+  .assets-grid-v2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    padding-bottom: 30px;
   }
-  .flip-card-back h4 { margin: 0; color: white; font-size: 1.05rem; }
-  .delete-btn {
-    color: var(--red); background: rgba(255, 59, 79, 0.1);
-    padding: 10px; border-radius: 8px; transition: 0.3s; text-decoration: none;
+  .asset-card-v2 {
+    position: relative;
+    border-radius: 20px;
+    border: 1.5px solid #ec4899;
+    background: #090b16;
+    box-shadow: 0 0 25px rgba(236, 72, 153, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    padding: 22px 26px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    transition: transform 0.2s, box-shadow 0.2s;
   }
-  .delete-btn:hover { background: var(--red); color: white; transform: scale(1.1); }
+  .asset-card-v2:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 32px rgba(236, 72, 153, 0.25);
+  }
+  .asset-delete-btn {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    z-index: 3;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    font-size: 13px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    transition: color 0.2s;
+    padding: 0;
+  }
+  .asset-delete-btn:hover {
+    color: #ef4444;
+  }
+  .card-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+  }
+  .asset-icon-box {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: rgba(236, 72, 153, 0.1);
+    border: 1px solid rgba(236, 72, 153, 0.35);
+    display: grid;
+    place-items: center;
+    color: #ec4899;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .asset-info {
+    min-width: 0;
+  }
+  .asset-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .asset-cat {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #ec4899;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+  .status-pill-wrap {
+    margin-top: 8px;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .status-pill.active {
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid #22c55e;
+    color: #22c55e;
+  }
+  .status-pill.expired {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid #ef4444;
+    color: #ef4444;
+  }
 
-  .detail-row {
-    display: flex; justify-content: space-between; margin-bottom: 10px;
-    font-size: 0.88rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 8px;
+  .card-right {
+    text-align: right;
+    flex-shrink: 0;
   }
-  .detail-row .lbl { color: var(--muted); font-weight: 700; }
-  .detail-row .val { color: white; font-weight: 700; }
-
-  .serial-box-card {
-    background: rgba(8, 7, 24, .6); border: 1px dashed rgba(200, 190, 255, .3);
-    padding: 12px; border-radius: 8px; margin: 12px 0; cursor: pointer; transition: 0.3s;
+  .card-val {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
   }
-  .serial-box-card:hover { border-style: solid; background: rgba(255, 47, 208, 0.05); }
-  .serial-label { font-size: 0.68rem; color: var(--muted); font-weight: 700; margin-bottom: 4px; text-align: left; }
-  .serial-val-card {
-    font-family: monospace; color: var(--pink); font-size: 1rem; letter-spacing: 2px;
-    filter: blur(4px); transition: 0.3s; text-align: left;
+  .card-meta {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
   }
-  .serial-box-card:hover .serial-val-card { filter: blur(0); }
-
-  .warranty-badge {
-    padding: 10px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; text-align: center;
+  .meta-row {
+    font-size: 11.5px;
   }
-  .warranty-active { color: var(--green); background: rgba(34,197,94,0.1); }
-  .warranty-expired { color: var(--red); background: rgba(255,59,79,0.1); }
-
-  /* Preview card */
-  .preview-card-container { border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); }
-  .preview-inner {
-    width: 100%; height: 100%; position: relative;
-    background: url('https://images.unsplash.com/photo-1517336714731-489689fd1ca8?q=80&w=1000&auto=format&fit=crop') center/cover;
-    display: flex; flex-direction: column; justify-content: flex-end; padding: 25px; box-sizing: border-box;
+  .meta-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    color: #94a3b8;
+    letter-spacing: 0.8px;
+    margin-right: 6px;
   }
-  .preview-overlay {
-    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    background: linear-gradient(to top, rgba(7,6,26,0.95) 10%, rgba(7,6,26,0.3)); z-index: 1;
+  .meta-val {
+    color: #cbd5e1;
+    font-weight: 600;
   }
-  .preview-content { position: relative; z-index: 2; }
-  .preview-content h3 { margin: 0; color: white; font-size: 1.4rem; }
-  .preview-content .cat { color: var(--pink); font-size: 0.78rem; font-weight: 700; letter-spacing: 1px; margin: 4px 0 18px 0; }
-  .preview-warranty {
-    padding: 12px; border-radius: 8px; text-align: center; font-weight: 700; margin-top: 15px;
-    font-size: 0.85rem; display: flex; justify-content: center; align-items: center; gap: 10px;
-  }
-  .preview-warranty.active { background: rgba(34,197,94,0.1); border: 1px solid var(--green); color: var(--green); }
-  .preview-warranty.expired { background: rgba(255,59,79,0.1); border: 1px solid var(--red); color: var(--red); }
-
-  .middle-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; margin-top: 18px; position: relative; z-index: 2; }
 
   .empty-assets {
-    grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--muted);
-    border: 1.5px dashed rgba(200, 120, 255, .35); border-radius: 16px; font-size: 15px;
+    grid-column: 1 / -1;
+    padding: 40px;
+    text-align: center;
+    color: #8e8ab5;
+    border: 1.5px dashed rgba(236, 72, 153, 0.35);
+    border-radius: 20px;
+    background: #090b16;
+    font-size: 15px;
   }
 
   .toast {
     position: fixed; right: 24px; bottom: 24px; z-index: 50; padding: 12px 18px; border-radius: 10px;
-    background: #1a1640; border: 1px solid rgba(255, 47, 208, .55); font-size: 14px;
+    background: #140d28; border: 1px solid rgba(236, 72, 153, 0.6); font-size: 14px;
     opacity: 0; transform: translateY(10px); transition: opacity .25s, transform .25s; pointer-events: none;
   }
   .toast.show { opacity: 1; transform: none; }
 
+  /* REVEAL ANIMATIONS */
+  .reveal { animation: fadeIn .6s cubic-bezier(.16,1,.3,1) both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
   /* RESPONSIVE */
-  @media (max-width: 1400px) {
-    .search { width: 420px; }
-    .valuation { width: 600px; }
+  @media (max-width: 1200px) {
     .stats-grid { grid-template-columns: repeat(2, 1fr); }
-  }
-  @media (max-width: 1150px) {
-    
-    .valuation { width: 100%; }
-    .form-grid { grid-template-columns: 1fr 1fr; }
     .middle-grid { grid-template-columns: 1fr; }
+    .assets-grid-v2 { grid-template-columns: 1fr; }
   }
   @media (max-width: 900px) {
     body { flex-direction: column; height: auto; overflow: auto; }
-    .topbar { height: 48px; display: flex; align-items: center; gap: 10px; }
-    .search { width: 100%; }
-    .main { padding: 14px; }
-    .hero h1 { font-size: 36px; padding-left: 6px; }
-    .valuation .amount { font-size: 36px; }
-    .valuation .count { display: none; }
-    .stats-grid { grid-template-columns: 1fr 1fr; }
-  }
-  @media (max-width: 560px) {
+    .asset-head { flex-direction: column; align-items: flex-start; }
+    .valuation-card { min-width: 100%; width: 100%; }
     .form-grid { grid-template-columns: 1fr; }
-    .hero h1 { font-size: 28px; }
-    .stats-grid { grid-template-columns: 1fr; }
   }
-  @media (prefers-reduced-motion: reduce) { .star { animation: none !important; } }
-
-.matrix-nav{
-  margin-top:10px;
-  height:60px; padding:6px;
-  display:flex;align-items:center;gap:7px;
-  border:1px solid #33437277;
-  border-radius:15px;
-  background:rgba(7,13,28,.80);
-  box-shadow:0 10px 35px rgba(0,0,0,.18);
-}
-.matrix-tab{
-  height:46px; padding:0 24px;
-  border-radius:10px;
-  display:flex;align-items:center;gap:8px;
-  color:#7885a4;
-  font-size:11.5px;font-weight:800;letter-spacing:.7px;
-  background:transparent;border:0;
-  transition: 0.2s;
-  text-transform: uppercase;
-  text-decoration:none;
-}
-.matrix-tab:hover{color:#fff;background:rgba(255,255,255,.05)}
-.matrix-tab.active{
-  color:#fff;
-  background:linear-gradient(90deg, #7c3aed, #ff2fd0);
-  box-shadow:0 0 20px rgba(124,58,237,.3);
-}
 </style>
-
-  <style>
-  
-  /* --- UNIFIED VAULT UI --- */
-  .vault-topbar { display: flex; justify-content: flex-end; align-items: center; height: 60px; margin-bottom: 5px; }
-  .user-circle { width: 44px; height: 44px; border-radius: 50%; padding: 2px; background: conic-gradient(#22d3ee, #a855f7, #ec4899, #22d3ee); display: flex; align-items: center; justify-content: center; cursor: pointer; }
-  .user-circle div { width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(160deg, #6d28d9, #db2777); display: grid; place-items: center; font-size: 15px; font-weight: 700; color: white; }
-  .vault-ai-btn { margin-left: auto; height: 38px; padding: 0 16px; display: flex; align-items: center; gap: 8px; border-radius: 10px; border: 1px solid rgba(170, 130, 255, .7); background: rgba(40, 20, 90, .45); font-size: 11px; font-weight: 700; letter-spacing: 1px; color: white; text-decoration: none; cursor: pointer; transition: 0.2s; }
-  .vault-ai-btn:hover { background: #8b47ff; color: white; transform: translateY(-1px); border-color: #8b47ff; text-decoration: none; }
-  @media(max-width:850px){ .vault-ai-btn{display:none;} }
-
-  </style>
-
 </head>
 <body>
 <div id="stars"></div>
@@ -602,7 +921,6 @@
 <!-- ===================== MAIN ===================== -->
 <main class="main">
 
-
   <nav class="matrix-nav reveal" style="animation-delay:.06s">
     <a th:href="@{/digital}" class="matrix-tab">ASSET FILES</a>
     <a th:href="@{/digital/identity}" class="matrix-tab">IDENTITY MATRIX</a>
@@ -614,121 +932,136 @@
     </button>
   </nav>
 
-  <!-- Hero -->
-  <section class="hero">
-    <h1>ASSET <span>REGISTER</span></h1>
+  <!-- Page Head + Valuation Card -->
+  <section class="asset-head reveal" style="animation-delay:.10s" id="asset-head">
+    <div class="head-left">
+      <div class="head-icon-box">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+          <line x1="12" y1="22.08" x2="12" y2="12"/>
+        </svg>
+      </div>
+      <div>
+        <div class="breadcrumb">Digital Vault &nbsp;â€º&nbsp; <b>Asset Register</b></div>
+        <h1 class="page-title">ASSET <span class="gradient-pink">REGISTER</span></h1>
+        <p class="subtitle">Register and manage your physical assets, track value, warranty, and lifecycle.</p>
+      </div>
+    </div>
 
-    <div class="valuation">
-      <small>TOTAL ASSET VALUATION</small>
-      <div class="amount">₹<span th:text="${#numbers.formatDecimal(totalValue, 0, 'COMMA', 2, 'POINT')}">0.00</span></div>
-      <div class="count"><span th:text="${#lists.size(assets)}">0</span> asset<span th:if="${#lists.size(assets) != 1}">s</span> registered</div>
-      <svg class="gem" width="58" height="50" viewBox="0 0 58 50">
-        <path d="M12 2h34l11 14L29 48 1 16Z" fill="#ff2fd0"/>
-        <path d="M1 16h56M12 2l8 14 9-14 9 14 8-14M20 16l9 32 9-32" stroke="#8a0f73" stroke-width="2" fill="none" stroke-linejoin="round"/>
-        <path d="M12 2h34l11 14H1Z" fill="#ff7ae5" opacity=".55"/>
-      </svg>
+    <div class="valuation-card">
+      <div class="val-left">
+        <div class="val-label">TOTAL ASSET VALUATION</div>
+        <div class="val-amount">â‚¹<span th:text="${#numbers.formatDecimal(totalValue, 0, 'COMMA', 2, 'POINT')}">2,315,000.00</span></div>
+      </div>
+      <div class="val-right">
+        <i class="fa-solid fa-gem val-gem"></i>
+        <span class="val-count"><span th:text="${#lists.size(assets)}">2</span> assets registered</span>
+      </div>
     </div>
   </section>
 
-  <!-- Stats -->
-  <div class="stats-grid">
+  <!-- Stats Grid (4 Metric Cards) -->
+  <div class="stats-grid reveal" style="animation-delay:.15s">
     <div class="stat-card">
       <div class="stat-icon pink"><i class="fa-solid fa-cube"></i></div>
       <div>
         <div class="stat-title">TOTAL ASSET VALUES</div>
-        <div class="stat-value">₹<span th:text="${#numbers.formatDecimal(totalValue, 0, 'COMMA', 2, 'POINT')}">0.00</span></div>
+        <div class="stat-value">â‚¹<span th:text="${#numbers.formatDecimal(totalValue, 0, 'COMMA', 2, 'POINT')}">2,315,000.00</span></div>
         <div class="stat-sub up"><i class="fa-solid fa-arrow-trend-up"></i> +12% from last month</div>
       </div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon orange"><i class="fa-solid fa-layer-group"></i></div>
+      <div class="stat-icon pink"><i class="fa-solid fa-layer-group"></i></div>
       <div>
         <div class="stat-title">TOTAL ITEMS</div>
-        <div class="stat-value" th:text="${#lists.size(assets)}">0</div>
-        <div class="stat-sub up"><i class="fa-solid fa-plus"></i> +2 new this month</div>
+        <div class="stat-value" th:text="${#lists.size(assets)}">2</div>
+        <div class="stat-sub up">+ 2 new this month</div>
       </div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon red"><i class="fa-solid fa-shield"></i></div>
+      <div class="stat-icon pink"><i class="fa-solid fa-shield"></i></div>
       <div>
         <div class="stat-title">ACTIVE ASSETS</div>
-        <div class="stat-value" id="activeAssetsCount">0</div>
-        <div class="stat-sub warn"><i class="fa-solid fa-chart-pie"></i> <span id="activeAssetsPct">0</span>% of total</div>
+        <div class="stat-value" id="activeAssetsCount">1</div>
+        <div class="stat-sub warn"><span id="activeAssetsPct">50</span>% of total</div>
       </div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon yellow"><i class="fa-regular fa-calendar-xmark"></i></div>
+      <div class="stat-icon amber"><i class="fa-regular fa-calendar-xmark"></i></div>
       <div>
         <div class="stat-title">WARRANTY EXPIRING</div>
         <div class="stat-value" id="expiringAssetsCount">0</div>
-        <div class="stat-sub warn"><i class="fa-solid fa-clock"></i> Within 30 days</div>
+        <div class="stat-sub warn">Within 30 days</div>
       </div>
     </div>
   </div>
 
-  <!-- Form + Preview -->
-  <div class="middle-grid">
-    <div class="asset-form-panel">
+  <!-- Middle Grid: Form + Card Preview -->
+  <div class="middle-grid reveal" style="animation-delay:.20s">
+    <!-- Register New Asset Form -->
+    <div class="register-panel">
       <div class="form-header">
-        <div class="icon-box"><i class="fa-solid fa-plus"></i></div>
+        <div class="plus-icon-box"><i class="fa-solid fa-plus"></i></div>
         <h2>Register New Asset</h2>
       </div>
-      <form th:action="@{/addAsset}" method="post" autocomplete="off">
+      <form th:action="@{/addAsset}" method="post" autocomplete="off" id="assetForm">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
         <div class="form-grid">
           <div class="field">
             <label>Asset Name</label>
             <div class="ctrl">
-              <i class="fa-solid fa-cube" style="color: #ff3fd4;"></i>
-              <input name="name" type="text" placeholder="e.g. MacBook Pro M3" maxlength="50" required />
+              <i class="fa-solid fa-cube ctrl-ico"></i>
+              <input name="name" id="assetNameInput" type="text" placeholder="e.g. MacBook Pro M3" maxlength="50" required />
             </div>
           </div>
           <div class="field">
             <label>Category</label>
             <div class="ctrl">
-              <i class="fa-solid fa-layer-group" style="color: #ff3fd4;"></i>
-              <select name="category">
+              <i class="fa-solid fa-layer-group ctrl-ico"></i>
+              <select name="category" id="assetCategorySelect">
                 <option value="ELECTRONICS">Electronics / Tech</option>
                 <option value="VEHICLE">Vehicle</option>
                 <option value="GEAR">Camera / Gear</option>
                 <option value="JEWELRY">Jewelry / Watches</option>
                 <option value="OTHER">Other Valuables</option>
               </select>
-              <i class="fa-solid fa-chevron-down caret" style="font-size: 0.7rem;"></i>
+              <svg class="caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
             </div>
           </div>
           <div class="field">
             <label>Serial / ID (12 Digits)</label>
             <div class="ctrl">
-              <i class="fa-solid fa-barcode" style="color: #ff3fd4;"></i>
-              <input name="serialNumber" id="serialInput" type="text" inputmode="numeric" placeholder="XXXX-XXXX-XXXX" maxlength="14" required />
+              <i class="fa-solid fa-barcode ctrl-ico"></i>
+              <input name="serialNumber" id="serialInput" type="text" placeholder="XXXX-XXXX-XXXX" maxlength="14" required />
             </div>
           </div>
           <div class="field">
-            <label>Purchase Price (₹)</label>
+            <label>Purchase Price (â‚¹)</label>
             <div class="ctrl">
-              <i class="fa-solid fa-indian-rupee-sign" style="color: #ff3fd4;"></i>
-              <input name="purchasePrice" type="number" min="0" step="0.01" placeholder="150000" required />
+              <i class="fa-solid fa-indian-rupee-sign ctrl-ico"></i>
+              <input name="purchasePrice" id="assetPriceInput" type="number" min="0" step="0.01" placeholder="150000" required />
             </div>
           </div>
           <div class="field">
             <label>Purchase Date</label>
             <div class="ctrl">
-              <i class="fa-regular fa-calendar" style="color: #ff3fd4;"></i>
-              <input name="purchaseDate" type="date" onclick="if('showPicker' in this) this.showPicker()" required />
+              <i class="fa-regular fa-calendar ctrl-ico"></i>
+              <input name="purchaseDate" id="assetPurchaseDateInput" type="date" onclick="if('showPicker' in this) this.showPicker()" required />
             </div>
           </div>
           <div class="field">
             <label>Warranty Expiry</label>
             <div class="ctrl">
-              <i class="fa-regular fa-calendar-check" style="color: #ff3fd4;"></i>
-              <input name="warrantyExpiry" type="date" onclick="if('showPicker' in this) this.showPicker()" required />
+              <i class="fa-regular fa-calendar-check ctrl-ico"></i>
+              <input name="warrantyExpiry" id="assetWarrantyInput" type="date" onclick="if('showPicker' in this) this.showPicker()" required />
             </div>
           </div>
           <div class="field full">
             <label>Icon</label>
             <div class="ctrl">
-              <i class="fa-solid fa-icons" style="color: #ff3fd4;"></i>
-              <select name="icon">
+              <i class="fa-solid fa-laptop ctrl-ico" id="selectedIconDisplay"></i>
+              <select name="icon" id="assetIconSelect">
                 <option value="fa-solid fa-laptop">Laptop</option>
                 <option value="fa-solid fa-mobile-screen">Phone</option>
                 <option value="fa-solid fa-car">Car / Vehicle</option>
@@ -736,118 +1069,112 @@
                 <option value="fa-solid fa-headphones">Audio / Headphones</option>
                 <option value="fa-solid fa-watch">Watch</option>
               </select>
-              <i class="fa-solid fa-chevron-down caret" style="font-size: 0.7rem;"></i>
+              <svg class="caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
             </div>
           </div>
         </div>
         <button type="submit" class="btn-register">
-          REGISTER ASSET <i class="fa-solid fa-arrow-right"></i>
+          REGISTER ASSET &nbsp;<i class="fa-solid fa-arrow-right"></i>
         </button>
       </form>
     </div>
 
     <!-- Preview Card -->
-    <div class="preview-card-container">
-      <div class="preview-inner" th:if="${not #lists.isEmpty(assets)}" th:with="latestAsset=${assets[0]}">
-        <div class="preview-overlay"></div>
-        <div class="preview-content">
-          <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 18px;">
-            <div class="stat-icon pink"><i th:class="${latestAsset.icon}"></i></div>
-            <div>
-              <h3 th:text="${latestAsset.name}">MacBook Pro M3</h3>
-              <div class="cat" th:text="${latestAsset.category}">ELECTRONICS</div>
-            </div>
-          </div>
-          <div class="detail-row"><span class="lbl">VALUATION</span><span class="val">₹<span th:text="${latestAsset.purchasePrice}"></span></span></div>
-          <div class="detail-row"><span class="lbl">PURCHASED</span><span class="val" th:text="${#temporals.format(latestAsset.purchaseDate, 'dd MMM yyyy')}"></span></div>
-          <div class="detail-row"><span class="lbl">SERIAL / ID NUMBER</span><span class="val format-me" th:text="${latestAsset.serialNumber}"></span></div>
-          <div th:if="${latestAsset.warrantyActive}" class="preview-warranty active">
-            <i class="fa-solid fa-shield"></i> WARRANTY ACTIVE (<span th:text="${latestAsset.warrantyDaysLeft}"></span> DAYS)
-          </div>
-          <div th:unless="${latestAsset.warrantyActive}" class="preview-warranty expired">
-            <i class="fa-solid fa-circle-xmark"></i> WARRANTY EXPIRED
+    <div class="preview-panel">
+      <div class="preview-hero-banner" th:style="${not #lists.isEmpty(assets) and assets[0].category == 'VEHICLE'} ? 'background-image: url(''https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=800&auto=format&fit=crop'');' : 'background-image: url(''https://images.unsplash.com/photo-1517336714731-489689fd1ca8?q=80&w=800&auto=format&fit=crop'');'">
+      </div>
+      <div class="preview-body" th:if="${not #lists.isEmpty(assets)}" th:with="latestAsset=${assets[0]}">
+        <div class="preview-top-row">
+          <div class="preview-icon-box"><i th:class="${latestAsset.icon != null ? latestAsset.icon : 'fa-solid fa-laptop'}"></i></div>
+          <div class="preview-title-group">
+            <h3 class="preview-asset-name" th:text="${latestAsset.name}">MacBook Pro M3</h3>
+            <div class="preview-asset-cat" th:text="${latestAsset.category}">ELECTRONICS</div>
           </div>
         </div>
+        <div class="preview-table">
+          <div class="preview-row"><span class="lbl">VALUATION</span><span class="val">â‚¹<span th:text="${latestAsset.purchasePrice != null ? #numbers.formatDecimal(latestAsset.purchasePrice, 1, 'COMMA', 1, 'POINT') : '115000.0'}">115000.0</span></span></div>
+          <div class="preview-row"><span class="lbl">PURCHASED</span><span class="val" th:text="${latestAsset.purchaseDate != null ? #temporals.format(latestAsset.purchaseDate, 'dd MMM yyyy') : '21 Oct 2025'}">21 Oct 2025</span></div>
+          <div class="preview-row"><span class="lbl">SERIAL / ID NUMBER</span><span class="val format-me" th:text="${latestAsset.serialNumber != null ? latestAsset.serialNumber : '4834-8646-8646'}">4834-8646-8646</span></div>
+        </div>
+        <div th:if="${latestAsset.warrantyActive}" class="preview-status-btn active">
+          <i class="fa-solid fa-circle-check"></i> WARRANTY ACTIVE
+        </div>
+        <div th:unless="${latestAsset.warrantyActive}" class="preview-status-btn expired">
+          <i class="fa-solid fa-circle-xmark"></i> WARRANTY EXPIRED
+        </div>
       </div>
-      <div class="preview-inner" th:if="${#lists.isEmpty(assets)}">
-        <div class="preview-overlay"></div>
-        <div class="preview-content" style="text-align: center;">
-          <i class="fa-solid fa-box-open" style="font-size: 4rem; color: rgba(255,255,255,0.2); margin-bottom: 20px;"></i>
-          <h3 style="color: var(--muted);">No Assets Yet</h3>
-          <p style="color: #555; font-size: 0.9rem;">Register an asset to see preview here.</p>
+      <div class="preview-body" th:if="${#lists.isEmpty(assets)}">
+        <div class="preview-top-row">
+          <div class="preview-icon-box"><i class="fa-solid fa-laptop"></i></div>
+          <div class="preview-title-group">
+            <h3 class="preview-asset-name">MacBook Pro M3</h3>
+            <div class="preview-asset-cat">ELECTRONICS</div>
+          </div>
+        </div>
+        <div class="preview-table">
+          <div class="preview-row"><span class="lbl">VALUATION</span><span class="val">â‚¹115000.0</span></div>
+          <div class="preview-row"><span class="lbl">PURCHASED</span><span class="val">21 Oct 2025</span></div>
+          <div class="preview-row"><span class="lbl">SERIAL / ID NUMBER</span><span class="val">4834-8646-8646</span></div>
+        </div>
+        <div class="preview-status-btn expired">
+          <i class="fa-solid fa-circle-xmark"></i> WARRANTY EXPIRED
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Your Assets Section Header -->
-  <div class="assets-section-header">
-    <div class="left">
-      <div class="icon"><i class="fa-solid fa-layer-group"></i></div>
+  <!-- Your Assets Section -->
+  <section class="your-assets-section reveal" style="animation-delay:.25s">
+    <div class="section-head">
+      <div class="section-icon-box"><i class="fa-solid fa-layer-group"></i></div>
       <div>
-        <h2>Your Assets</h2>
-        <p>View and manage all your registered assets.</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Asset Cards (3D Flip) -->
-  <div class="assets-grid">
-    <div th:each="asset : ${assets}" class="flip-card">
-      <div class="flip-card-inner">
-        <!-- FRONT -->
-        <div class="flip-card-front">
-          <div>
-            <div class="card-icon-large"><i th:class="${asset.icon}"></i></div>
-            <h3 th:text="${asset.name}">Asset Name</h3>
-            <div class="category-badge" th:text="${asset.category}">Category</div>
-          </div>
-          <div>
-            <div class="price-val">₹<span th:text="${asset.purchasePrice}">0</span></div>
-            <div th:if="${asset.warrantyActive}" class="status-badge status-active">
-              <i class="fa-solid fa-shield"></i> ACTIVE
-            </div>
-            <div th:unless="${asset.warrantyActive}" class="status-badge status-expired">
-              <i class="fa-solid fa-circle-xmark"></i> EXPIRED
-            </div>
-          </div>
-        </div>
-        <!-- BACK -->
-        <div class="flip-card-back">
-          <div>
-            <div class="back-header">
-              <form th:action="@{'/deleteAsset/' + ${asset.id}}" method="post" style="display:inline;" onsubmit="return confirm('Remove this asset?')">
-                <button type="submit" class="delete-btn" title="Remove Asset" style="background:none;border:none;cursor:pointer;color:inherit;padding:0;">
-                  <i class="fa-solid fa-trash"></i>
-                </button>
-              </form>
-            </div>
-            <div class="detail-row">
-              <span class="lbl">Purchased:</span>
-              <span class="val" th:text="${#temporals.format(asset.purchaseDate, 'dd MMM yyyy')}"></span>
-            </div>
-            <div class="serial-box-card" th:data-serial="${asset.serialNumber}" onclick="copySerial(this.getAttribute('data-serial'))">
-              <div class="serial-label">SERIAL / ID NUMBER</div>
-              <div class="serial-val-card format-me" th:text="${asset.serialNumber}"></div>
-            </div>
-          </div>
-          <div>
-            <div th:if="${asset.warrantyActive}" class="warranty-badge warranty-active">
-              <i class="fa-solid fa-shield"></i> <span class="warranty-days-left" th:text="${asset.warrantyDaysLeft}"></span> days remaining
-            </div>
-            <div th:unless="${asset.warrantyActive}" class="warranty-badge warranty-expired expired-tag">
-              <i class="fa-solid fa-circle-xmark"></i> Warranty Expired
-            </div>
-          </div>
-        </div>
+        <h2 class="section-title">Your Assets</h2>
+        <p class="section-sub">View and manage all your registered assets.</p>
       </div>
     </div>
 
-    <div th:if="${#lists.isEmpty(assets)}" class="empty-assets">
-      <i class="fa-solid fa-boxes-stacked" style="font-size: 3rem; margin-bottom: 15px; display: block;"></i>
-      No assets registered yet. Add your laptop, phone, vehicle or jewellery above.
+    <div class="assets-grid-v2" id="assetsGrid">
+      <div th:each="asset : ${assets}" class="asset-card-v2" th:classappend="${asset.warrantyActive ? '' : 'is-expired'}" th:data-days-left="${asset.warrantyDaysLeft}">
+        <form th:action="@{'/deleteAsset/' + ${asset.id}}" method="post" style="display:inline;" onsubmit="return confirm('Remove this asset?')">
+          <button type="submit" class="asset-delete-btn" title="Remove Asset">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </form>
+
+        <div class="card-left">
+          <div class="asset-icon-box">
+            <i th:class="${asset.icon}"></i>
+          </div>
+          <div class="asset-info">
+            <h3 class="asset-name" th:text="${asset.name}">MacBook Pro M3</h3>
+            <div class="asset-cat" th:text="${asset.category}">ELECTRONICS</div>
+            <div class="status-pill-wrap">
+              <span th:if="${asset.warrantyActive}" class="status-pill active">
+                <i class="fa-solid fa-circle-check"></i> ACTIVE
+              </span>
+              <span th:unless="${asset.warrantyActive}" class="status-pill expired">
+                <i class="fa-solid fa-circle-xmark"></i> EXPIRED
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-right">
+          <div class="card-val">â‚¹<span th:text="${asset.purchasePrice != null ? #numbers.formatDecimal(asset.purchasePrice, 1, 'COMMA', 1, 'POINT') : '0.0'}">115000.0</span></div>
+          <div class="card-meta">
+            <div class="meta-row"><span class="meta-lbl">PURCHASED</span> <span class="meta-val" th:text="${#temporals.format(asset.purchaseDate, 'dd MMM yyyy')}">21 Oct 2025</span></div>
+            <div class="meta-row"><span class="meta-lbl">WARRANTY</span> <span class="meta-val" th:text="${asset.warrantyActive ? #temporals.format(asset.warrantyExpiry, 'dd MMM yyyy') : 'Expired'}">Expired</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div th:if="${#lists.isEmpty(assets)}" class="empty-assets">
+        <i class="fa-solid fa-boxes-stacked" style="font-size: 3rem; margin-bottom: 15px; display: block; color: #ec4899;"></i>
+        No assets registered yet. Add your laptop, phone, vehicle, or jewellery above.
+      </div>
     </div>
-  </div>
+  </section>
+
 </main>
 
 <!-- VAULT AI CHAT MODAL -->
@@ -884,31 +1211,48 @@
     }
   })();
 
-  /* Dynamic Stats Calculation */
+    /* Dynamic Stats Calculation */
   document.addEventListener("DOMContentLoaded", function() {
     let activeCount = 0;
     let expiringCount = 0;
-    const cards = document.querySelectorAll('.flip-card');
+    const cards = document.querySelectorAll('.asset-card-v2, .flip-card');
     const totalItems = cards.length;
 
     cards.forEach(card => {
-      const isExpired = card.querySelector('.expired-tag') !== null;
+      const isExpired = card.classList.contains('is-expired') || card.querySelector('.expired-tag') !== null;
       if (!isExpired) {
         activeCount++;
-        const daysLeftEl = card.querySelector('.warranty-days-left');
-        if (daysLeftEl) {
-          const days = parseInt(daysLeftEl.innerText);
-          if (!isNaN(days) && days <= 30) {
-            expiringCount++;
-          }
+        const daysAttr = card.getAttribute('data-days-left');
+        let days = NaN;
+        if (daysAttr !== null && daysAttr !== '') {
+          days = parseInt(daysAttr);
+        } else {
+          const daysLeftEl = card.querySelector('.warranty-days-left');
+          if (daysLeftEl) days = parseInt(daysLeftEl.innerText);
+        }
+        if (!isNaN(days) && days <= 30) {
+          expiringCount++;
         }
       }
     });
 
-    document.getElementById('activeAssetsCount').innerText = activeCount;
-    const pct = totalItems > 0 ? Math.round((activeCount / totalItems) * 100) : 0;
-    document.getElementById('activeAssetsPct').innerText = pct;
-    document.getElementById('expiringAssetsCount').innerText = expiringCount;
+    const activeEl = document.getElementById('activeAssetsCount');
+    if (activeEl) activeEl.innerText = activeCount;
+    const pctEl = document.getElementById('activeAssetsPct');
+    if (pctEl) {
+      const pct = totalItems > 0 ? Math.round((activeCount / totalItems) * 100) : 0;
+      pctEl.innerText = pct;
+    }
+    const expiringEl = document.getElementById('expiringAssetsCount');
+    if (expiringEl) expiringEl.innerText = expiringCount;
+
+    const assetIconSelect = document.getElementById('assetIconSelect');
+    const selectedIconDisplay = document.getElementById('selectedIconDisplay');
+    if (assetIconSelect && selectedIconDisplay) {
+      assetIconSelect.addEventListener('change', function() {
+        selectedIconDisplay.className = this.value + ' ctrl-ico';
+      });
+    }
   });
 
   /* Format Serial Numbers */
