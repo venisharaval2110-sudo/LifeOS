@@ -483,22 +483,27 @@ a{text-decoration:none;color:inherit}
   font-size:8px;text-transform:uppercase;letter-spacing:1px;color:#8f96ab
 }
 .preview-meta b{display:block;font-size:11.5px;letter-spacing:.7px;color:#e4e7f5;margin-top:4px}
+.back-title{position:absolute;left:22px;top:22px;font-family:"Space Grotesk";font-size:12px;font-weight:700;letter-spacing:1px;color:#d1d8ee}
+.magnetic{position:absolute;left:0;right:0;top:56px;height:32px;background:#060810;border-top:1px solid rgba(255,255,255,0.15);border-bottom:1px solid rgba(255,255,255,0.08)}
+.back-sig-panel{
+  position:absolute;left:18px;right:18px;top:104px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(139,92,246,0.22);
+  border-radius:10px;
+  padding:10px 12px;
+  text-align:center;
+}
+.sig-label{
+  font-size:8px;letter-spacing:1.2px;color:#7e89a6;text-transform:uppercase;font-family:'JetBrains Mono',monospace;margin-bottom:6px;
+}
 .preview-number{
-  position:absolute;left:22px;right:22px;top:128px;
-  font-family:"Space Grotesk";font-size:19px;letter-spacing:2.2px;color:#e8ecff;text-align:center;
+  font-family:"Space Grotesk", sans-serif;font-size:18px;font-weight:700;letter-spacing:2px;color:#f1f5f9;text-align:center;
 }
-.back-title{position:absolute;left:22px;top:25px;font-family:"Space Grotesk";font-size:12px;color:#d1d8ee}
-.magnetic{position:absolute;left:0;right:0;top:66px;height:30px;background:#0a0b13;border-top:1px solid #fff4;border-bottom:1px solid #fff2}
-.back-note{position:absolute;left:22px;right:22px;top:113px;color:#7d879f;font-size:8px;line-height:1.45}
-.copy-button,.destroy-button{
-  position:absolute;left:22px;right:22px;height:39px;border-radius:999px;
-  display:flex;align-items:center;justify-content:center;gap:8px;
-  font-weight:800;font-size:11.5px;letter-spacing:.3px; transition: 0.2s; cursor: pointer;
+.back-security-badge{
+  position:absolute;left:0;right:0;top:186px;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  color:#a78bfa;font-size:10px;font-family:'JetBrains Mono',monospace;font-weight:600;letter-spacing:1px;
 }
-.copy-button{bottom:65px;border:0;background:linear-gradient(90deg,#ffd12b,#ffbd19);color:#111;box-shadow:0 0 25px #ffcb2a22}
-.copy-button:hover { transform: translateY(-1px); box-shadow: 0 0 30px #ffcb2a55; }
-.destroy-button{bottom:17px;border:1px solid #ff365877;background:#1f0a13;color:#ff4e69}
-.destroy-button:hover { background: var(--red); color: white; box-shadow: 0 0 20px rgba(255,53,92,0.4); border-color: var(--red);}
 
 /* ---------------- SAVED CARDS ---------------- */
 
@@ -979,10 +984,18 @@ a{text-decoration:none;color:inherit}
           <div class="face back">
             <div class="back-title" id="previewBackType">PASSPORT</div>
             <div class="magnetic"></div>
-            <div class="back-note">Secure demo data • This interface is designed for private identity management. Numbers shown in this prototype are placeholder values.</div>
-            <div class="preview-number" id="previewNumber">1234-5678-2345</div>
-            <button class="copy-button" type="button" onclick="event.stopPropagation();copyPreviewNumber()"><i data-lucide="copy"></i> COPY NUMBER</button>
-            <button class="destroy-button" type="button" onclick="event.stopPropagation();toast('Destroy ID confirmation opened')"><i data-lucide="trash-2"></i> DESTROY ID</button>
+            <div class="back-sig-panel">
+              <div class="sig-label">AUTHORIZED ID NUMBER</div>
+              <div class="preview-number" id="previewNumber">1234-5678-2345</div>
+            </div>
+            <div class="back-security-badge">
+              <i data-lucide="shield-check" style="width:13px;height:13px;"></i>
+              <span>AES-256 ENCRYPTED</span>
+            </div>
+            <div class="preview-meta back-meta">
+              <div><span>HOLDER</span><b id="previewBackName" th:text="${session.loggedInUser != null and session.loggedInUser.firstName != null ? session.loggedInUser.firstName + ' ' + session.loggedInUser.lastName : 'SACHIN RAVAL'}">SACHIN RAVAL</b></div>
+              <div style="text-align:right"><span>VALID THRU</span><b id="previewBackExpiry">2026-07-28</b></div>
+            </div>
           </div>
         </div>
         </div>
@@ -2294,6 +2307,7 @@ function setPreviewFace(side){
 
   $('#frontToggle').classList.toggle('active', !state.previewBack);
   $('#backToggle').classList.toggle('active', state.previewBack);
+  if(window.lucide) lucide.createIcons();
 }
 
 function togglePreview(){
@@ -2326,15 +2340,26 @@ function updatePreview(){
     const number = document.getElementById('idNumber').value || '1234-5678-2345';
     const theme = document.getElementById('themeColor').value || 'gold';
 
-    document.getElementById('previewType').textContent = type.toUpperCase();
-    document.getElementById('previewBackType').textContent = type.toUpperCase();
-    document.getElementById('previewName').textContent = name.toUpperCase();
-    document.getElementById('previewExpiry').textContent = exp;
-    document.getElementById('previewNumber').textContent = number;
+    const pt = document.getElementById('previewType');
+    if(pt) pt.textContent = type.toUpperCase();
+    const pbt = document.getElementById('previewBackType');
+    if(pbt) pbt.textContent = type.toUpperCase();
+    const pn = document.getElementById('previewName');
+    if(pn) pn.textContent = name.toUpperCase();
+    const pbn = document.getElementById('previewBackName');
+    if(pbn) pbn.textContent = name.toUpperCase();
+    const pe = document.getElementById('previewExpiry');
+    if(pe) pe.textContent = exp;
+    const pbe = document.getElementById('previewBackExpiry');
+    if(pbe) pbe.textContent = exp;
+    const pnum = document.getElementById('previewNumber');
+    if(pnum) pnum.textContent = number;
     
     const pc = document.getElementById('previewCard');
-    pc.className = pc.className.replace(/theme-\w+/g, '').trim();
-    pc.classList.add('theme-' + theme);
+    if(pc) {
+      pc.className = pc.className.replace(/theme-\w+/g, '').trim();
+      pc.classList.add('theme-' + theme);
+    }
   }
   ['cardType','fullName','expires','idNumber', 'themeColor'].forEach(id=>{
     const el = document.getElementById(id);
