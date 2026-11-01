@@ -735,7 +735,7 @@
   <section class="burn reveal" style="animation-delay:.15s" id="burnCard">
     <div class="burn-left">
       <div class="burn-label">MONTHLY BURN RATE</div>
-      <div class="burn-amount">₹<span th:text="${#numbers.formatDecimal(totalMonthly, 0, 'COMMA', 2, 'POINT')}">633.00</span></div>
+      <div class="burn-amount">&#8377;<span th:text="${#numbers.formatDecimal(totalMonthly, 0, 'COMMA', 2, 'POINT')}">633.00</span></div>
     </div>
 
     <div class="burn-middle">
@@ -768,7 +768,7 @@
       <input name="serviceName" id="serviceInput" type="text" placeholder="e.g. Netflix" maxlength="40" required />
     </div>
     <div class="field">
-      <label>Cost (₹)</label>
+      <label>Cost (&#8377;)</label>
       <input name="cost" type="number" min="0" step="0.01" placeholder="199.00" required />
     </div>
     <div class="field">
@@ -828,7 +828,7 @@
           </div>
 
           <div class="sub-price">
-            <strong>₹<span th:text="${#numbers.formatDecimal(sub.cost, 1, 'COMMA', 2, 'POINT')}">399.00</span></strong>
+            <strong>&#8377;<span th:text="${#numbers.formatDecimal(sub.cost, 1, 'COMMA', 2, 'POINT')}">399.00</span></strong>
             <span class="sub-cycle" th:text="${sub.cycle}">QUARTERLY</span>
           </div>
         </div>

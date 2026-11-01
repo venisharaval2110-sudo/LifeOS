@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>LifeOS 2.0 — Asset Register (Physical Assets)</title>
+<title>LifeOS 2.0 &mdash; Asset Register (Physical Assets)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Outfit:wght@400;500;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -526,6 +526,7 @@
     box-shadow: 0 0 20px rgba(236, 72, 153, 0.25);
     pointer-events: none;
     opacity: 0.95;
+    background-image: url('https://images.unsplash.com/photo-1517336714731-489689fd1ca8?q=80&w=800&auto=format&fit=crop');
   }
   .preview-top-row {
     display: flex;
@@ -950,7 +951,7 @@
         </svg>
       </div>
       <div>
-        <div class="breadcrumb">Digital Vault &nbsp;â€º&nbsp; <b>Asset Register</b></div>
+        <div class="breadcrumb">Digital Vault &nbsp;&rsaquo;&nbsp; <b>Asset Register</b></div>
         <h1 class="page-title">ASSET <span class="gradient-pink">REGISTER</span></h1>
         <p class="subtitle">Register and manage your physical assets, track value, warranty, and lifecycle.</p>
       </div>
@@ -959,7 +960,7 @@
     <div class="valuation-card">
       <div class="val-left">
         <div class="val-label">TOTAL ASSET VALUATION</div>
-        <div class="val-amount">â‚¹<span th:text="${#numbers.formatDecimal(totalValue, 0, 'COMMA', 2, 'POINT')}">2,315,000.00</span></div>
+        <div class="val-amount">&#8377;<span th:text="${#numbers.formatDecimal(totalValue, 0, 'COMMA', 2, 'POINT')}">2,315,000.00</span></div>
       </div>
       <div class="val-right">
         <i class="fa-solid fa-gem val-gem"></i>
@@ -974,7 +975,7 @@
       <div class="stat-icon pink"><i class="fa-solid fa-cube"></i></div>
       <div>
         <div class="stat-title">TOTAL ASSET VALUES</div>
-        <div class="stat-value">â‚¹<span th:text="${#numbers.formatDecimal(totalValue, 0, 'COMMA', 2, 'POINT')}">2,315,000.00</span></div>
+        <div class="stat-value">&#8377;<span th:text="${#numbers.formatDecimal(totalValue, 0, 'COMMA', 2, 'POINT')}">2,315,000.00</span></div>
         <div class="stat-sub up"><i class="fa-solid fa-arrow-trend-up"></i> +12% from last month</div>
       </div>
     </div>
@@ -1044,7 +1045,7 @@
             </div>
           </div>
           <div class="field">
-            <label>Purchase Price (₹)</label>
+            <label>Purchase Price (&#8377;)</label>
             <div class="ctrl">
               <i class="fa-solid fa-indian-rupee-sign ctrl-ico"></i>
               <input name="purchasePrice" id="assetPriceInput" type="number" min="0" step="0.01" placeholder="150000" required />
@@ -1094,43 +1095,36 @@
 
     <!-- Preview Card -->
     <div class="preview-panel">
-      <div class="preview-hero-banner" th:style="${not #lists.isEmpty(assets) and assets[0].category == 'VEHICLE'} ? 'background-image: url(''https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=800&auto=format&fit=crop'');' : 'background-image: url(''https://images.unsplash.com/photo-1517336714731-489689fd1ca8?q=80&w=800&auto=format&fit=crop'');'">
-      </div>
-      <div class="preview-body" th:if="${not #lists.isEmpty(assets)}" th:with="latestAsset=${assets[0]}">
+      <div class="preview-hero-banner" id="previewHeroBanner" th:data-initial-cat="${not #lists.isEmpty(assets) ? assets[0].category : 'ELECTRONICS'}"></div>
+      <div class="preview-body">
         <div class="preview-top-row">
-          <div class="preview-icon-box"><i id="previewIcon" th:class="${latestAsset.icon == 'fa-solid fa-watch' or latestAsset.icon == null or latestAsset.icon == '' ? (latestAsset.category == 'JEWELRY' ? 'fa-solid fa-gem' : (latestAsset.category == 'VEHICLE' ? 'fa-solid fa-car' : (latestAsset.category == 'GEAR' ? 'fa-solid fa-camera' : 'fa-solid fa-laptop'))) : latestAsset.icon}"></i></div>
+          <div class="preview-icon-box">
+            <i id="previewIcon" th:class="${not #lists.isEmpty(assets) ? (assets[0].icon == 'fa-solid fa-watch' or assets[0].icon == null or assets[0].icon == '' ? (assets[0].category == 'JEWELRY' ? 'fa-solid fa-gem' : (assets[0].category == 'VEHICLE' ? 'fa-solid fa-car' : (assets[0].category == 'GEAR' ? 'fa-solid fa-camera' : 'fa-solid fa-laptop'))) : assets[0].icon) : 'fa-solid fa-laptop'}"></i>
+          </div>
           <div class="preview-title-group">
-            <h3 class="preview-asset-name" id="previewName" th:text="${latestAsset.name}">MacBook Pro M3</h3>
-            <div class="preview-asset-cat" id="previewCat" th:text="${latestAsset.category}">ELECTRONICS</div>
+            <h3 class="preview-asset-name" id="previewName" th:text="${not #lists.isEmpty(assets) ? assets[0].name : 'MacBook Pro M3'}">MacBook Pro M3</h3>
+            <div class="preview-asset-cat" id="previewCat" th:text="${not #lists.isEmpty(assets) ? assets[0].category : 'ELECTRONICS'}">ELECTRONICS</div>
           </div>
         </div>
         <div class="preview-table">
-          <div class="preview-row"><span class="lbl">VALUATION</span><span class="val">₹<span id="previewVal" th:text="${latestAsset.purchasePrice != null ? #numbers.formatDecimal(latestAsset.purchasePrice, 1, 'COMMA', 1, 'POINT') : '115000.0'}">115000.0</span></span></div>
-          <div class="preview-row"><span class="lbl">PURCHASED</span><span class="val" id="previewPurchased" th:text="${latestAsset.purchaseDate != null ? #temporals.format(latestAsset.purchaseDate, 'dd MMM yyyy') : '21 Oct 2025'}">21 Oct 2025</span></div>
-          <div class="preview-row"><span class="lbl">SERIAL / ID NUMBER</span><span class="val format-me" id="previewSerial" th:text="${latestAsset.serialNumber != null ? latestAsset.serialNumber : '4834-8646-8646'}">4834-8646-8646</span></div>
-        </div>
-        <div th:if="${latestAsset.warrantyActive}" class="preview-status-btn active">
-          <i class="fa-solid fa-circle-check"></i> WARRANTY ACTIVE
-        </div>
-        <div th:unless="${latestAsset.warrantyActive}" class="preview-status-btn expired">
-          <i class="fa-solid fa-circle-xmark"></i> WARRANTY EXPIRED
-        </div>
-      </div>
-      <div class="preview-body" th:if="${#lists.isEmpty(assets)}">
-        <div class="preview-top-row">
-          <div class="preview-icon-box"><i id="previewIcon" class="fa-solid fa-laptop"></i></div>
-          <div class="preview-title-group">
-            <h3 class="preview-asset-name" id="previewName">MacBook Pro M3</h3>
-            <div class="preview-asset-cat" id="previewCat">ELECTRONICS</div>
+          <div class="preview-row">
+            <span class="lbl">VALUATION</span>
+            <span class="val">&#8377;<span id="previewVal" th:text="${not #lists.isEmpty(assets) and assets[0].purchasePrice != null ? #numbers.formatDecimal(assets[0].purchasePrice, 1, 'COMMA', 1, 'POINT') : '115000.0'}">115000.0</span></span>
+          </div>
+          <div class="preview-row">
+            <span class="lbl">PURCHASED</span>
+            <span class="val" id="previewPurchased" th:text="${not #lists.isEmpty(assets) and assets[0].purchaseDate != null ? #temporals.format(assets[0].purchaseDate, 'dd MMM yyyy') : '21 Oct 2025'}">21 Oct 2025</span>
+          </div>
+          <div class="preview-row">
+            <span class="lbl">SERIAL / ID NUMBER</span>
+            <span class="val format-me" id="previewSerial" th:text="${not #lists.isEmpty(assets) and assets[0].serialNumber != null ? assets[0].serialNumber : '4834-8646-8646'}">4834-8646-8646</span>
           </div>
         </div>
-        <div class="preview-table">
-          <div class="preview-row"><span class="lbl">VALUATION</span><span class="val">₹<span id="previewVal">115000.0</span></span></div>
-          <div class="preview-row"><span class="lbl">PURCHASED</span><span class="val" id="previewPurchased">21 Oct 2025</span></div>
-          <div class="preview-row"><span class="lbl">SERIAL / ID NUMBER</span><span class="val" id="previewSerial">4834-8646-8646</span></div>
+        <div th:if="${not #lists.isEmpty(assets) and assets[0].warrantyActive}" class="preview-status-btn active" id="previewStatusBtn">
+          <i class="fa-solid fa-circle-check"></i> <span id="previewStatusText">WARRANTY ACTIVE</span>
         </div>
-        <div class="preview-status-btn expired">
-          <i class="fa-solid fa-circle-xmark"></i> WARRANTY EXPIRED
+        <div th:unless="${not #lists.isEmpty(assets) and assets[0].warrantyActive}" class="preview-status-btn expired" id="previewStatusBtn">
+          <i class="fa-solid fa-circle-xmark"></i> <span id="previewStatusText">WARRANTY EXPIRED</span>
         </div>
       </div>
     </div>
@@ -1173,7 +1167,7 @@
         </div>
 
         <div class="card-right">
-          <div class="card-val">₹<span th:text="${asset.purchasePrice != null ? #numbers.formatDecimal(asset.purchasePrice, 1, 'COMMA', 1, 'POINT') : '0.0'}">115000.0</span></div>
+          <div class="card-val">&#8377;<span th:text="${asset.purchasePrice != null ? #numbers.formatDecimal(asset.purchasePrice, 1, 'COMMA', 1, 'POINT') : '0.0'}">115000.0</span></div>
           <div class="card-meta">
             <div class="meta-row"><span class="meta-lbl">PURCHASED</span> <span class="meta-val" th:text="${#temporals.format(asset.purchaseDate, 'dd MMM yyyy')}">21 Oct 2025</span></div>
             <div class="meta-row"><span class="meta-lbl">WARRANTY</span> <span class="meta-val" th:text="${asset.warrantyActive ? #temporals.format(asset.warrantyExpiry, 'dd MMM yyyy') : 'Expired'}">Expired</span></div>
@@ -1314,7 +1308,22 @@
     const previewPurchased = document.getElementById('previewPurchased');
     const previewSerial = document.getElementById('previewSerial');
 
-    function updateIconOptionsForCategory(cat, preferredIcon) {
+    const heroBannerEl = document.getElementById('previewHeroBanner');
+    const bannerMap = {
+      'ELECTRONICS': 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?q=80&w=800&auto=format&fit=crop',
+      'VEHICLE': 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=800&auto=format&fit=crop',
+      'GEAR': 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?q=80&w=800&auto=format&fit=crop',
+      'JEWELRY': 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=800&auto=format&fit=crop',
+      'OTHER': 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?q=80&w=800&auto=format&fit=crop'
+    };
+
+    function updateHeroBanner(cat) {
+      if (heroBannerEl && bannerMap[cat]) {
+        heroBannerEl.style.backgroundImage = 'url(' + bannerMap[cat] + ')';
+      }
+    }
+
+    function updateIconOptionsForCategory(cat, preferredIcon, syncPreview = true) {
       if (!assetIconSelect) return;
       const list = categoryIconMap[cat] || categoryIconMap['ELECTRONICS'];
       assetIconSelect.innerHTML = '';
@@ -1334,7 +1343,7 @@
       if (selectedIconDisplay) {
         selectedIconDisplay.className = assetIconSelect.value + ' ctrl-ico';
       }
-      if (previewIcon) {
+      if (syncPreview && previewIcon) {
         previewIcon.className = assetIconSelect.value;
       }
     }
@@ -1354,7 +1363,8 @@
     if (assetCategorySelect) {
       assetCategorySelect.addEventListener('change', function() {
         userManuallyPickedCategory = true;
-        updateIconOptionsForCategory(this.value);
+        updateIconOptionsForCategory(this.value, null, true);
+        updateHeroBanner(this.value);
         if (previewCat) previewCat.textContent = this.value;
       });
     }
@@ -1375,7 +1385,8 @@
             else if (/(tablet|ipad)/i.test(val)) preferred = 'fa-solid fa-tablet-screen-button';
             else if (/(headphone|airpod|earbud|audio)/i.test(val)) preferred = 'fa-solid fa-headphones';
             else if (/tv|screen|display/i.test(val)) preferred = 'fa-solid fa-tv';
-            updateIconOptionsForCategory('ELECTRONICS', preferred);
+            updateIconOptionsForCategory('ELECTRONICS', preferred, true);
+            updateHeroBanner('ELECTRONICS');
           } else if (/(car|suv|sedan|vehicle|bmw|audi|xuv|thar|creta|honda|toyota|bike|motorcycle|bullet|activa|scooter|bicycle|truck)/i.test(val)) {
             assetCategorySelect.value = 'VEHICLE';
             if (previewCat) previewCat.textContent = 'VEHICLE';
@@ -1383,7 +1394,8 @@
             if (/(bike|motorcycle|bullet|activa|scooter)/i.test(val)) preferred = 'fa-solid fa-motorcycle';
             else if (/bicycle/i.test(val)) preferred = 'fa-solid fa-bicycle';
             else if (/truck/i.test(val)) preferred = 'fa-solid fa-truck';
-            updateIconOptionsForCategory('VEHICLE', preferred);
+            updateIconOptionsForCategory('VEHICLE', preferred, true);
+            updateHeroBanner('VEHICLE');
           } else if (/(jewelry|jewellery|gold|diamond|ring|watch|rolex|necklace|silver|chain|bracelet|earring|gem|coin|platinum)/i.test(val)) {
             assetCategorySelect.value = 'JEWELRY';
             if (previewCat) previewCat.textContent = 'JEWELRY';
@@ -1391,14 +1403,16 @@
             if (/watch|rolex/i.test(val)) preferred = 'fa-solid fa-clock';
             else if (/ring/i.test(val)) preferred = 'fa-solid fa-ring';
             else if (/coin/i.test(val)) preferred = 'fa-solid fa-coins';
-            updateIconOptionsForCategory('JEWELRY', preferred);
+            updateIconOptionsForCategory('JEWELRY', preferred, true);
+            updateHeroBanner('JEWELRY');
           } else if (/(camera|dslr|lens|sony|canon|nikon|gopro|video|drone|gear|gaming|console|ps5|xbox)/i.test(val)) {
             assetCategorySelect.value = 'GEAR';
             if (previewCat) previewCat.textContent = 'GEAR';
             let preferred = 'fa-solid fa-camera';
             if (/(video|cinema)/i.test(val)) preferred = 'fa-solid fa-video';
             else if (/(gaming|console|ps5|xbox)/i.test(val)) preferred = 'fa-solid fa-gamepad';
-            updateIconOptionsForCategory('GEAR', preferred);
+            updateIconOptionsForCategory('GEAR', preferred, true);
+            updateHeroBanner('GEAR');
           }
         }
       });
@@ -1424,6 +1438,24 @@
       });
     }
 
+    const assetWarrantyInput = document.getElementById('assetWarrantyInput');
+    const previewStatusBtn = document.getElementById('previewStatusBtn');
+    if (assetWarrantyInput && previewStatusBtn) {
+      assetWarrantyInput.addEventListener('change', function() {
+        if (!this.value) return;
+        const exp = new Date(this.value);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        if (exp >= today) {
+          previewStatusBtn.className = 'preview-status-btn active';
+          previewStatusBtn.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span id="previewStatusText">WARRANTY ACTIVE</span>';
+        } else {
+          previewStatusBtn.className = 'preview-status-btn expired';
+          previewStatusBtn.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> <span id="previewStatusText">WARRANTY EXPIRED</span>';
+        }
+      });
+    }
+
     if (serialInputEl) {
       serialInputEl.addEventListener('input', function() {
         if (previewSerial) {
@@ -1432,9 +1464,15 @@
       });
     }
 
-    // Initialize category-to-icons on page load
+    // Initialize category-to-icons on page load without overwriting existing preview card
     if (assetCategorySelect) {
-      updateIconOptionsForCategory(assetCategorySelect.value);
+      updateIconOptionsForCategory(assetCategorySelect.value, null, false);
+    }
+    const initialCat = heroBannerEl ? heroBannerEl.getAttribute('data-initial-cat') : null;
+    if (initialCat) {
+      updateHeroBanner(initialCat);
+    } else if (assetCategorySelect) {
+      updateHeroBanner(assetCategorySelect.value);
     }
   });
 
