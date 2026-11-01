@@ -823,6 +823,13 @@
   }
   .toast.show { opacity: 1; transform: none; }
 
+  /* Watch fallback so existing fa-watch records render a diamond/gem */
+  .fa-watch:before, .fa-solid.fa-watch:before {
+    content: "\f3a5" !important; /* fa-gem */
+    font-family: "Font Awesome 6 Free" !important;
+    font-weight: 900 !important;
+  }
+
   /* REVEAL ANIMATIONS */
   .reveal { animation: fadeIn .6s cubic-bezier(.16,1,.3,1) both; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
@@ -1037,7 +1044,7 @@
             </div>
           </div>
           <div class="field">
-            <label>Purchase Price (â‚¹)</label>
+            <label>Purchase Price (₹)</label>
             <div class="ctrl">
               <i class="fa-solid fa-indian-rupee-sign ctrl-ico"></i>
               <input name="purchasePrice" id="assetPriceInput" type="number" min="0" step="0.01" placeholder="150000" required />
@@ -1062,12 +1069,18 @@
             <div class="ctrl">
               <i class="fa-solid fa-laptop ctrl-ico" id="selectedIconDisplay"></i>
               <select name="icon" id="assetIconSelect">
-                <option value="fa-solid fa-laptop">Laptop</option>
-                <option value="fa-solid fa-mobile-screen">Phone</option>
-                <option value="fa-solid fa-car">Car / Vehicle</option>
-                <option value="fa-solid fa-camera">Camera</option>
-                <option value="fa-solid fa-headphones">Audio / Headphones</option>
-                <option value="fa-solid fa-watch">Watch</option>
+                <option value="fa-solid fa-laptop">Laptop / PC</option>
+                <option value="fa-solid fa-mobile-screen-button">Phone / Smartphone</option>
+                <option value="fa-solid fa-tablet-screen-button">Tablet / iPad</option>
+                <option value="fa-solid fa-headphones">Headphones / Audio</option>
+                <option value="fa-solid fa-tv">TV / Display</option>
+                <option value="fa-solid fa-car">Car / Automobile</option>
+                <option value="fa-solid fa-motorcycle">Bike / Motorcycle</option>
+                <option value="fa-solid fa-camera">Camera / DSLR</option>
+                <option value="fa-solid fa-gem">Diamond / Precious Gem</option>
+                <option value="fa-solid fa-ring">Gold Ring / Jewelry</option>
+                <option value="fa-solid fa-clock">Luxury Watch</option>
+                <option value="fa-solid fa-box-open">Valuables Box</option>
               </select>
               <svg class="caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
             </div>
@@ -1085,16 +1098,16 @@
       </div>
       <div class="preview-body" th:if="${not #lists.isEmpty(assets)}" th:with="latestAsset=${assets[0]}">
         <div class="preview-top-row">
-          <div class="preview-icon-box"><i th:class="${latestAsset.icon != null ? latestAsset.icon : 'fa-solid fa-laptop'}"></i></div>
+          <div class="preview-icon-box"><i id="previewIcon" th:class="${latestAsset.icon == 'fa-solid fa-watch' or latestAsset.icon == null or latestAsset.icon == '' ? (latestAsset.category == 'JEWELRY' ? 'fa-solid fa-gem' : (latestAsset.category == 'VEHICLE' ? 'fa-solid fa-car' : (latestAsset.category == 'GEAR' ? 'fa-solid fa-camera' : 'fa-solid fa-laptop'))) : latestAsset.icon}"></i></div>
           <div class="preview-title-group">
-            <h3 class="preview-asset-name" th:text="${latestAsset.name}">MacBook Pro M3</h3>
-            <div class="preview-asset-cat" th:text="${latestAsset.category}">ELECTRONICS</div>
+            <h3 class="preview-asset-name" id="previewName" th:text="${latestAsset.name}">MacBook Pro M3</h3>
+            <div class="preview-asset-cat" id="previewCat" th:text="${latestAsset.category}">ELECTRONICS</div>
           </div>
         </div>
         <div class="preview-table">
-          <div class="preview-row"><span class="lbl">VALUATION</span><span class="val">â‚¹<span th:text="${latestAsset.purchasePrice != null ? #numbers.formatDecimal(latestAsset.purchasePrice, 1, 'COMMA', 1, 'POINT') : '115000.0'}">115000.0</span></span></div>
-          <div class="preview-row"><span class="lbl">PURCHASED</span><span class="val" th:text="${latestAsset.purchaseDate != null ? #temporals.format(latestAsset.purchaseDate, 'dd MMM yyyy') : '21 Oct 2025'}">21 Oct 2025</span></div>
-          <div class="preview-row"><span class="lbl">SERIAL / ID NUMBER</span><span class="val format-me" th:text="${latestAsset.serialNumber != null ? latestAsset.serialNumber : '4834-8646-8646'}">4834-8646-8646</span></div>
+          <div class="preview-row"><span class="lbl">VALUATION</span><span class="val">₹<span id="previewVal" th:text="${latestAsset.purchasePrice != null ? #numbers.formatDecimal(latestAsset.purchasePrice, 1, 'COMMA', 1, 'POINT') : '115000.0'}">115000.0</span></span></div>
+          <div class="preview-row"><span class="lbl">PURCHASED</span><span class="val" id="previewPurchased" th:text="${latestAsset.purchaseDate != null ? #temporals.format(latestAsset.purchaseDate, 'dd MMM yyyy') : '21 Oct 2025'}">21 Oct 2025</span></div>
+          <div class="preview-row"><span class="lbl">SERIAL / ID NUMBER</span><span class="val format-me" id="previewSerial" th:text="${latestAsset.serialNumber != null ? latestAsset.serialNumber : '4834-8646-8646'}">4834-8646-8646</span></div>
         </div>
         <div th:if="${latestAsset.warrantyActive}" class="preview-status-btn active">
           <i class="fa-solid fa-circle-check"></i> WARRANTY ACTIVE
@@ -1105,16 +1118,16 @@
       </div>
       <div class="preview-body" th:if="${#lists.isEmpty(assets)}">
         <div class="preview-top-row">
-          <div class="preview-icon-box"><i class="fa-solid fa-laptop"></i></div>
+          <div class="preview-icon-box"><i id="previewIcon" class="fa-solid fa-laptop"></i></div>
           <div class="preview-title-group">
-            <h3 class="preview-asset-name">MacBook Pro M3</h3>
-            <div class="preview-asset-cat">ELECTRONICS</div>
+            <h3 class="preview-asset-name" id="previewName">MacBook Pro M3</h3>
+            <div class="preview-asset-cat" id="previewCat">ELECTRONICS</div>
           </div>
         </div>
         <div class="preview-table">
-          <div class="preview-row"><span class="lbl">VALUATION</span><span class="val">â‚¹115000.0</span></div>
-          <div class="preview-row"><span class="lbl">PURCHASED</span><span class="val">21 Oct 2025</span></div>
-          <div class="preview-row"><span class="lbl">SERIAL / ID NUMBER</span><span class="val">4834-8646-8646</span></div>
+          <div class="preview-row"><span class="lbl">VALUATION</span><span class="val">₹<span id="previewVal">115000.0</span></span></div>
+          <div class="preview-row"><span class="lbl">PURCHASED</span><span class="val" id="previewPurchased">21 Oct 2025</span></div>
+          <div class="preview-row"><span class="lbl">SERIAL / ID NUMBER</span><span class="val" id="previewSerial">4834-8646-8646</span></div>
         </div>
         <div class="preview-status-btn expired">
           <i class="fa-solid fa-circle-xmark"></i> WARRANTY EXPIRED
@@ -1143,7 +1156,7 @@
 
         <div class="card-left">
           <div class="asset-icon-box">
-            <i th:class="${asset.icon}"></i>
+            <i th:class="${asset.icon == 'fa-solid fa-watch' or asset.icon == null or asset.icon == '' ? (asset.category == 'JEWELRY' ? 'fa-solid fa-gem' : (asset.category == 'VEHICLE' ? 'fa-solid fa-car' : (asset.category == 'GEAR' ? 'fa-solid fa-camera' : 'fa-solid fa-cube'))) : asset.icon}"></i>
           </div>
           <div class="asset-info">
             <h3 class="asset-name" th:text="${asset.name}">MacBook Pro M3</h3>
@@ -1160,7 +1173,7 @@
         </div>
 
         <div class="card-right">
-          <div class="card-val">â‚¹<span th:text="${asset.purchasePrice != null ? #numbers.formatDecimal(asset.purchasePrice, 1, 'COMMA', 1, 'POINT') : '0.0'}">115000.0</span></div>
+          <div class="card-val">₹<span th:text="${asset.purchasePrice != null ? #numbers.formatDecimal(asset.purchasePrice, 1, 'COMMA', 1, 'POINT') : '0.0'}">115000.0</span></div>
           <div class="card-meta">
             <div class="meta-row"><span class="meta-lbl">PURCHASED</span> <span class="meta-val" th:text="${#temporals.format(asset.purchaseDate, 'dd MMM yyyy')}">21 Oct 2025</span></div>
             <div class="meta-row"><span class="meta-lbl">WARRANTY</span> <span class="meta-val" th:text="${asset.warrantyActive ? #temporals.format(asset.warrantyExpiry, 'dd MMM yyyy') : 'Expired'}">Expired</span></div>
@@ -1246,12 +1259,182 @@
     const expiringEl = document.getElementById('expiringAssetsCount');
     if (expiringEl) expiringEl.innerText = expiringCount;
 
+    // --- SMART CATEGORY-TO-ICON MAPPING & AUTO DETECTION ---
+    const categoryIconMap = {
+      'ELECTRONICS': [
+        { val: 'fa-solid fa-laptop', label: 'Laptop / PC' },
+        { val: 'fa-solid fa-mobile-screen-button', label: 'Phone / Smartphone' },
+        { val: 'fa-solid fa-tablet-screen-button', label: 'Tablet / iPad' },
+        { val: 'fa-solid fa-headphones', label: 'Headphones / Audio' },
+        { val: 'fa-solid fa-tv', label: 'TV / Display' },
+        { val: 'fa-solid fa-plug', label: 'Electronic Gadget' }
+      ],
+      'VEHICLE': [
+        { val: 'fa-solid fa-car', label: 'Car / Automobile' },
+        { val: 'fa-solid fa-car-side', label: 'SUV / Sedan' },
+        { val: 'fa-solid fa-motorcycle', label: 'Bike / Motorcycle' },
+        { val: 'fa-solid fa-bicycle', label: 'Bicycle' },
+        { val: 'fa-solid fa-truck', label: 'Commercial Vehicle' }
+      ],
+      'GEAR': [
+        { val: 'fa-solid fa-camera', label: 'Camera / DSLR' },
+        { val: 'fa-solid fa-video', label: 'Video / Cinema Camera' },
+        { val: 'fa-solid fa-gamepad', label: 'Gaming Console / Gear' },
+        { val: 'fa-solid fa-toolbox', label: 'Equipment / Toolkit' },
+        { val: 'fa-solid fa-compass', label: 'Adventure / Outdoor Gear' }
+      ],
+      'JEWELRY': [
+        { val: 'fa-solid fa-gem', label: 'Diamond / Precious Gem' },
+        { val: 'fa-solid fa-ring', label: 'Gold Ring / Jewelry' },
+        { val: 'fa-solid fa-clock', label: 'Luxury Watch' },
+        { val: 'fa-solid fa-crown', label: 'Crown / Tiara' },
+        { val: 'fa-solid fa-coins', label: 'Gold / Silver Coins' }
+      ],
+      'OTHER': [
+        { val: 'fa-solid fa-box-open', label: 'Valuables Box' },
+        { val: 'fa-solid fa-vault', label: 'Vault / Safe Deposit' },
+        { val: 'fa-solid fa-palette', label: 'Art / Painting' },
+        { val: 'fa-solid fa-house', label: 'Property / Real Estate' },
+        { val: 'fa-solid fa-award', label: 'Collectibles / Medals' }
+      ]
+    };
+
+    const assetCategorySelect = document.getElementById('assetCategorySelect');
     const assetIconSelect = document.getElementById('assetIconSelect');
     const selectedIconDisplay = document.getElementById('selectedIconDisplay');
-    if (assetIconSelect && selectedIconDisplay) {
-      assetIconSelect.addEventListener('change', function() {
-        selectedIconDisplay.className = this.value + ' ctrl-ico';
+    const assetNameInput = document.getElementById('assetNameInput');
+    const assetPriceInput = document.getElementById('assetPriceInput');
+    const assetPurchaseDateInput = document.getElementById('assetPurchaseDateInput');
+    const serialInputEl = document.getElementById('serialInput');
+
+    const previewIcon = document.getElementById('previewIcon');
+    const previewName = document.getElementById('previewName');
+    const previewCat = document.getElementById('previewCat');
+    const previewVal = document.getElementById('previewVal');
+    const previewPurchased = document.getElementById('previewPurchased');
+    const previewSerial = document.getElementById('previewSerial');
+
+    function updateIconOptionsForCategory(cat, preferredIcon) {
+      if (!assetIconSelect) return;
+      const list = categoryIconMap[cat] || categoryIconMap['ELECTRONICS'];
+      assetIconSelect.innerHTML = '';
+      list.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.val;
+        opt.textContent = item.label;
+        assetIconSelect.appendChild(opt);
       });
+
+      if (preferredIcon && list.some(i => i.val === preferredIcon)) {
+        assetIconSelect.value = preferredIcon;
+      } else {
+        assetIconSelect.value = list[0].val;
+      }
+
+      if (selectedIconDisplay) {
+        selectedIconDisplay.className = assetIconSelect.value + ' ctrl-ico';
+      }
+      if (previewIcon) {
+        previewIcon.className = assetIconSelect.value;
+      }
+    }
+
+    if (assetIconSelect) {
+      assetIconSelect.addEventListener('change', function() {
+        if (selectedIconDisplay) {
+          selectedIconDisplay.className = this.value + ' ctrl-ico';
+        }
+        if (previewIcon) {
+          previewIcon.className = this.value;
+        }
+      });
+    }
+
+    let userManuallyPickedCategory = false;
+    if (assetCategorySelect) {
+      assetCategorySelect.addEventListener('change', function() {
+        userManuallyPickedCategory = true;
+        updateIconOptionsForCategory(this.value);
+        if (previewCat) previewCat.textContent = this.value;
+      });
+    }
+
+    if (assetNameInput) {
+      assetNameInput.addEventListener('input', function() {
+        const val = this.value.toLowerCase().trim();
+        if (previewName) {
+          previewName.textContent = this.value.trim() || 'MacBook Pro M3';
+        }
+
+        if (!userManuallyPickedCategory && assetCategorySelect) {
+          if (/(phone|iphone|mobile|samsung|pixel|tablet|ipad|laptop|macbook|dell|hp|thinkpad|computer|pc|tv|headphone|airpod|earbud|gadget)/i.test(val)) {
+            assetCategorySelect.value = 'ELECTRONICS';
+            if (previewCat) previewCat.textContent = 'ELECTRONICS';
+            let preferred = 'fa-solid fa-laptop';
+            if (/(phone|iphone|mobile|samsung|pixel)/i.test(val)) preferred = 'fa-solid fa-mobile-screen-button';
+            else if (/(tablet|ipad)/i.test(val)) preferred = 'fa-solid fa-tablet-screen-button';
+            else if (/(headphone|airpod|earbud|audio)/i.test(val)) preferred = 'fa-solid fa-headphones';
+            else if (/tv|screen|display/i.test(val)) preferred = 'fa-solid fa-tv';
+            updateIconOptionsForCategory('ELECTRONICS', preferred);
+          } else if (/(car|suv|sedan|vehicle|bmw|audi|xuv|thar|creta|honda|toyota|bike|motorcycle|bullet|activa|scooter|bicycle|truck)/i.test(val)) {
+            assetCategorySelect.value = 'VEHICLE';
+            if (previewCat) previewCat.textContent = 'VEHICLE';
+            let preferred = 'fa-solid fa-car';
+            if (/(bike|motorcycle|bullet|activa|scooter)/i.test(val)) preferred = 'fa-solid fa-motorcycle';
+            else if (/bicycle/i.test(val)) preferred = 'fa-solid fa-bicycle';
+            else if (/truck/i.test(val)) preferred = 'fa-solid fa-truck';
+            updateIconOptionsForCategory('VEHICLE', preferred);
+          } else if (/(jewelry|jewellery|gold|diamond|ring|watch|rolex|necklace|silver|chain|bracelet|earring|gem|coin|platinum)/i.test(val)) {
+            assetCategorySelect.value = 'JEWELRY';
+            if (previewCat) previewCat.textContent = 'JEWELRY';
+            let preferred = 'fa-solid fa-gem';
+            if (/watch|rolex/i.test(val)) preferred = 'fa-solid fa-clock';
+            else if (/ring/i.test(val)) preferred = 'fa-solid fa-ring';
+            else if (/coin/i.test(val)) preferred = 'fa-solid fa-coins';
+            updateIconOptionsForCategory('JEWELRY', preferred);
+          } else if (/(camera|dslr|lens|sony|canon|nikon|gopro|video|drone|gear|gaming|console|ps5|xbox)/i.test(val)) {
+            assetCategorySelect.value = 'GEAR';
+            if (previewCat) previewCat.textContent = 'GEAR';
+            let preferred = 'fa-solid fa-camera';
+            if (/(video|cinema)/i.test(val)) preferred = 'fa-solid fa-video';
+            else if (/(gaming|console|ps5|xbox)/i.test(val)) preferred = 'fa-solid fa-gamepad';
+            updateIconOptionsForCategory('GEAR', preferred);
+          }
+        }
+      });
+    }
+
+    if (assetPriceInput) {
+      assetPriceInput.addEventListener('input', function() {
+        if (previewVal) {
+          const num = parseFloat(this.value);
+          previewVal.textContent = isNaN(num) ? '0.0' : num.toFixed(1);
+        }
+      });
+    }
+
+    if (assetPurchaseDateInput) {
+      assetPurchaseDateInput.addEventListener('change', function() {
+        if (previewPurchased && this.value) {
+          const d = new Date(this.value);
+          if (!isNaN(d.getTime())) {
+            previewPurchased.textContent = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+          }
+        }
+      });
+    }
+
+    if (serialInputEl) {
+      serialInputEl.addEventListener('input', function() {
+        if (previewSerial) {
+          previewSerial.textContent = this.value || 'XXXX-XXXX-XXXX';
+        }
+      });
+    }
+
+    // Initialize category-to-icons on page load
+    if (assetCategorySelect) {
+      updateIconOptionsForCategory(assetCategorySelect.value);
     }
   });
 
