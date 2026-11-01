@@ -1008,6 +1008,8 @@ a{text-decoration:none;color:inherit}
           <option value="driving">Driving License</option>
           <option value="college">College ID</option>
           <option value="aadhaar">Aadhaar Card</option>
+          <option value="pan">PAN Card</option>
+          <option value="voter">Voter ID</option>
         </select>
         <input id="savedSearch" class="saved-search" oninput="filterCards()" placeholder="Search identity cards..." />
       </div>
@@ -1046,6 +1048,305 @@ a{text-decoration:none;color:inherit}
 
 
 <div class="toast" id="toast"></div>
+
+<!-- ANALYTICS MODAL -->
+<style>
+  .analytics-modal-box {
+    max-width: 780px !important;
+    width: 92% !important;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    padding: 24px 26px !important;
+    background: #0d0c2b !important;
+    border: 1px solid rgba(139, 92, 246, 0.35) !important;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(139, 92, 246, 0.15) !important;
+    border-radius: 24px !important;
+  }
+  .analytics-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .metric-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(125, 104, 255, 0.2);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .metric-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(139, 92, 246, 0.45);
+  }
+  .metric-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .metric-num {
+    font-size: 20px;
+    font-weight: 700;
+    font-family: 'Space Grotesk', sans-serif;
+    color: #fff;
+    line-height: 1.1;
+  }
+  .metric-label {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .analytics-section-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #a5b4fc;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 12px;
+  }
+  .analytics-cards-list {
+    flex: 1;
+    overflow-y: auto;
+    max-height: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 4px;
+  }
+  .analytics-cards-list::-webkit-scrollbar {
+    width: 5px;
+  }
+  .analytics-cards-list::-webkit-scrollbar-thumb {
+    background: rgba(139, 92, 246, 0.3);
+    border-radius: 4px;
+  }
+  .analytics-card-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(125, 104, 255, 0.15);
+    border-radius: 12px;
+    padding: 12px 16px;
+    transition: all 0.2s;
+  }
+  .analytics-card-row:hover {
+    background: rgba(139, 92, 246, 0.08);
+    border-color: rgba(139, 92, 246, 0.35);
+    transform: translateX(3px);
+  }
+  .analytics-card-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .analytics-card-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+  .badge-gold { background: rgba(234, 179, 8, 0.15); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.35); }
+  .badge-blue { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35); }
+  .badge-pink { background: rgba(236, 72, 153, 0.15); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.35); }
+  .badge-red { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+  .analytics-card-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #f1f5f9;
+  }
+  .analytics-card-num {
+    font-size: 12px;
+    margin-top: 3px;
+  }
+  .analytics-card-num code {
+    font-family: 'JetBrains Mono', monospace;
+    color: #c4b5fd;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid rgba(139, 92, 246, 0.2);
+  }
+  .analytics-card-date-col {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .analytics-card-expiry-label {
+    font-size: 9px;
+    letter-spacing: 0.8px;
+    color: #64748b;
+    font-weight: 700;
+  }
+  .analytics-card-expiry-val {
+    font-size: 12px;
+    font-weight: 600;
+    color: #e2e8f0;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .dynamic-expiry-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+  .analytics-empty {
+    padding: 40px 20px;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.01);
+    border: 1px dashed rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+  }
+  .analytics-footer {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  @media (max-width: 768px) {
+    .analytics-metrics-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .analytics-card-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .analytics-card-date-col {
+      align-items: flex-start;
+      text-align: left;
+      width: 100%;
+      flex-direction: row;
+      justify-content: space-between;
+    }
+  }
+</style>
+
+<div id="analyticsModal" class="modal-overlay" onclick="if(event.target === this) closeAnalytics();">
+  <div class="modal-box analytics-modal-box">
+    <div class="modal-head" style="margin-bottom: 16px;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="width: 42px; height: 42px; border-radius: 12px; background: rgba(139, 92, 246, 0.18); border: 1px solid rgba(139, 92, 246, 0.4); display: flex; align-items: center; justify-content: center; color: #a78bfa;">
+          <i data-lucide="chart-no-axes-combined" style="width: 20px; height: 20px;"></i>
+        </div>
+        <div>
+          <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: #fff;">Identity Analytics & Expiry Tracker</h3>
+          <p style="margin: 2px 0 0 0; font-size: 12px; color: #8f8ab8;">Real-time validity monitoring, expiry countdown, and document intelligence.</p>
+        </div>
+      </div>
+      <button class="close-btn" type="button" onclick="closeAnalytics()" title="Close"><i data-lucide="x"></i></button>
+    </div>
+
+    <!-- Metrics Row -->
+    <div class="analytics-metrics-grid">
+      <div class="metric-card">
+        <div class="metric-icon" style="background: rgba(139, 92, 246, 0.15); color: #c4b5fd;">
+          <i data-lucide="layers" style="width: 18px; height: 18px;"></i>
+        </div>
+        <div>
+          <div class="metric-num" id="analyticsTotalCards" th:text="${#lists.size(cards)}">0</div>
+          <div class="metric-label">Total IDs</div>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon" style="background: rgba(34, 197, 94, 0.15); color: #4ade80;">
+          <i data-lucide="shield-check" style="width: 18px; height: 18px;"></i>
+        </div>
+        <div>
+          <div class="metric-num" id="analyticsValidCards" style="color: #4ade80;">0</div>
+          <div class="metric-label">Active / Valid</div>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon" style="background: rgba(234, 179, 8, 0.15); color: #facc15;">
+          <i data-lucide="clock" style="width: 18px; height: 18px;"></i>
+        </div>
+        <div>
+          <div class="metric-num" id="analyticsExpiringCards" style="color: #facc15;">0</div>
+          <div class="metric-label">Expiring Soon</div>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon" style="background: rgba(239, 68, 68, 0.15); color: #f87171;">
+          <i data-lucide="alert-triangle" style="width: 18px; height: 18px;"></i>
+        </div>
+        <div>
+          <div class="metric-num" id="analyticsExpiredCards" style="color: #f87171;">0</div>
+          <div class="metric-label">Expired</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cards Expiry List -->
+    <div class="analytics-section-title">
+      <span><i data-lucide="calendar-clock" style="width: 14px; height: 14px; vertical-align: -2px;"></i> Document Expiry Schedule</span>
+      <small th:text="${#lists.size(cards)} + ' Documents Monitored'">0 Documents</small>
+    </div>
+
+    <div class="analytics-cards-list">
+      <div th:if="${#lists.isEmpty(cards)}" class="analytics-empty">
+        <i data-lucide="folder-x" style="width: 36px; height: 36px; color: #6b7280; margin-bottom: 8px;"></i>
+        <p style="color: #9ca3af; font-size: 13px; margin: 0;">No identity cards registered yet.</p>
+        <small style="color: #6b7280;">Add an ID card to start monitoring validity and expiry dates.</small>
+      </div>
+
+      <div th:each="card : ${cards}" class="analytics-card-row">
+        <div class="analytics-card-info">
+          <div class="analytics-card-badge" th:classappend="'badge-' + ${card.colorTheme != null ? card.colorTheme : 'gold'}">
+            <i data-lucide="credit-card" style="width: 14px; height: 14px;"></i>
+            <span th:text="${#strings.toUpperCase(card.cardName)}">PASSPORT</span>
+          </div>
+          <div>
+            <div class="analytics-card-name" th:text="${card.cardHolder}">SACHIN RAVAL</div>
+            <div class="analytics-card-num"><span style="color:#71717a;">ID: </span><code th:text="${card.cardNumber}">1234-5678-2345</code></div>
+          </div>
+        </div>
+
+        <div class="analytics-card-date-col">
+          <div class="analytics-card-expiry-label">EXPIRES</div>
+          <div class="analytics-card-expiry-val" th:text="${card.expiryDate}">2026-07-28</div>
+          <span class="dynamic-expiry-badge" th:data-date="${card.expiryDate}">Calculating...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="analytics-footer">
+      <span style="font-size: 11px; color: #6b7280;"><i data-lucide="shield-alert" style="width: 12px; height: 12px; vertical-align: -1px;"></i> Automated alerts track card expiration dates in real time.</span>
+      <button type="button" class="action-btn" onclick="closeAnalytics()" style="padding: 6px 16px; font-size: 12px; cursor: pointer;">Close</button>
+    </div>
+  </div>
+</div>
 
 <!-- AVATAR MODAL -->
 <style>
@@ -1876,51 +2177,110 @@ function toggleSidebar(){
       const badges = document.querySelectorAll('.dynamic-expiry-badge');
       const today = new Date();
       today.setHours(0,0,0,0);
+      let validCount = 0;
+      let expiringCount = 0;
+      let expiredCount = 0;
+      const totalCount = document.querySelectorAll('.analytics-card-row').length || badges.length;
+
       badges.forEach(badge => {
           const expStr = badge.getAttribute('data-date');
           if(!expStr) {
               badge.textContent = 'UNKNOWN';
               badge.style.color = '#8d97b3';
               badge.style.background = 'rgba(141,151,179,0.1)';
+              badge.style.border = '1px solid rgba(141,151,179,0.2)';
               return;
           }
           const expDate = new Date(expStr);
           expDate.setHours(0,0,0,0);
           const diffDays = Math.ceil((expDate - today) / (1000 * 60 * 60 * 24));
           if (diffDays < 0) {
+              expiredCount++;
               badge.textContent = 'EXPIRED';
               badge.style.color = '#ff4d4d';
               badge.style.background = 'rgba(255,77,77,0.1)';
-              badge.style.border = '1px solid rgba(255,77,77,0.2)';
+              badge.style.border = '1px solid rgba(255,77,77,0.25)';
           } else if (diffDays <= 30) {
+              expiringCount++;
               badge.textContent = diffDays === 0 ? 'TODAY' : 'IN ' + diffDays + ' DAYS';
               badge.style.color = '#ff4d4d';
-              badge.style.background = 'rgba(255,77,77,0.1)';
-              badge.style.border = '1px solid rgba(255,77,77,0.2)';
+              badge.style.background = 'rgba(255,77,77,0.12)';
+              badge.style.border = '1px solid rgba(255,77,77,0.25)';
           } else if (diffDays <= 90) {
-              badge.textContent = 'IN ' + Math.floor(diffDays/30) + ' MOS';
+              expiringCount++;
+              badge.textContent = 'IN ' + Math.ceil(diffDays/30) + ' MOS';
               badge.style.color = '#eab308';
-              badge.style.background = 'rgba(234,179,8,0.1)';
-              badge.style.border = '1px solid rgba(234,179,8,0.2)';
+              badge.style.background = 'rgba(234,179,8,0.12)';
+              badge.style.border = '1px solid rgba(234,179,8,0.25)';
           } else {
+              validCount++;
               const yrs = Math.floor(diffDays/365);
               if(yrs >= 1) badge.textContent = 'VALID (' + yrs + ' YR' + (yrs>1?'S':'') + ')';
               else badge.textContent = 'VALID (' + Math.floor(diffDays/30) + ' MOS)';
               badge.style.color = '#22c55e';
-              badge.style.background = 'rgba(34,197,94,0.1)';
-              badge.style.border = '1px solid rgba(34,197,94,0.2)';
+              badge.style.background = 'rgba(34,197,94,0.12)';
+              badge.style.border = '1px solid rgba(34,197,94,0.25)';
           }
       });
+
+      const totalEl = document.getElementById('analyticsTotalCards');
+      const validEl = document.getElementById('analyticsValidCards');
+      const expiringEl = document.getElementById('analyticsExpiringCards');
+      const expiredEl = document.getElementById('analyticsExpiredCards');
+      if (totalEl) totalEl.textContent = totalCount;
+      if (validEl) validEl.textContent = validCount;
+      if (expiringEl) expiringEl.textContent = expiringCount;
+      if (expiredEl) expiredEl.textContent = expiredCount;
   }
 
-    function openAnalytics(){
-      const m = document.getElementById('analyticsModal');
-      if(m) { m.classList.add('show'); lucide.createIcons(); updateExpiryBadges(); }
+  function openAnalytics(){
+    const m = document.getElementById('analyticsModal');
+    if(m) {
+      m.style.display = 'grid';
+      void m.offsetWidth;
+      m.classList.add('show');
+      if(window.lucide) lucide.createIcons();
+      updateExpiryBadges();
     }
-    function closeAnalytics(){
-      const m = document.getElementById('analyticsModal');
-      if(m) m.classList.remove('show');
+  }
+
+  function closeAnalytics(){
+    const m = document.getElementById('analyticsModal');
+    if(m) {
+      m.classList.remove('show');
+      setTimeout(() => {
+        if(!m.classList.contains('show')) m.style.display = 'none';
+      }, 250);
     }
+  }
+
+  function viewCard(btn){
+    if(!btn) return;
+    const type = btn.getAttribute('data-type') || 'Passport';
+    const holder = btn.getAttribute('data-holder') || '';
+    const expiry = btn.getAttribute('data-expiry') || '';
+    const number = btn.getAttribute('data-number') || '';
+    const theme = btn.getAttribute('data-theme') || 'gold';
+    
+    const cardTypeEl = document.getElementById('cardType');
+    const fullNameEl = document.getElementById('fullName');
+    const expiresEl = document.getElementById('expires');
+    const idNumberEl = document.getElementById('idNumber');
+    const themeColorEl = document.getElementById('themeColor');
+    
+    if(cardTypeEl) cardTypeEl.value = type;
+    if(fullNameEl) fullNameEl.value = holder;
+    if(expiresEl) expiresEl.value = expiry;
+    if(idNumberEl) idNumberEl.value = number;
+    if(themeColorEl) themeColorEl.value = theme;
+    
+    updatePreview();
+    setPreviewFace('front');
+    
+    const previewPanel = document.querySelector('.preview-panel') || document.getElementById('addCardPanel');
+    if(previewPanel) previewPanel.scrollIntoView({behavior:'smooth', block:'center'});
+    toast('Viewing ' + type.toUpperCase() + ' in 3D Preview');
+  }
 
   function scrollToForm(){
   $('#addCardPanel').scrollIntoView({behavior:'smooth',block:'center'});
@@ -2015,12 +2375,43 @@ function escapeJs(s){
   return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
 }
 
+function matchesCategory(cardType, filter) {
+  if (!filter || filter === 'all') return true;
+  const t = (cardType || '').toLowerCase().trim();
+  const f = filter.toLowerCase().trim();
+  if (t === f) return true;
+  
+  if (f === 'driving' || f === 'license' || f === 'licence' || f === 'dl') {
+    return t.includes('driv') || t.includes('licen') || t === 'dl' || t.includes(' dl');
+  }
+  if (f === 'passport') {
+    return t.includes('pass');
+  }
+  if (f === 'college' || f === 'student') {
+    return t.includes('colleg') || t.includes('stud') || t.includes('univ');
+  }
+  if (f === 'aadhaar' || f === 'aadhar') {
+    return t.includes('aadha') || t.includes('adhar') || t.includes('uid');
+  }
+  if (f === 'pan') {
+    return t.includes('pan');
+  }
+  if (f === 'voter') {
+    return t.includes('vote') || t.includes('epic');
+  }
+  return t.includes(f) || f.includes(t);
+}
+
 function filterCards(){
-  const q = $('#savedSearch').value.trim().toLowerCase();
-  const filter = $('#filterSelect').value;
+  const searchEl = document.getElementById('savedSearch');
+  const filterEl = document.getElementById('filterSelect');
+  const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+  const filter = filterEl ? filterEl.value : 'all';
   document.querySelectorAll('.saved-card').forEach(card=>{
-    const matchesText = !q || (card.dataset.search||'').includes(q);
-    const matchesFilter = filter === 'all' || card.dataset.type === filter;
+    const cardSearch = (card.dataset.search || '').toLowerCase();
+    const cardType = (card.dataset.type || '').toLowerCase();
+    const matchesText = !q || cardSearch.includes(q);
+    const matchesFilter = matchesCategory(cardType, filter);
     card.style.display = (matchesText && matchesFilter) ? '' : 'none';
   });
 }
@@ -2113,6 +2504,12 @@ document.addEventListener('DOMContentLoaded', () => {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }
+  updateExpiryBadges();
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAnalytics();
+    }
+  });
 });
 </script>
 <script>
