@@ -664,146 +664,259 @@
     margin-top: 2px;
   }
 
-  .assets-grid-v2 {
+  /* 3D FLIP ASSET CARDS */
+  .assets-grid-flip {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-    padding-bottom: 30px;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 22px;
+    perspective: 1500px;
+    padding-bottom: 40px;
   }
-  .asset-card-v2 {
-    position: relative;
+  .flip-card {
+    background: transparent;
+    height: 350px;
+    cursor: pointer;
     border-radius: 20px;
-    border: 1.5px solid #ec4899;
-    background: #090b16;
-    box-shadow: 0 0 25px rgba(236, 72, 153, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    padding: 22px 26px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    transition: transform 0.2s, box-shadow 0.2s;
   }
-  .asset-card-v2:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 0 32px rgba(236, 72, 153, 0.25);
+  .flip-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    text-align: left;
+    transition: transform 0.75s cubic-bezier(0.2, 0.85, 0.35, 1.15);
+    transform-style: preserve-3d;
   }
-  .asset-delete-btn {
+  .flip-card:hover .flip-card-inner,
+  .flip-card.flipped .flip-card-inner {
+    transform: rotateY(180deg);
+  }
+  .flip-card-front, .flip-card-back {
     position: absolute;
-    top: 10px;
-    right: 12px;
-    z-index: 3;
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 20px;
+    padding: 24px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+    border: 1.5px solid #ec4899;
+    background: linear-gradient(180deg, #100e26, #090b16);
+    box-shadow: 0 0 25px rgba(236, 72, 153, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .flip-card:hover .flip-card-front,
+  .flip-card:hover .flip-card-back {
+    box-shadow: 0 0 35px rgba(236, 72, 153, 0.32);
+    border-color: #f472b6;
+  }
+
+  /* FRONT FACE */
+  .card-icon-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    margin-bottom: 16px;
+  }
+  .card-icon-box {
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    background: rgba(236, 72, 153, 0.12);
+    border: 1.5px solid rgba(236, 72, 153, 0.4);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #94a3b8;
-    font-size: 13px;
-    cursor: pointer;
-    background: none;
-    border: none;
-    transition: color 0.2s;
-    padding: 0;
-  }
-  .asset-delete-btn:hover {
-    color: #ef4444;
-  }
-  .card-left {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    min-width: 0;
-  }
-  .asset-icon-box {
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
-    background: rgba(236, 72, 153, 0.1);
-    border: 1px solid rgba(236, 72, 153, 0.35);
-    display: grid;
-    place-items: center;
     color: #ec4899;
-    font-size: 22px;
-    flex-shrink: 0;
+    font-size: 24px;
+    box-shadow: 0 0 16px rgba(236, 72, 153, 0.18);
+    transition: transform 0.25s, box-shadow 0.25s;
+    line-height: 1;
   }
-  .asset-info {
-    min-width: 0;
+  .flip-card:hover .card-icon-box {
+    transform: scale(1.05);
+    box-shadow: 0 0 22px rgba(236, 72, 153, 0.35);
   }
-  .asset-name {
+  .asset-card-title {
     font-family: 'Space Grotesk', sans-serif;
     font-size: 19px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 0 4px 0;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .asset-card-cat {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #ec4899;
+    text-transform: uppercase;
+    text-align: left;
+    margin-bottom: 16px;
+  }
+  .asset-card-price {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.5px;
+    text-align: left;
+    margin-bottom: 14px;
+  }
+  .status-badge {
+    padding: 11px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .status-badge.status-active {
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid #22c55e;
+    color: #22c55e;
+  }
+  .status-badge.status-expired {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid #ef4444;
+    color: #ef4444;
+  }
+
+  /* BACK FACE */
+  .flip-card-back {
+    transform: rotateY(180deg);
+    background: linear-gradient(180deg, #150f33, #0a081c);
+  }
+  .back-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+  .back-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px;
     font-weight: 700;
     color: #ffffff;
     margin: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    max-width: 220px;
   }
-  .asset-cat {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    color: #ec4899;
-    text-transform: uppercase;
-    margin-top: 2px;
-  }
-  .status-pill-wrap {
-    margin-top: 8px;
-  }
-  .status-pill {
-    display: inline-flex;
+  .delete-btn-v2 {
+    color: #94a3b8;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 3px 12px;
-    border-radius: 20px;
-    font-size: 11.5px;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .delete-btn-v2:hover {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: #ef4444;
+    color: #ef4444;
+    transform: scale(1.08);
+  }
+  .back-detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  .back-detail-row .lbl {
+    font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.8px;
+    color: #94a3b8;
     text-transform: uppercase;
   }
-  .status-pill.active {
+  .back-detail-row .val {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    color: #e2e8f0;
+    font-size: 12.5px;
+  }
+  .serial-box-card {
+    background: rgba(7, 5, 20, 0.7);
+    border: 1.5px dashed rgba(236, 72, 153, 0.45);
+    padding: 12px 14px;
+    border-radius: 12px;
+    margin: 12px 0 0 0;
+    cursor: pointer;
+    transition: all 0.25s;
+    text-align: left;
+  }
+  .serial-box-card:hover {
+    border-style: solid;
+    border-color: #ec4899;
+    background: rgba(236, 72, 153, 0.1);
+    box-shadow: 0 0 18px rgba(236, 72, 153, 0.2);
+  }
+  .serial-label {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .serial-val-card {
+    font-family: 'Space Grotesk', monospace;
+    color: #ec4899;
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    filter: blur(4px);
+    transition: filter 0.3s;
+  }
+  .serial-box-card:hover .serial-val-card {
+    filter: blur(0);
+  }
+  .warranty-badge {
+    padding: 11px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 12px;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .warranty-badge.warranty-active, .warranty-badge.active {
     background: rgba(34, 197, 94, 0.12);
     border: 1px solid #22c55e;
     color: #22c55e;
   }
-  .status-pill.expired {
+  .warranty-badge.warranty-expired, .warranty-badge.expired {
     background: rgba(239, 68, 68, 0.12);
     border: 1px solid #ef4444;
     color: #ef4444;
-  }
-
-  .card-right {
-    text-align: right;
-    flex-shrink: 0;
-  }
-  .card-val {
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 22px;
-    font-weight: 800;
-    color: #ffffff;
-    letter-spacing: -0.5px;
-    line-height: 1.1;
-  }
-  .card-meta {
-    margin-top: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .meta-row {
-    font-size: 11.5px;
-  }
-  .meta-lbl {
-    font-size: 10px;
-    font-weight: 700;
-    color: #94a3b8;
-    letter-spacing: 0.8px;
-    margin-right: 6px;
-  }
-  .meta-val {
-    color: #cbd5e1;
-    font-weight: 600;
   }
 
   .empty-assets {
@@ -839,13 +952,14 @@
   @media (max-width: 1200px) {
     .stats-grid { grid-template-columns: repeat(2, 1fr); }
     .middle-grid { grid-template-columns: 1fr; }
-    .assets-grid-v2 { grid-template-columns: 1fr; }
+    .assets-grid-flip { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
   }
   @media (max-width: 900px) {
     body { flex-direction: column; height: auto; overflow: auto; }
     .asset-head { flex-direction: column; align-items: flex-start; }
     .valuation-card { min-width: 100%; width: 100%; }
     .form-grid { grid-template-columns: 1fr; }
+    .assets-grid-flip { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -1140,37 +1254,64 @@
       </div>
     </div>
 
-    <div class="assets-grid-v2" id="assetsGrid">
-      <div th:each="asset : ${assets}" class="asset-card-v2" th:classappend="${asset.warrantyActive ? '' : 'is-expired'}" th:data-days-left="${asset.warrantyDaysLeft}">
-        <form th:action="@{'/deleteAsset/' + ${asset.id}}" method="post" style="display:inline;" onsubmit="return confirm('Remove this asset?')">
-          <button type="submit" class="asset-delete-btn" title="Remove Asset">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </form>
-
-        <div class="card-left">
-          <div class="asset-icon-box">
-            <i th:class="${asset.icon == 'fa-solid fa-watch' or asset.icon == null or asset.icon == '' ? (asset.category == 'JEWELRY' ? 'fa-solid fa-gem' : (asset.category == 'VEHICLE' ? 'fa-solid fa-car' : (asset.category == 'GEAR' ? 'fa-solid fa-camera' : 'fa-solid fa-cube'))) : asset.icon}"></i>
-          </div>
-          <div class="asset-info">
-            <h3 class="asset-name" th:text="${asset.name}">MacBook Pro M3</h3>
-            <div class="asset-cat" th:text="${asset.category}">ELECTRONICS</div>
-            <div class="status-pill-wrap">
-              <span th:if="${asset.warrantyActive}" class="status-pill active">
+    <div class="assets-grid-flip" id="assetsGrid">
+      <div th:each="asset : ${assets}" class="flip-card" th:classappend="${asset.warrantyActive ? '' : 'is-expired'}" th:data-days-left="${asset.warrantyDaysLeft}">
+        <div class="flip-card-inner">
+          <!-- FRONT FACE -->
+          <div class="flip-card-front">
+            <div>
+              <div class="card-icon-wrap">
+                <div class="card-icon-box">
+                  <i th:class="${asset.icon == 'fa-solid fa-watch' or asset.icon == null or asset.icon == '' ? (asset.category == 'JEWELRY' ? 'fa-solid fa-gem' : (asset.category == 'VEHICLE' ? 'fa-solid fa-car' : (asset.category == 'GEAR' ? 'fa-solid fa-camera' : 'fa-solid fa-cube'))) : asset.icon}"></i>
+                </div>
+              </div>
+              <h3 class="asset-card-title" th:text="${asset.name}">MacBook Pro M3</h3>
+              <div class="asset-card-cat" th:text="${asset.category}">ELECTRONICS</div>
+            </div>
+            <div>
+              <div class="asset-card-price">&#8377;<span th:text="${asset.purchasePrice != null ? #numbers.formatDecimal(asset.purchasePrice, 1, 'COMMA', 1, 'POINT') : '0.0'}">115000.0</span></div>
+              <div th:if="${asset.warrantyActive}" class="status-badge status-active">
                 <i class="fa-solid fa-circle-check"></i> ACTIVE
-              </span>
-              <span th:unless="${asset.warrantyActive}" class="status-pill expired">
+              </div>
+              <div th:unless="${asset.warrantyActive}" class="status-badge status-expired expired-tag">
                 <i class="fa-solid fa-circle-xmark"></i> EXPIRED
-              </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="card-right">
-          <div class="card-val">&#8377;<span th:text="${asset.purchasePrice != null ? #numbers.formatDecimal(asset.purchasePrice, 1, 'COMMA', 1, 'POINT') : '0.0'}">115000.0</span></div>
-          <div class="card-meta">
-            <div class="meta-row"><span class="meta-lbl">PURCHASED</span> <span class="meta-val" th:text="${#temporals.format(asset.purchaseDate, 'dd MMM yyyy')}">21 Oct 2025</span></div>
-            <div class="meta-row"><span class="meta-lbl">WARRANTY</span> <span class="meta-val" th:text="${asset.warrantyActive ? #temporals.format(asset.warrantyExpiry, 'dd MMM yyyy') : 'Expired'}">Expired</span></div>
+          <!-- BACK FACE -->
+          <div class="flip-card-back">
+            <div>
+              <div class="back-header">
+                <h4 class="back-title" th:text="${asset.name}">MacBook Pro M3</h4>
+                <form th:action="@{'/deleteAsset/' + ${asset.id}}" method="post" style="display:inline;" onsubmit="return confirm('Remove this asset?')">
+                  <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                  <button type="submit" class="delete-btn-v2" title="Remove Asset">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </form>
+              </div>
+              <div class="back-detail-row">
+                <span class="lbl">PURCHASED</span>
+                <span class="val" th:text="${asset.purchaseDate != null ? #temporals.format(asset.purchaseDate, 'dd MMM yyyy') : 'N/A'}">21 Oct 2025</span>
+              </div>
+              <div class="back-detail-row" th:if="${asset.warrantyExpiry != null}">
+                <span class="lbl">WARRANTY</span>
+                <span class="val" th:text="${#temporals.format(asset.warrantyExpiry, 'dd MMM yyyy')}">21 Oct 2026</span>
+              </div>
+              <div class="serial-box-card" th:data-serial="${asset.serialNumber}" onclick="copySerial(this.getAttribute('data-serial'))" title="Click to copy serial number">
+                <div class="serial-label">SERIAL / ID NUMBER <i class="fa-regular fa-copy" style="margin-left: 4px; opacity: 0.75;"></i></div>
+                <div class="serial-val-card format-me" th:text="${asset.serialNumber}">4834-8646-8646</div>
+              </div>
+            </div>
+            <div>
+              <div th:if="${asset.warrantyActive}" class="warranty-badge warranty-active">
+                <i class="fa-solid fa-shield"></i> <span class="warranty-days-left" th:text="${asset.warrantyDaysLeft}"></span> days remaining
+              </div>
+              <div th:unless="${asset.warrantyActive}" class="warranty-badge warranty-expired expired-tag">
+                <i class="fa-solid fa-circle-xmark"></i> Warranty Expired
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1252,6 +1393,16 @@
     }
     const expiringEl = document.getElementById('expiringAssetsCount');
     if (expiringEl) expiringEl.innerText = expiringCount;
+
+    // Card Flip click toggle (supports click and mobile touch)
+    document.querySelectorAll('.flip-card').forEach(card => {
+      card.addEventListener('click', function(e) {
+        if (e.target.closest('button') || e.target.closest('form') || e.target.closest('.serial-box-card')) {
+          return;
+        }
+        this.classList.toggle('flipped');
+      });
+    });
 
     // --- SMART CATEGORY-TO-ICON MAPPING & AUTO DETECTION ---
     const categoryIconMap = {
@@ -1496,9 +1647,32 @@
 
   /* Copy serial */
   function copySerial(text) {
-    navigator.clipboard.writeText(text).then(() => {
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        toast('Serial Number Copied!');
+      }).catch(() => {
+        fallbackCopy(text);
+      });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
       toast('Serial Number Copied!');
-    });
+    } catch (e) {
+      toast('Failed to copy');
+    }
+    document.body.removeChild(ta);
   }
 
   /* Toast */
