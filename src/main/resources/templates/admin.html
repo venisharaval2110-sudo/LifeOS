@@ -3,60 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <title>LifeOS | Overwatch Command</title>
-    <link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
         :root { 
             --neon-blue: #3b82f6; --neon-purple: #8b5cf6; --neon-teal: #06b6d4; --neon-red: #ef4444; 
-            --neon-green: #10b981; --neon-yellow: #f59e0b; --bg-main: #060814; --panel-bg: rgba(13, 17, 38, 0.7);
+            --neon-green: #10b981; --neon-yellow: #f59e0b; --neon-magenta: #ec4899; --bg-main: #060814; --panel-bg: rgba(13, 17, 38, 0.7);
             --border: rgba(59, 130, 246, 0.2); --text-muted: #8b949e;
             --font-main: 'Inter', sans-serif; --font-display: 'Syncopate', sans-serif; --font-mono: 'JetBrains Mono', monospace;
+            --font-space: 'Space Grotesk', sans-serif;
         }
         body { margin: 0; font-family: var(--font-main); background: var(--bg-main); color: white; display: flex; height: 100vh; overflow: hidden; }
         
         .side { flex-shrink: 0; }
-        .main-view { flex: 1; padding: 24px 32px; overflow-y: auto; position: relative; z-index: 1; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+        .main-view { flex: 1; padding: 22px 30px; overflow-y: auto; position: relative; z-index: 1; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
         
         /* Dark Neon Scrollbars */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: rgba(5, 8, 20, 0.5); border-radius: 4px; }
-        ::-webkit-scrollbar-thumb { background: rgba(59, 130, 246, 0.35); border-radius: 4px; border: 1px solid rgba(59, 130, 246, 0.2); }
+        ::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.35); border-radius: 4px; border: 1px solid rgba(139, 92, 246, 0.2); }
         ::-webkit-scrollbar-thumb:hover { background: rgba(139, 92, 246, 0.65); box-shadow: 0 0 10px rgba(139, 92, 246, 0.5); }
-        * { scrollbar-width: thin; scrollbar-color: rgba(59, 130, 246, 0.35) rgba(5, 8, 20, 0.5); }
+        * { scrollbar-width: thin; scrollbar-color: rgba(139, 92, 246, 0.35) rgba(5, 8, 20, 0.5); }
 
         /* Header Area */
         .dashboard-header { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; box-sizing: border-box; }
         .header-left { flex: 0 0 auto; min-width: 0; }
-        .header-left p.sub { color: var(--text-muted); font-size: 0.65rem; letter-spacing: 1.5px; text-transform: uppercase; margin: 0 0 4px 0; font-family: var(--font-mono); white-space: nowrap; }
-        .header-left h1 { font-family: var(--font-display); font-size: 1.35rem; margin: 0; color: white; letter-spacing: 0.8px; font-weight: 700; white-space: nowrap; line-height: 1.2; }
-        .header-left h1 span { color: var(--neon-red); }
-        .header-left p.desc { color: #a1a1aa; margin: 4px 0 0 0; font-size: 0.82rem; white-space: nowrap; }
+        .header-left p.sub { color: #64748b; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; margin: 0 0 4px 0; font-family: var(--font-space); font-weight: 700; white-space: nowrap; }
+        .header-left h1 { font-family: var(--font-space); font-size: 1.7rem; margin: 0; color: #ffffff; letter-spacing: 0.5px; font-weight: 800; white-space: nowrap; line-height: 1.15; text-transform: uppercase; }
+        .header-left h1 span { color: #ec4899; font-weight: 800; }
+        .header-left p.desc { color: #94a3b8; margin: 4px 0 0 0; font-size: 0.82rem; white-space: nowrap; font-family: var(--font-main); }
         
-        .header-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-left: auto; flex: 0 0 auto; }
-        .btn-trial-lab { background: rgba(0, 210, 255, 0.1); border: 1px solid rgba(0, 210, 255, 0.4); color: #00d2ff; padding: 0 11px; height: 35px; border-radius: 8px; font-family: var(--font-display); font-weight: 700; font-size: 0.67rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.25s ease; box-sizing: border-box; white-space: nowrap; box-shadow: 0 0 12px rgba(0, 210, 255, 0.12); }
-        .btn-trial-lab:hover { background: rgba(0, 210, 255, 0.22); border-color: #00d2ff; box-shadow: 0 0 18px rgba(0, 210, 255, 0.35); transform: translateY(-1px); color: #ffffff; }
-        .btn-purge { background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.45); color: var(--neon-red); padding: 0 11px; height: 35px; border-radius: 8px; font-family: var(--font-display); font-weight: 700; font-size: 0.67rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.25s ease; box-sizing: border-box; white-space: nowrap; }
-        .btn-purge:hover { background: rgba(239, 68, 68, 0.18); border-color: var(--neon-red); box-shadow: 0 0 16px rgba(239, 68, 68, 0.3); transform: translateY(-1px); }
-        .sys-status { background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); padding: 0 10px; height: 35px; border-radius: 8px; display: inline-flex; align-items: center; gap: 7px; box-sizing: border-box; white-space: nowrap; }
+        .header-right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-left: auto; flex: 0 0 auto; }
+        .btn-trial-lab { background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.45); color: #22d3ee; padding: 0 13px; height: 36px; border-radius: 8px; font-family: var(--font-space); font-weight: 700; font-size: 0.72rem; text-decoration: none; display: inline-flex; align-items: center; gap: 7px; transition: all 0.25s ease; box-sizing: border-box; white-space: nowrap; box-shadow: 0 0 12px rgba(6, 182, 212, 0.12); }
+        .btn-trial-lab:hover { background: rgba(6, 182, 212, 0.2); border-color: #22d3ee; box-shadow: 0 0 18px rgba(6, 182, 212, 0.35); transform: translateY(-1px); color: #ffffff; }
+        .btn-purge { background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.45); color: #f87171; padding: 0 13px; height: 36px; border-radius: 8px; font-family: var(--font-space); font-weight: 700; font-size: 0.72rem; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: all 0.25s ease; box-sizing: border-box; white-space: nowrap; }
+        .btn-purge:hover { background: rgba(239, 68, 68, 0.18); border-color: #f87171; box-shadow: 0 0 16px rgba(239, 68, 68, 0.3); transform: translateY(-1px); }
+        .sys-status { background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35); padding: 0 12px; height: 36px; border-radius: 8px; display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; white-space: nowrap; }
         .sys-status .dot { width: 7px; height: 7px; background: var(--neon-green); border-radius: 50%; box-shadow: 0 0 8px var(--neon-green); animation: pulse 2s infinite; flex-shrink: 0; }
         .sys-status-text { display: flex; flex-direction: column; line-height: 1.15; }
-        .sys-status-text strong { font-size: 0.74rem; color: white; white-space: nowrap; }
-        .sys-status-text span { font-size: 0.63rem; color: var(--text-muted); white-space: nowrap; }
-        .btn-lock-deck { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.16); color: #94a3b8; padding: 0 10px; height: 35px; border-radius: 8px; font-family: var(--font-display); font-weight: 700; font-size: 0.67rem; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; transition: all 0.25s ease; box-sizing: border-box; white-space: nowrap; }
+        .sys-status-text strong { font-size: 0.74rem; color: white; white-space: nowrap; font-family: var(--font-space); font-weight: 700; }
+        .sys-status-text span { font-size: 0.63rem; color: #a1a1aa; white-space: nowrap; }
+        .btn-lock-deck { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.16); color: #cbd5e1; padding: 0 12px; height: 36px; border-radius: 8px; font-family: var(--font-space); font-weight: 700; font-size: 0.72rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.25s ease; box-sizing: border-box; white-space: nowrap; }
         .btn-lock-deck:hover { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; box-shadow: 0 0 14px rgba(239, 68, 68, 0.25); transform: translateY(-1px); }
         
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
         
         /* Unified Metrics Grid */
-        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; }
+        .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; width: 100%; box-sizing: border-box; }
         .metric-card { 
-            background: var(--panel-bg); 
+            background: rgba(13, 15, 32, 0.75); 
             border: 1px solid rgba(255,255,255,0.07); 
-            border-radius: 14px; 
-            padding: 20px 22px; 
+            border-radius: 16px; 
+            padding: 18px 22px; 
             display: flex; 
             align-items: center; 
-            gap: 18px; 
+            gap: 16px; 
             position: relative; 
             overflow: hidden; 
             min-height: 105px; 
@@ -65,82 +66,161 @@
             backdrop-filter: blur(16px);
             transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
         }
-        .metric-card:hover { transform: translateY(-2px); border-color: rgba(59, 130, 246, 0.4); box-shadow: 0 6px 25px rgba(0,0,0,0.4); }
-        .metric-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
-        .m-blue { background: rgba(59, 130, 246, 0.12); color: var(--neon-blue); border: 1px solid rgba(59, 130, 246, 0.25); box-shadow: inset 0 0 12px rgba(59, 130, 246, 0.12); }
-        .m-purple { background: rgba(139, 92, 246, 0.12); color: var(--neon-purple); border: 1px solid rgba(139, 92, 246, 0.25); box-shadow: inset 0 0 12px rgba(139, 92, 246, 0.12); }
-        .m-green { background: rgba(16, 185, 129, 0.12); color: var(--neon-green); border: 1px solid rgba(16, 185, 129, 0.25); box-shadow: inset 0 0 12px rgba(16, 185, 129, 0.12); }
-        .m-teal { background: rgba(6, 182, 212, 0.12); color: var(--neon-teal); border: 1px solid rgba(6, 182, 212, 0.25); box-shadow: inset 0 0 12px rgba(6, 182, 212, 0.12); }
+        .metric-card.m-card-users {
+            border: 1px solid rgba(139, 92, 246, 0.35);
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.12), inset 0 0 15px rgba(139, 92, 246, 0.04);
+        }
+        .metric-card.m-card-vault {
+            border: 1px solid rgba(192, 38, 211, 0.35);
+            box-shadow: 0 0 20px rgba(192, 38, 211, 0.12), inset 0 0 15px rgba(192, 38, 211, 0.04);
+        }
+        .metric-card.m-card-focus {
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.12), inset 0 0 15px rgba(34, 197, 94, 0.04);
+        }
+        .metric-card.m-card-uptime {
+            border: 1px solid rgba(6, 182, 212, 0.35);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.12), inset 0 0 15px rgba(6, 182, 212, 0.04);
+        }
+        .metric-card:hover { transform: translateY(-2px); }
+        .metric-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0; }
+        .m-blue { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); box-shadow: inset 0 0 12px rgba(59, 130, 246, 0.12); }
+        .m-purple { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); box-shadow: inset 0 0 12px rgba(168, 85, 247, 0.12); }
+        .m-green { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); box-shadow: inset 0 0 12px rgba(34, 197, 94, 0.12); }
+        .m-teal { background: rgba(6, 182, 212, 0.15); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.3); box-shadow: inset 0 0 12px rgba(6, 182, 212, 0.12); }
         .metric-info { flex: 1; min-width: 0; }
-        .metric-info h3 { margin: 0; font-size: 1.75rem; font-weight: 700; font-family: var(--font-display); letter-spacing: -0.5px; color: #fff; line-height: 1.1; }
-        .metric-info p { margin: 6px 0 0 0; font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-display); font-weight: 700; letter-spacing: 1px; }
-        .metric-trend { position: absolute; top: 14px; right: 16px; font-size: 0.72rem; font-weight: 600; font-family: var(--font-mono); display: flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 20px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: var(--text-muted); }
+        .metric-info h3 { margin: 0; font-size: 1.85rem; font-weight: 700; font-family: var(--font-space); letter-spacing: -0.5px; color: #fff; line-height: 1.1; }
+        .metric-info p { margin: 5px 0 0 0; font-size: 0.72rem; color: #8b949e; font-family: var(--font-space); font-weight: 700; letter-spacing: 0.8px; }
+        .metric-trend { position: absolute; top: 14px; right: 16px; font-size: 0.68rem; font-weight: 700; font-family: var(--font-space); display: flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; }
+        .trend-blue { background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.35); color: #38bdf8; }
+        .trend-purple { background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; }
+        .trend-green { background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.35); color: #4ade80; }
+        .trend-teal { background: rgba(6, 182, 212, 0.15); border: 1px solid rgba(6, 182, 212, 0.35); color: #22d3ee; }
         
-        /* Main Structured Grid */
-        .main-grid { display: grid; grid-template-columns: 1.45fr 1.15fr; gap: 1.5rem; align-items: start; width: 100%; box-sizing: border-box; }
-        .col-left { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
-        .col-right { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
-        .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; width: 100%; box-sizing: border-box; margin-top: 1.5rem; }
+        /* Decks Grid Structure */
+        .middle-deck-grid { 
+            display: grid; 
+            grid-template-columns: 1.4fr 1.05fr; 
+            gap: 1.5rem; 
+            width: 100%; 
+            box-sizing: border-box; 
+            align-items: stretch; 
+        }
+        .bottom-deck-grid { 
+            display: grid; 
+            grid-template-columns: 1.15fr 1fr 1.1fr; 
+            gap: 1.5rem; 
+            width: 100%; 
+            box-sizing: border-box; 
+            align-items: stretch; 
+        }
+        .deck-stacked-col { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 1.2rem; 
+            min-width: 0; 
+            justify-content: space-between; 
+        }
         
         /* Panels */
         .panel { 
-            background: var(--panel-bg); 
+            background: rgba(13, 15, 32, 0.8); 
             border: 1px solid rgba(255,255,255,0.06); 
-            border-radius: 14px; 
+            border-radius: 18px; 
             padding: 22px; 
             display: flex; 
             flex-direction: column; 
             box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
             backdrop-filter: blur(16px);
             box-sizing: border-box;
+            position: relative;
         }
+        .user-gov-panel {
+            border: 1px solid rgba(139, 92, 246, 0.35);
+            box-shadow: 0 0 28px rgba(139, 92, 246, 0.12), inset 0 0 20px rgba(139, 92, 246, 0.03);
+        }
+        .matrix-panel {
+            border: 1px solid rgba(168, 85, 247, 0.35);
+            box-shadow: 0 0 28px rgba(168, 85, 247, 0.12), inset 0 0 20px rgba(168, 85, 247, 0.03);
+        }
+        .pending-resets-panel {
+            border: 1px solid rgba(147, 51, 234, 0.35);
+            box-shadow: 0 0 28px rgba(147, 51, 234, 0.12), inset 0 0 20px rgba(147, 51, 234, 0.03);
+        }
+        .storage-telemetry-panel {
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            box-shadow: 0 0 28px rgba(34, 197, 94, 0.12), inset 0 0 20px rgba(34, 197, 94, 0.03);
+        }
+        .lockdown-panel { 
+            background: linear-gradient(180deg, rgba(239, 68, 68, 0.08) 0%, rgba(13, 15, 32, 0.85) 100%);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            box-shadow: 0 0 28px rgba(239, 68, 68, 0.12), inset 0 0 20px rgba(239, 68, 68, 0.03);
+            padding: 18px 20px;
+            border-radius: 18px;
+        }
+        .override-panel {
+            background: rgba(13, 15, 32, 0.8);
+            border: 1px solid rgba(168, 85, 247, 0.35);
+            box-shadow: 0 0 28px rgba(168, 85, 247, 0.12), inset 0 0 20px rgba(168, 85, 247, 0.03);
+            padding: 18px 20px;
+            border-radius: 18px;
+        }
+
         .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
-        .panel-title { display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 700; font-size: 0.88rem; color: white; letter-spacing: 0.5px; }
+        .panel-title { display: flex; align-items: center; gap: 12px; font-family: var(--font-space); font-weight: 700; font-size: 0.95rem; color: white; letter-spacing: 0.5px; }
         .panel-title i { font-size: 1.15rem; }
-        .panel-title.t-blue i { color: var(--neon-blue); }
-        .panel-title.t-red i { color: var(--neon-red); }
-        .panel-title.t-purple i { color: var(--neon-purple); }
-        .panel-title.t-green i { color: var(--neon-green); }
+        .panel-title.t-blue i { color: #60a5fa; }
+        .panel-title.t-red i { color: #f43f5e; }
+        .panel-title.t-purple i { color: #c084fc; }
+        .panel-title.t-green i { color: #4ade80; }
         
-        .panel-subtitle { font-family: var(--font-main); color: var(--text-muted); font-size: 0.72rem; font-weight: 400; text-transform: none; letter-spacing: 0; display: block; margin-top: 3px; }
+        .panel-subtitle { font-family: var(--font-main); color: #8b949e; font-size: 0.72rem; font-weight: 400; text-transform: none; letter-spacing: 0; display: block; margin-top: 3px; }
         
-        /* User Governance Table & Container */
+        /* Tables & Containers */
         .table-container { 
             max-height: 380px; 
             overflow-y: auto; 
-            padding-right: 8px; 
+            padding-right: 6px; 
             border-radius: 8px;
         }
+        /* PENDING RESET REQUESTS SCROLL STABILIZER */
         .reset-table-container { 
-            max-height: 240px; 
-            overflow-y: auto; 
-            padding-right: 8px; 
+            max-height: 220px; 
+            overflow-y: auto !important; 
+            overflow-x: hidden;
+            overscroll-behavior: contain !important;
+            overscroll-behavior-y: contain !important;
+            scroll-behavior: auto !important;
+            padding-right: 6px; 
             border-radius: 8px;
         }
         table { width: 100%; border-collapse: collapse; text-align: left; }
         thead th { 
-            color: var(--text-muted); 
-            font-size: 0.72rem; 
-            font-family: var(--font-mono); 
-            font-weight: 600; 
+            color: #64748b; 
+            font-size: 0.7rem; 
+            font-family: var(--font-space); 
+            font-weight: 700; 
             padding: 8px 6px 12px 6px; 
             border-bottom: 1px solid rgba(255,255,255,0.08); 
             text-transform: uppercase; 
             position: sticky; 
             top: 0; 
-            background: #0b0f24; 
+            background: #090b1c; 
             z-index: 2; 
         }
         td { padding: 12px 6px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
-        .sys-id { color: var(--text-muted); font-family: var(--font-mono); font-size: 0.8rem; }
+        .sys-id { color: #8b949e; font-family: var(--font-mono); font-size: 0.8rem; }
         .identity { display: flex; align-items: center; gap: 10px; }
         .ident-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue)); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.85rem; flex-shrink: 0; overflow: hidden; }
         .ident-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-        .ident-info h4 { margin: 0; font-size: 0.85rem; font-weight: 600; }
-        .ident-info p { margin: 2px 0 0 0; font-size: 0.72rem; color: var(--text-muted); }
+        .ident-info h4 { margin: 0; font-size: 0.85rem; font-weight: 600; font-family: var(--font-main); color: #fff; }
+        .ident-info p { margin: 2px 0 0 0; font-size: 0.72rem; color: #8b949e; font-family: var(--font-main); }
         .role-text { font-family: var(--font-mono); font-size: 0.8rem; color: #cbd5e1; }
-        .status-pill { background: rgba(16, 185, 129, 0.1); border: 1px solid var(--neon-green); color: var(--neon-green); padding: 3px 8px; border-radius: 20px; font-size: 0.7rem; font-weight: 600; font-family: var(--font-mono); display: inline-block; }
-        .status-pill.frozen { background: rgba(239, 68, 68, 0.1); border-color: var(--neon-red); color: var(--neon-red); }
+        .status-pill { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.4); color: #10b981; padding: 3px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; font-family: var(--font-space); display: inline-block; }
+        .status-pill.frozen { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.5); color: #f87171; }
+        .status-pill.pending { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; }
+        .status-pill.completed { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.4); color: #10b981; }
+        .status-pill-teal { background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.4); color: #22d3ee; }
         .actions-col { display: flex; gap: 8px; align-items: center; }
         .btn-edit { background: transparent; border: 1px solid rgba(255,255,255,0.18); color: white; padding: 6px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 6px; font-family: var(--font-main); }
         .btn-edit:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.3); }
@@ -148,86 +228,88 @@
         .btn-dot:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.3); color: var(--neon-yellow); }
         
         /* Lockdown Panel */
-        .lockdown-panel { border-color: rgba(239, 68, 68, 0.25); background: linear-gradient(180deg, rgba(239,68,68,0.06) 0%, rgba(13,17,38,0.75) 100%); }
-        .status-normal { background: rgba(16, 185, 129, 0.1); border: 1px solid var(--neon-green); color: var(--neon-green); padding: 3px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; font-family: var(--font-mono); }
-        .status-locked { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--neon-red); color: var(--neon-red); padding: 3px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; font-family: var(--font-mono); box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
-        .lockdown-warn { color: var(--text-muted); font-size: 0.8rem; line-height: 1.5; margin: 12px 0 16px 0; }
+        .status-normal { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.4); color: #10b981; padding: 3px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; font-family: var(--font-space); }
+        .status-locked { background: rgba(239, 68, 68, 0.15); border: 1px solid #f43f5e; color: #f43f5e; padding: 3px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; font-family: var(--font-space); box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
+        .lockdown-warn { color: #94a3b8; font-size: 0.78rem; line-height: 1.5; margin: 10px 0 14px 0; font-family: var(--font-main); }
         .lockdown-warn strong { color: white; }
         .toggle-row { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
-        .toggle-switch { width: 54px; height: 28px; background: rgba(255,255,255,0.1); border-radius: 14px; position: relative; cursor: pointer; transition: 0.3s; border: 1px solid rgba(255,255,255,0.12); }
-        .toggle-switch.active { background: rgba(239, 68, 68, 0.25); border-color: var(--neon-red); box-shadow: inset 0 0 10px rgba(239, 68, 68, 0.25); }
-        .toggle-thumb { width: 20px; height: 20px; background: #666; border-radius: 50%; position: absolute; top: 3px; left: 4px; transition: 0.3s; }
-        .toggle-switch.active .toggle-thumb { left: 28px; background: var(--neon-red); box-shadow: 0 0 10px var(--neon-red); }
-        .status-text { font-family: var(--font-mono); font-size: 0.8rem; color: #888; font-weight: 600; }
+        .toggle-switch { width: 52px; height: 26px; background: rgba(255,255,255,0.1); border-radius: 14px; position: relative; cursor: pointer; transition: 0.3s; border: 1px solid rgba(255,255,255,0.14); }
+        .toggle-switch.active { background: rgba(239, 68, 68, 0.25); border-color: #f43f5e; box-shadow: inset 0 0 10px rgba(239, 68, 68, 0.25); }
+        .toggle-thumb { width: 18px; height: 18px; background: #94a3b8; border-radius: 50%; position: absolute; top: 3px; left: 4px; transition: 0.3s; }
+        .toggle-switch.active .toggle-thumb { left: 28px; background: #f43f5e; box-shadow: 0 0 10px #f43f5e; }
+        .status-text { font-family: var(--font-space); font-size: 0.78rem; color: #8b949e; font-weight: 700; }
         
         /* Global Override */
-        .input-dark { background: rgba(14, 22, 44, 0.85); border: 1px solid rgba(99, 140, 210, 0.35); color: #f8fafc; padding: 12px 14px; border-radius: 8px; width: 100%; font-family: var(--font-main); font-size: 0.9rem; font-weight: 500; outline: none; margin-bottom: 10px; box-sizing: border-box; box-shadow: inset 0 2px 4px rgba(0,0,0,0.25); transition: all 0.25s ease; }
-        .input-dark::placeholder { color: #788da8; opacity: 1; }
-        .input-dark:hover { border-color: rgba(99, 140, 255, 0.55); background: rgba(18, 28, 52, 0.9); }
-        .input-dark:focus { border-color: #00e5ff; box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.2), 0 0 16px rgba(0, 229, 255, 0.15); background: rgba(20, 32, 60, 0.95); }
-        .btn-deploy { background: rgba(139, 92, 246, 0.18); border: 1px solid var(--neon-purple); color: white; padding: 10px; border-radius: 8px; width: 100%; font-weight: 600; font-family: var(--font-display); font-size: 0.72rem; cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px; }
-        .btn-deploy:hover { background: var(--neon-purple); box-shadow: 0 0 15px rgba(139, 92, 246, 0.45); transform: translateY(-1px); }
-        .btn-clear { background: transparent; border: 1px solid rgba(255,255,255,0.12); color: #888; padding: 8px; border-radius: 8px; width: 100%; font-weight: 600; font-size: 0.7rem; cursor: pointer; transition: 0.3s; font-family: var(--font-display); }
-        .btn-clear:hover { background: rgba(255,255,255,0.06); color: white; }
+        .input-dark { background: rgba(14, 18, 36, 0.85); border: 1px solid rgba(99, 102, 241, 0.25); color: #f8fafc; padding: 10px 14px; border-radius: 8px; width: 100%; font-family: var(--font-main); font-size: 0.88rem; font-weight: 500; outline: none; margin-bottom: 8px; box-sizing: border-box; box-shadow: inset 0 2px 4px rgba(0,0,0,0.25); transition: all 0.25s ease; }
+        .input-dark::placeholder { color: #64748b; opacity: 1; }
+        .input-dark:hover { border-color: rgba(168, 85, 247, 0.55); background: rgba(18, 22, 44, 0.9); }
+        .input-dark:focus { border-color: #c084fc; box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.2), 0 0 16px rgba(192, 132, 252, 0.15); background: rgba(20, 26, 52, 0.95); }
+        .btn-deploy { background: linear-gradient(135deg, #d946ef, #ec4899); border: none; color: white; padding: 9px 16px; border-radius: 8px; width: 100%; font-weight: 700; font-family: var(--font-space); font-size: 0.76rem; cursor: pointer; transition: 0.25s ease; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 0 16px rgba(236, 72, 153, 0.35); }
+        .btn-deploy:hover { box-shadow: 0 0 22px rgba(236, 72, 153, 0.6); transform: translateY(-1px); }
+        .btn-clear { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255,255,255,0.14); color: #94a3b8; padding: 9px 12px; border-radius: 8px; width: 100%; font-weight: 700; font-size: 0.7rem; cursor: pointer; transition: 0.25s; font-family: var(--font-space); white-space: nowrap; }
+        .btn-clear:hover { background: rgba(255,255,255,0.08); color: white; border-color: rgba(255,255,255,0.25); }
         
         /* Security Matrix */
-        .matrix-panel { display: flex; flex-direction: column; }
         .threat-toggle { display: flex; align-items: center; gap: 8px; }
-        .rec-label { color: var(--neon-red); font-family: var(--font-mono); font-size: 0.72rem; font-weight: bold; animation: pulse 2s infinite; border: 1px solid var(--neon-red); padding: 2px 6px; border-radius: 4px; }
-        .threat-text { color: var(--text-muted); font-size: 0.7rem; font-weight: 600; text-transform: uppercase; font-family: var(--font-display); }
+        .rec-label { color: #f43f5e; font-family: var(--font-mono); font-size: 0.72rem; font-weight: bold; animation: pulse 2s infinite; border: 1px solid rgba(244, 63, 94, 0.5); padding: 2px 6px; border-radius: 4px; }
+        .threat-text { color: #8b949e; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; font-family: var(--font-space); }
         .switch-sm { width: 34px; height: 18px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; position: relative; cursor: pointer; transition: 0.25s; }
         .switch-sm::after { content: ''; width: 12px; height: 12px; background: #888; border-radius: 50%; position: absolute; top: 2px; left: 3px; transition: 0.25s; }
-        .switch-sm.active { background: rgba(239, 68, 68, 0.25); border-color: var(--neon-red); }
-        .switch-sm.active::after { left: 17px; background: var(--neon-red); box-shadow: 0 0 8px var(--neon-red); }
+        .switch-sm.active { background: rgba(239, 68, 68, 0.25); border-color: #f43f5e; }
+        .switch-sm.active::after { left: 17px; background: #f43f5e; box-shadow: 0 0 8px #f43f5e; }
         
         .log-container { 
-            background: rgba(0, 0, 0, 0.2); 
+            background: rgba(5, 7, 18, 0.65); 
             border: 1px solid rgba(255,255,255,0.04);
-            border-radius: 10px; 
-            padding: 12px 14px; 
+            border-radius: 12px; 
+            padding: 14px 16px; 
             max-height: 380px; 
-            min-height: 220px;
+            min-height: 330px;
             overflow-y: auto; 
             font-family: var(--font-mono); 
             font-size: 0.78rem; 
             display: flex; 
             flex-direction: column; 
             gap: 10px; 
-            margin-top: 8px; 
+            margin-top: 4px; 
         }
         .log-entry { display: flex; gap: 10px; color: #a1a1aa; line-height: 1.45; word-break: break-word; }
-        .log-time { color: #6b7280; flex-shrink: 0; }
-        .log-tag { color: var(--neon-yellow); font-weight: bold; flex-shrink: 0; }
-        .log-tag.alert { color: var(--neon-red); }
-        .log-tag.info { color: var(--neon-blue); }
-        .log-msg { color: #d4d4d8; }
+        .log-time { color: #64748b; flex-shrink: 0; }
+        .log-tag { color: #fbbf24; font-weight: bold; flex-shrink: 0; }
+        .log-tag.alert, .log-tag.crit { color: #f43f5e; }
+        .log-tag.info { color: #38bdf8; }
+        .log-tag.warn { color: #fbbf24; }
+        .log-msg { color: #e2e8f0; }
         
         /* Storage Telemetry */
         .storage-list { 
-            max-height: 260px; 
+            max-height: 220px; 
             overflow-y: auto; 
-            padding-right: 8px; 
+            padding-right: 6px; 
             display: flex; 
             flex-direction: column; 
-            gap: 16px; 
-            margin-top: 8px; 
+            gap: 14px; 
+            margin-top: 4px; 
         }
         .storage-item { display: flex; flex-direction: column; gap: 6px; }
         .st-header { display: flex; justify-content: space-between; align-items: center; }
-        .st-user { display: flex; align-items: center; gap: 8px; color: #e4e4e7; font-size: 0.85rem; font-weight: 500; }
-        .st-user i { color: #888; font-size: 0.78rem; }
-        .st-val { color: var(--neon-green); font-family: var(--font-mono); font-size: 0.82rem; font-weight: bold; }
-        .st-bar-bg { width: 100%; height: 5px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
-        .st-bar-fill { height: 100%; background: var(--neon-green); border-radius: 3px; box-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
+        .st-user { display: flex; align-items: center; gap: 8px; color: #e4e4e7; font-size: 0.85rem; font-weight: 500; font-family: var(--font-main); }
+        .st-user i { color: #64748b; font-size: 0.78rem; }
+        .st-val { color: #4ade80; font-family: var(--font-mono); font-size: 0.82rem; font-weight: bold; }
+        .st-bar-bg { width: 100%; height: 3px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+        .st-bar-fill { height: 100%; background: #22c55e; border-radius: 3px; box-shadow: 0 0 8px rgba(34, 197, 94, 0.6); }
 
         /* Responsive Breakpoints */
-        @media (max-width: 1180px) {
+        @media (max-width: 1280px) {
+            .bottom-deck-grid { grid-template-columns: 1fr 1fr; }
+            .deck-stacked-col { grid-column: span 2; }
+        }
+        @media (max-width: 1080px) {
             .dashboard-header { flex-direction: column; align-items: flex-start; gap: 12px; }
             .header-right { margin-left: 0; width: 100%; justify-content: flex-start; }
-        }
-        @media (max-width: 1100px) {
-            .left-column, .right-column { min-width: 100% !important; }
             .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+            .middle-deck-grid, .bottom-deck-grid { grid-template-columns: 1fr; }
+            .deck-stacked-col { grid-column: auto; }
         }
         @media (max-width: 768px) {
             .metrics-grid { grid-template-columns: 1fr; }
@@ -626,174 +708,236 @@
         </div>
 
         <div class="metrics-grid">
-            <div class="metric-card">
+            <div class="metric-card m-card-users">
                 <div class="metric-icon m-blue"><i class="fa-solid fa-user-group"></i></div>
                 <div class="metric-info">
                     <h3 th:text="${totalUsers != null ? totalUsers : '0'}">3</h3>
                     <p>TOTAL USERS</p>
                 </div>
-                <div class="metric-trend" style="color: var(--neon-blue);"><i class="fa-solid fa-circle-check"></i> ACTIVE</div>
+                <div class="metric-trend trend-blue"><i class="fa-solid fa-circle-check"></i> ACTIVE</div>
             </div>
-            <div class="metric-card">
-                <div class="metric-icon m-purple"><i class="fa-solid fa-vault"></i></div>
+            <div class="metric-card m-card-vault">
+                <div class="metric-icon m-purple"><i class="fa-solid fa-box-archive"></i></div>
                 <div class="metric-info">
                     <h3 th:text="${totalVaultItems != null ? totalVaultItems : '0'}">7</h3>
                     <p>VAULT ITEMS</p>
                 </div>
-                <div class="metric-trend" style="color: var(--neon-purple);"><i class="fa-solid fa-shield-halved"></i> SECURED</div>
+                <div class="metric-trend trend-purple"><i class="fa-solid fa-shield-halved"></i> SECURED</div>
             </div>
-            <div class="metric-card">
+            <div class="metric-card m-card-focus">
                 <div class="metric-icon m-green"><i class="fa-solid fa-brain"></i></div>
                 <div class="metric-info">
                     <h3 th:text="${focusMins != null ? focusMins : '0'}">825</h3>
                     <p>FOCUS MINS</p>
                 </div>
-                <div class="metric-trend" style="color: var(--neon-green);"><i class="fa-solid fa-bolt"></i> SYNCED</div>
+                <div class="metric-trend trend-green"><i class="fa-solid fa-bolt"></i> SYNCED</div>
             </div>
-            <div class="metric-card">
+            <div class="metric-card m-card-uptime">
                 <div class="metric-icon m-teal"><i class="fa-solid fa-server"></i></div>
                 <div class="metric-info">
                     <h3 th:text="${serverUptime != null ? serverUptime : '1m 53s'}">1m 53s</h3>
                     <p>UPTIME</p>
                 </div>
-                <div class="metric-trend" style="color: var(--neon-teal);"><i class="fa-solid fa-signal"></i> ONLINE</div>
+                <div class="metric-trend trend-teal"><i class="fa-solid fa-signal"></i> ONLINE</div>
             </div>
         </div>
 
-        <div style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
-            <div class="left-column" style="flex: 1; min-width: 45%; display: flex; flex-direction: column; gap: 1.5rem;">
-                <div class="panel">
-                    <div class="panel-header">
-                        <div class="panel-title t-blue">
-                            <i class="fa-solid fa-user-group"></i>
-                            <div>
-                                USER GOVERNANCE
-                                <span class="panel-subtitle">Manage system users, roles and access control.</span>
-                            </div>
-                        </div>
-                        <div class="search-bar" style="width: 240px; height: 42px; padding: 0 14px; display:flex; align-items:center; gap:10px; background:rgba(14, 22, 44, 0.85); border:1px solid rgba(99, 140, 210, 0.35); border-radius:10px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.25); transition: all 0.25s ease;">
-                            <i class="fa-solid fa-magnifying-glass" style="font-size: 0.85rem; color: #788da8;"></i>
-                            <input type="text" id="userSearchInput" placeholder="Search Directory..." style="font-size: 0.88rem; font-weight: 500; background: transparent; border: none; color: #f8fafc; outline: none; width: 100%;">
+        <!-- MIDDLE DECK: USER GOVERNANCE & SECURITY MATRIX -->
+        <div class="middle-deck-grid">
+            <div class="panel user-gov-panel">
+                <div class="panel-header">
+                    <div class="panel-title t-purple">
+                        <i class="fa-solid fa-user-group"></i>
+                        <div>
+                            USER GOVERNANCE
+                            <span class="panel-subtitle">Manage system users, roles and access control.</span>
                         </div>
                     </div>
-                    <div class="table-container">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>SYS_ID</th>
-                                    <th>IDENTITY</th>
-                                    <th>ROLE</th>
-                                    <th>STATUS</th>
-                                    <th>ACTIONS</th>
-                                </tr>
-                            </thead>
-                            <tbody id="userTableBody">
-                                <tr th:each="u : ${users}">
-                                    <td class="sys-id" th:text="'SYS_' + ${u.id}">SYS_1</td>
-                                    <td>
-                                        <div class="identity">
-                                            <div class="ident-avatar">
-                                                <img th:if="${u.profileImagePath != null}" th:src="@{'/uploads/' + ${u.profileImagePath}}">
-                                                <span th:unless="${u.profileImagePath != null}" th:text="${u.email.substring(0,1).toUpperCase()}">X</span>
-                                            </div>
-                                            <div class="ident-info">
-                                                <h4 th:text="${u.fullName != null ? u.fullName : u.email.substring(0, u.email.indexOf('@'))}">xyz</h4>
-                                                <p th:text="${u.email}">xyz@gmail.com</p>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td class="role-text" th:text="${u.role}">ROLE_USER</td>
-                                    <td><div class="status-pill" th:classappend="${u.locked ? 'frozen' : ''}" th:text="${u.locked ? 'FROZEN' : 'ACTIVE'}">ACTIVE</div></td>
-                                    <td>
-                                        <div class="actions-col">
-                                            <form th:action="@{/admin/freeze}" method="post" style="margin:0;" th:if="${u.role != 'ROLE_ADMIN'}">
-                                                <input type="hidden" name="userId" th:value="${u.id}" />
-                                                <button type="submit" class="btn-edit" th:title="${u.locked ? 'Restore operator access' : 'Freeze operator account'}">
-                                                    <i class="fa-solid fa-snowflake"></i> <span th:text="${u.locked ? 'Unfreeze' : 'Freeze'}">Freeze</span>
-                                                </button>
-                                            </form>
-                                            <form th:action="@{/admin/reset-key}" method="post" style="margin:0;" th:if="${u.role != 'ROLE_ADMIN'}" onsubmit="return confirm('Security Override: Reset master PIN to default (0000) for this identity?');">
-                                                <input type="hidden" name="userId" th:value="${u.id}" />
-                                                <button type="submit" class="btn-dot" title="Reset Master PIN to 0000">
-                                                    <i class="fa-solid fa-key"></i>
-                                                </button>
-                                            </form>
-                                            
-                                            <button type="button" class="btn-edit" th:if="${u.role == 'ROLE_ADMIN'}" onclick="document.getElementById('editAvatarBtn').click();" style="opacity: 0.95; cursor: pointer; border-color: rgba(59, 130, 246, 0.4); color: #60a5fa;" title="Manage Admin Password & Credentials"><i class="fa-solid fa-key"></i> Key</button>
-                                            <button type="button" class="btn-dot" th:if="${u.role == 'ROLE_ADMIN'}" disabled style="opacity: 0.7;" title="Master Root Protected"><i class="fa-solid fa-shield"></i></button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
+                    <div class="search-bar" style="width: 230px; height: 38px; padding: 0 12px; display:flex; align-items:center; gap:8px; background:rgba(14, 18, 36, 0.85); border:1px solid rgba(99, 102, 241, 0.25); border-radius:10px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.25); transition: all 0.25s ease;">
+                        <i class="fa-solid fa-magnifying-glass" style="font-size: 0.82rem; color: #788da8;"></i>
+                        <input type="text" id="userSearchInput" placeholder="Search Directory..." style="font-size: 0.82rem; font-weight: 500; background: transparent; border: none; color: #f8fafc; outline: none; width: 100%;">
                     </div>
                 </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>SYS_ID</th>
+                                <th>IDENTITY</th>
+                                <th>ROLE</th>
+                                <th>STATUS</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userTableBody">
+                            <tr th:each="u : ${users}">
+                                <td class="sys-id" th:text="'SYS_' + ${u.id}">SYS_1</td>
+                                <td>
+                                    <div class="identity">
+                                        <div class="ident-avatar">
+                                            <img th:if="${u.profileImagePath != null}" th:src="@{'/uploads/' + ${u.profileImagePath}}">
+                                            <span th:unless="${u.profileImagePath != null}" th:text="${u.email.substring(0,1).toUpperCase()}">X</span>
+                                        </div>
+                                        <div class="ident-info">
+                                            <h4 th:text="${u.fullName != null ? u.fullName : u.email.substring(0, u.email.indexOf('@'))}">xyz</h4>
+                                            <p th:text="${u.email}">xyz@gmail.com</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="role-text" th:text="${u.role}">ROLE_USER</td>
+                                <td><div class="status-pill" th:classappend="${u.locked ? 'frozen' : ''}" th:text="${u.locked ? 'FROZEN' : 'ACTIVE'}">ACTIVE</div></td>
+                                <td>
+                                    <div class="actions-col">
+                                        <form th:action="@{/admin/freeze}" method="post" style="margin:0;" th:if="${u.role != 'ROLE_ADMIN'}">
+                                            <input type="hidden" name="userId" th:value="${u.id}" />
+                                            <button type="submit" class="btn-edit" th:title="${u.locked ? 'Restore operator access' : 'Freeze operator account'}">
+                                                <i class="fa-solid fa-snowflake"></i> <span th:text="${u.locked ? 'Unfreeze' : 'Freeze'}">Freeze</span>
+                                            </button>
+                                        </form>
+                                        <form th:action="@{/admin/reset-key}" method="post" style="margin:0;" th:if="${u.role != 'ROLE_ADMIN'}" onsubmit="return confirm('Security Override: Reset master PIN to default (0000) for this identity?');">
+                                            <input type="hidden" name="userId" th:value="${u.id}" />
+                                            <button type="submit" class="btn-dot" title="Reset Master PIN to 0000">
+                                                <i class="fa-solid fa-key"></i>
+                                            </button>
+                                        </form>
+                                        
+                                        <button type="button" class="btn-edit" th:if="${u.role == 'ROLE_ADMIN'}" onclick="document.getElementById('editAvatarBtn').click();" style="opacity: 0.95; cursor: pointer; border-color: rgba(59, 130, 246, 0.4); color: #60a5fa;" title="Manage Admin Password & Credentials"><i class="fa-solid fa-key"></i> Key</button>
+                                        <button type="button" class="btn-dot" th:if="${u.role == 'ROLE_ADMIN'}" disabled style="opacity: 0.7;" title="Master Root Protected"><i class="fa-solid fa-shield"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
 
-                <!-- PENDING RESET REQUESTS PANEL -->
-                <div class="panel">
-                    <div class="panel-header">
-                        <div class="panel-title" style="color: var(--neon-teal, #00e5ff);">
-                            <i class="fa-solid fa-key" style="background: rgba(0, 229, 255, 0.15); padding: 8px; border-radius: 8px;"></i>
-                            <div>
-                                PENDING RESET REQUESTS
-                                <span class="panel-subtitle">Authorize decryption key resets for operators (sets a secure 8-character temporary key).</span>
-                            </div>
-                        </div>
-                        <div class="status-pill" th:if="${pendingResetRequests != null}" th:text="${pendingResetCount != null ? pendingResetCount : #lists.size(pendingResetRequests)} + ' PENDING'" style="background: rgba(0, 229, 255, 0.12); border-color: rgba(0, 229, 255, 0.35); color: #00e5ff;">0 PENDING</div>
+            <!-- SECURITY MATRIX PANEL -->
+            <div class="panel matrix-panel">
+                <div class="panel-header" style="margin-bottom: 10px;">
+                    <div class="panel-title t-purple">
+                        <i class="fa-solid fa-shield-halved"></i> SECURITY MATRIX
                     </div>
-                    <div class="reset-table-container">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>OPERATOR EMAIL</th>
-                                    <th>REQUESTED TIME</th>
-                                    <th>STATUS</th>
-                                    <th>AUTHORIZATION</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr th:each="request : ${pendingResetRequests}">
-                                    <td>
-                                        <div style="font-weight: 600; color: #fff;" th:text="${request.email}">operator@example.com</div>
-                                    </td>
-                                    <td class="sys-id" th:text="${request.requestedAt != null ? #temporals.format(request.requestedAt, 'yyyy-MM-dd HH:mm') : 'N/A'}">2026-10-11 22:30</td>
-                                    <td>
-                                        <div class="status-pill" 
-                                             th:style="${request.status == 'APPROVED' or request.status == 'COMPLETED' ? 'background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #10b981;' : 'background: rgba(251, 191, 36, 0.15); border-color: #fbbf24; color: #fbbf24;'}" 
-                                             th:text="${request.status}">PENDING</div>
-                                    </td>
-                                    <td>
-                                        <button type="button" class="btn-edit" 
-                                                th:if="${request.status == 'PENDING'}"
-                                                th:data-email="${request.email}"
-                                                onclick="approveResetRequest(this.getAttribute('data-email'))"
-                                                style="background: rgba(0, 229, 255, 0.1); border-color: rgba(0, 229, 255, 0.4); color: #00e5ff; cursor: pointer; padding: 6px 14px; font-weight: 600;">
-                                            <i class="fa-solid fa-check"></i> Approve
-                                        </button>
-                                        <span class="status-pill" 
-                                              th:if="${request.status == 'APPROVED' or request.status == 'COMPLETED'}"
-                                              style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #10b981; padding: 6px 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; opacity: 0.85; cursor: not-allowed;">
-                                            <i class="fa-solid fa-circle-check"></i> <span th:text="${request.status}">APPROVED</span>
-                                        </span>
-                                    </td>
-                                </tr>
-                                <tr th:if="${pendingResetRequests == null or #lists.isEmpty(pendingResetRequests)}">
-                                    <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 25px 0;">
-                                        <i class="fa-solid fa-circle-check" style="color: #10b981; margin-right: 6px;"></i> All decryption keys secure. No authorization requests.
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
+                    <div class="threat-toggle" id="threatFilterToggle" style="cursor: pointer;" title="Toggle Threats Only">
+                        <span class="rec-label">[ REC ]</span>
+                        <span class="threat-text">THREATS ONLY</span>
+                        <div class="switch-sm" id="threatSwitch"></div>
                     </div>
                 </div>
+                <div class="log-container" id="logContainer">
+                    <div th:each="log : ${logs}" class="log-entry" th:attr="data-type=${log.logType != null ? log.logType.toUpperCase() : 'INFO'}">
+                        <span class="log-time" th:text="'[' + ${#temporals.format(log.timestamp, 'HH:mm:ss')} + ']'">[20:29:01]</span>
+                        <span class="log-tag" th:classappend="${log.logType != null and (log.logType.toUpperCase().contains('ALERT') or log.logType.toUpperCase().contains('CRIT')) ? 'alert' : (log.logType != null and log.logType.toUpperCase().contains('INFO') ? 'info' : (log.logType != null and log.logType.toUpperCase().contains('WARN') ? 'warn' : ''))}" 
+                              th:text="'[' + ${log.logType != null ? log.logType.toUpperCase() : 'INFO'} + ']'">[INFO]</span>
+                        <span class="log-msg" th:text="${log.event}">Deleted: Maintenance.jpeg</span>
+                    </div>
+                    <div th:if="${#lists.isEmpty(logs)}" class="log-entry">
+                        <span class="log-time">[00:00:00]</span>
+                        <span class="log-tag info">[INFO]</span>
+                        <span class="log-msg">Databanks empty. No events tracked.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-                <!-- 3. EMERGENCY LOCKDOWN PANEL -->
+        <!-- BOTTOM DECK: PENDING RESET REQUESTS, STORAGE TELEMETRY, & STACKED DECK -->
+        <div class="bottom-deck-grid">
+            <!-- PENDING RESET REQUESTS PANEL -->
+            <div class="panel pending-resets-panel">
+                <div class="panel-header">
+                    <div class="panel-title t-purple">
+                        <i class="fa-solid fa-key" style="background: rgba(147, 51, 234, 0.18); padding: 7px; border-radius: 8px;"></i>
+                        <div>
+                            PENDING RESET REQUESTS
+                            <span class="panel-subtitle">Authorize decryption key resets for operators (sets a secure 8-character temporary key).</span>
+                        </div>
+                    </div>
+                    <div class="status-pill status-pill-teal" th:if="${pendingResetRequests != null}" th:text="${pendingResetCount != null ? pendingResetCount : #lists.size(pendingResetRequests)} + ' PENDING'">0 PENDING</div>
+                </div>
+                <div class="reset-table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>OPERATOR EMAIL</th>
+                                <th>REQUESTED TIME</th>
+                                <th>STATUS</th>
+                                <th>AUTHORIZATION</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="request : ${pendingResetRequests}">
+                                <td>
+                                    <div style="font-weight: 600; color: #fff;" th:text="${request.email}">operator@example.com</div>
+                                </td>
+                                <td class="sys-id" th:text="${request.requestedAt != null ? #temporals.format(request.requestedAt, 'yyyy-MM-dd HH:mm') : 'N/A'}">2026-10-11 22:30</td>
+                                <td>
+                                    <div class="status-pill" 
+                                         th:classappend="${request.status == 'APPROVED' or request.status == 'COMPLETED' ? 'completed' : 'pending'}"
+                                         th:text="${request.status}">PENDING</div>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn-edit" 
+                                            th:if="${request.status == 'PENDING'}"
+                                            th:data-email="${request.email}"
+                                            onclick="approveResetRequest(this.getAttribute('data-email'))"
+                                            style="background: rgba(0, 229, 255, 0.1); border-color: rgba(0, 229, 255, 0.4); color: #00e5ff; cursor: pointer; padding: 5px 12px; font-weight: 600;">
+                                        <i class="fa-solid fa-check"></i> Approve
+                                    </button>
+                                    <span class="status-pill completed" 
+                                          th:if="${request.status == 'APPROVED' or request.status == 'COMPLETED'}"
+                                          style="padding: 4px 10px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; opacity: 0.85; cursor: not-allowed;">
+                                        <i class="fa-solid fa-circle-check"></i> <span th:text="${request.status}">APPROVED</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr th:if="${pendingResetRequests == null or #lists.isEmpty(pendingResetRequests)}">
+                                <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 25px 0;">
+                                    <i class="fa-solid fa-circle-check" style="color: #10b981; margin-right: 6px;"></i> All decryption keys secure. No authorization requests.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- STORAGE TELEMETRY PANEL -->
+            <div class="panel storage-telemetry-panel">
+                <div class="panel-header" style="margin-bottom: 10px;">
+                    <div class="panel-title t-green">
+                        <i class="fa-solid fa-server" style="background: rgba(16, 185, 129, 0.2); padding: 7px; border-radius: 8px;"></i>
+                        <div>
+                            STORAGE TELEMETRY
+                            <span class="panel-subtitle">Live tracking of encrypted data quotas per active identity.</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="storage-list">
+                    <div class="storage-item" th:each="stat : ${storageStats}">
+                        <div class="st-header">
+                            <div class="st-user">
+                                <i class="fa-regular fa-user"></i> <span th:text="${stat.name}">Venisha Raval</span>
+                            </div>
+                            <div class="st-val" th:text="${stat.usedMb} + ' MB'">7.15 MB</div>
+                        </div>
+                        <div class="st-bar-bg">
+                            <div class="st-bar-fill" th:style="'width: ' + (${stat.percent != null and stat.percent > 0 ? stat.percent : 2}) + '%;'"></div>
+                        </div>
+                    </div>
+                    
+                    <div th:if="${#lists.isEmpty(storageStats)}" style="text-align: center; color: #666; font-family: monospace; padding: 20px; font-size: 0.9rem;">
+                        &gt; DATABANKS EMPTY
+                    </div>
+                </div>
+            </div>
+
+            <!-- STACKED COLUMN: EMERGENCY LOCKDOWN + GLOBAL OVERRIDE -->
+            <div class="deck-stacked-col">
+                <!-- EMERGENCY LOCKDOWN -->
                 <div class="panel lockdown-panel">
-                    <div class="panel-header" style="margin-bottom: 10px;">
+                    <div class="panel-header" style="margin-bottom: 8px;">
                         <div class="panel-title t-red">
                             <i class="fa-solid fa-lock"></i>
                             <div>
-                                EMERGENCY<br>LOCKDOWN
+                                EMERGENCY LOCKDOWN
                             </div>
                         </div>
                         <div th:class="${lockdownActive != null and lockdownActive ? 'status-locked' : 'status-normal'}"
@@ -803,7 +947,7 @@
                         <strong>WARNING:</strong> Activating Lockdown will instantly sever access for all standard operators. Active sessions will be intercepted.
                     </p>
                     <form th:action="@{/admin/toggle-lockdown}" method="post" class="toggle-row">
-                        <button type="submit" style="border:none; background:transparent; padding:0; margin:0; cursor:pointer;">
+                        <button type="submit" style="border:none; background:transparent; padding:0; margin:0; cursor:pointer;" title="Toggle Emergency Lockdown">
                             <div class="toggle-switch" th:classappend="${lockdownActive != null and lockdownActive ? 'active' : ''}">
                                 <div class="toggle-thumb"></div>
                             </div>
@@ -811,68 +955,10 @@
                         <div class="status-text" th:text="${lockdownActive != null and lockdownActive ? 'STATUS: ACTIVE' : 'STATUS: STANDBY'}">STATUS: STANDBY</div>
                     </form>
                 </div>
-            </div>
 
-            <!-- RIGHT COLUMN -->
-            <div class="right-column" style="flex: 1; min-width: 45%; display: flex; flex-direction: column; gap: 1.5rem;">
-                <div class="panel matrix-panel">
+                <!-- GLOBAL OVERRIDE -->
+                <div class="panel override-panel">
                     <div class="panel-header" style="margin-bottom: 10px;">
-                        <div class="panel-title t-blue">
-                            <i class="fa-solid fa-shield-halved"></i> SECURITY MATRIX
-                        </div>
-                        <div class="threat-toggle" id="threatFilterToggle" style="cursor: pointer;" title="Toggle Threats Only">
-                            <span class="rec-label">[ REC ]</span>
-                            <span class="threat-text">THREATS ONLY</span>
-                            <div class="switch-sm" id="threatSwitch"></div>
-                        </div>
-                    </div>
-                    <div class="log-container" id="logContainer">
-                        <div th:each="log : ${logs}" class="log-entry" th:attr="data-type=${log.logType != null ? log.logType.toUpperCase() : 'INFO'}">
-                            <span class="log-time" th:text="'[' + ${#temporals.format(log.timestamp, 'HH:mm:ss')} + ']'">[20:29:01]</span>
-                            <span class="log-tag" th:classappend="${log.logType != null and (log.logType.toUpperCase().contains('ALERT') or log.logType.toUpperCase().contains('CRIT')) ? 'alert' : (log.logType != null and log.logType.toUpperCase().contains('INFO') ? 'info' : '')}" 
-                                  th:text="'[' + ${log.logType != null ? log.logType.toUpperCase() : 'INFO'} + ']'">[INFO]</span>
-                            <span class="log-msg" th:text="${log.event}">Deleted: Maintenance.jpeg</span>
-                        </div>
-                        <div th:if="${#lists.isEmpty(logs)}" class="log-entry">
-                            <span class="log-time">[00:00:00]</span>
-                            <span class="log-tag info">[INFO]</span>
-                            <span class="log-msg">Databanks empty. No events tracked.</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="panel">
-                    <div class="panel-header" style="margin-bottom: 10px;">
-                        <div class="panel-title t-green">
-                            <i class="fa-solid fa-server" style="background: rgba(16, 185, 129, 0.2); padding: 8px; border-radius: 8px;"></i>
-                            <div>
-                                STORAGE TELEMETRY
-                                <span class="panel-subtitle">Live tracking of encrypted data quotas per active identity.</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="storage-list">
-                        <div class="storage-item" th:each="stat : ${storageStats}">
-                            <div class="st-header">
-                                <div class="st-user">
-                                    <i class="fa-regular fa-user"></i> <span th:text="${stat.name}">Venisha Raval</span>
-                                </div>
-                                <div class="st-val" th:text="${stat.usedMb} + ' MB'">7.15 MB</div>
-                            </div>
-                            <div class="st-bar-bg">
-                                <div class="st-bar-fill" th:style="'width: ' + (${stat.percent != null and stat.percent > 0 ? stat.percent : 2}) + '%;'"></div>
-                            </div>
-                        </div>
-                        
-                        <div th:if="${#lists.isEmpty(storageStats)}" style="text-align: center; color: #666; font-family: monospace; padding: 20px; font-size: 0.9rem;">
-                            &gt; DATABANKS EMPTY
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 3. GLOBAL OVERRIDE PANEL -->
-                <div class="panel">
-                    <div class="panel-header" style="margin-bottom: 15px;">
                         <div class="panel-title t-purple">
                             <i class="fa-solid fa-bullhorn"></i>
                             <div>
@@ -881,13 +967,15 @@
                             </div>
                         </div>
                     </div>
-                    <form th:action="@{/admin/broadcast}" method="post" style="margin: 0;">
-                        <input type="text" name="message" class="input-dark" th:value="${currentBroadcast}" placeholder="Enter transmission..." required>
-                        <button type="submit" class="btn-deploy"><i class="fa-solid fa-satellite-dish"></i> DEPLOY</button>
+                    <form th:action="@{/admin/broadcast}" method="post" style="margin: 0; display: flex; flex-direction: column; gap: 8px;">
+                        <input type="text" name="message" class="input-dark" th:value="${currentBroadcast}" placeholder="Enter transmission..." required style="margin-bottom: 0;">
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <button type="submit" class="btn-deploy" style="margin-bottom: 0; flex: 1.1;"><i class="fa-solid fa-satellite-dish"></i> DEPLOY</button>
+                            <button type="button" onclick="document.getElementById('clearBroadcastForm').submit();" class="btn-clear" style="margin-bottom: 0; flex: 1;">CLEAR ACTIVE BROADCAST</button>
+                        </div>
                     </form>
-                    <form th:action="@{/admin/broadcast}" method="post" style="margin: 0;">
+                    <form id="clearBroadcastForm" th:action="@{/admin/broadcast}" method="post" style="display: none;">
                         <input type="hidden" name="message" value="">
-                        <button type="submit" class="btn-clear">CLEAR ACTIVE BROADCAST</button>
                     </form>
                 </div>
             </div>
@@ -1858,6 +1946,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
     });
+  }
+
+  // 3. Pending Reset Requests Natural Scroll Handler (fixes inverted/jumping touchpad or mousewheel)
+  const resetContainer = document.querySelector('.reset-table-container');
+  if (resetContainer) {
+    resetContainer.addEventListener('wheel', function(e) {
+      const delta = e.deltaY;
+      const atTop = this.scrollTop <= 0 && delta < 0;
+      const atBottom = (this.scrollHeight - this.scrollTop <= this.clientHeight + 1) && delta > 0;
+      
+      if (!atTop && !atBottom) {
+        this.scrollTop += delta;
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, { passive: false });
   }
 });
 
