@@ -775,6 +775,125 @@ a{text-decoration:none;color:inherit}
   .vault-ai-btn:hover { background: #8b47ff; color: white; transform: translateY(-1px); border-color: #8b47ff; text-decoration: none; }
   @media(max-width:850px){ .vault-ai-btn{display:none;} }
 
+  /* --- PLAN LIMIT STYLING --- */
+  .quota-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .quota-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: 'Space Grotesk', sans-serif;
+    letter-spacing: 0.3px;
+  }
+  .quota-normal {
+    background: rgba(0, 229, 255, 0.1);
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    color: #00e5ff;
+  }
+  .quota-maxed {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #f87171;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.2);
+  }
+  .quota-unlimited {
+    background: rgba(168, 85, 247, 0.15);
+    border: 1px solid rgba(168, 85, 247, 0.4);
+    color: #c084fc;
+  }
+  .limit-banner {
+    width: 100%;
+    margin-top: 14px;
+    margin-bottom: 6px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.14), rgba(245, 158, 11, 0.08));
+    border: 1px solid rgba(239, 68, 68, 0.38);
+    box-shadow: 0 0 24px rgba(239, 68, 68, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    transition: box-shadow 0.3s ease;
+  }
+  .limit-banner-content {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .limit-icon-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.2);
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    color: #f87171;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .limit-text-box {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .limit-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fecaca;
+    letter-spacing: 0.4px;
+  }
+  .limit-desc {
+    font-size: 11.5px;
+    color: #cbd5e1;
+    line-height: 1.4;
+  }
+  .limit-desc strong {
+    color: #fff;
+  }
+  .limit-upgrade-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ef4444, #f97316);
+    color: #ffffff !important;
+    font-weight: 700;
+    font-size: 11.5px;
+    text-decoration: none !important;
+    border: none;
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.4);
+    white-space: nowrap;
+    transition: all 0.25s ease;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .limit-upgrade-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 22px rgba(239, 68, 68, 0.65);
+    color: #fff !important;
+  }
+  .save-card-disabled {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.25), rgba(185, 28, 28, 0.2)) !important;
+    border: 1px solid rgba(239, 68, 68, 0.45) !important;
+    color: #fca5a5 !important;
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.15) !important;
+    cursor: pointer !important;
+  }
+  .save-card-disabled:hover {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.35), rgba(185, 28, 28, 0.3)) !important;
+    color: #fff !important;
+  }
   </style>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -888,15 +1007,42 @@ a{text-decoration:none;color:inherit}
 
     <!-- ADD CARD FORM (Wired to Thymeleaf action) -->
     <article class="card-panel add-panel" id="addCardPanel">
-      <div class="panel-top">
-        <div class="panel-icon"><i data-lucide="id-card"></i></div>
-        <div>
-          <h2>Add Identity Card</h2>
-          <p>Store your identity document with advanced security and encryption.</p>
+      <div class="panel-top" style="display:flex; align-items:center; justify-content:space-between; gap:11px;">
+        <div style="display:flex; align-items:center; gap:11px;">
+          <div class="panel-icon"><i data-lucide="id-card"></i></div>
+          <div>
+            <h2>Add Identity Card</h2>
+            <p>Store your identity document with advanced security and encryption.</p>
+          </div>
+        </div>
+        <div class="quota-container">
+          <span class="quota-pill quota-unlimited" th:if="${isPaidCommander}"><i data-lucide="infinity"></i> Unlimited Cards</span>
+          <span class="quota-pill" th:unless="${isPaidCommander}" th:classappend="${limitReached ? 'quota-maxed' : 'quota-normal'}">
+            <i data-lucide="id-card"></i>
+            <span th:text="${cardCount != null ? cardCount : 0}">0</span> / 2 Cards (Free Plan)
+          </span>
         </div>
       </div>
 
-      <form id="identityForm" class="form-grid" th:action="@{/addCard}" method="POST">
+      <!-- FREE PLAN LIMIT REACHED WARNING BANNER -->
+      <div class="limit-banner" id="limitBanner" th:if="${limitReached or (param.error != null and param.error[0] == 'limit_reached')}">
+        <div class="limit-banner-content">
+          <div class="limit-icon-box">
+            <i data-lucide="shield-alert"></i>
+          </div>
+          <div class="limit-text-box">
+            <div class="limit-title">FREE PLAN LIMIT REACHED (2 / 2 CARDS)</div>
+            <div class="limit-desc">
+              Your Free plan allows up to <strong>2 identity cards</strong>. Adding more cards requires an upgrade. Get <strong>Commander</strong> or <strong>Pro Commander</strong> for unlimited encrypted cards.
+            </div>
+          </div>
+        </div>
+        <a th:href="@{/subscription}" class="limit-upgrade-btn">
+          <i data-lucide="sparkles"></i> Upgrade Plan
+        </a>
+      </div>
+
+      <form id="identityForm" class="form-grid" th:action="@{/addCard}" method="POST" th:data-limit-reached="${limitReached}">
         <!-- Add CSRF token just in case -->
         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
 
@@ -945,7 +1091,12 @@ a{text-decoration:none;color:inherit}
           </div>
         </div>
 
-        <button class="save-card" type="submit"><i data-lucide="lock-keyhole" style="width:16px;vertical-align:-3px"></i> SAVE CARD <span style="float:right;margin-right:11px">›</span></button>
+        <th:block th:if="${limitReached}">
+          <button class="save-card save-card-disabled" type="button" onclick="showLimitWarning()"><i data-lucide="lock" style="width:16px;vertical-align:-3px"></i> LIMIT REACHED &bull; UPGRADE TO ADD MORE <span style="float:right;margin-right:11px">›</span></button>
+        </th:block>
+        <th:block th:unless="${limitReached}">
+          <button class="save-card" type="submit"><i data-lucide="lock-keyhole" style="width:16px;vertical-align:-3px"></i> SAVE CARD <span style="float:right;margin-right:11px">›</span></button>
+        </th:block>
       </form>
     </article>
 
@@ -2522,6 +2673,20 @@ if(customAvatarInput) {
 /* First render */
 updatePreview();
 
+function showLimitWarning() {
+  if (typeof toast === 'function') {
+    toast('Free Plan Limit Reached: Maximum 2 cards allowed. Upgrade to add more.');
+  }
+  const banner = document.getElementById('limitBanner');
+  if (banner) {
+    banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    banner.style.boxShadow = '0 0 35px rgba(239, 68, 68, 0.65)';
+    setTimeout(() => {
+      banner.style.boxShadow = '0 0 24px rgba(239, 68, 68, 0.12)';
+    }, 2000);
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('deleted') === 'true') {
@@ -2532,6 +2697,34 @@ document.addEventListener('DOMContentLoaded', () => {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }
+  if (urlParams.get('error') === 'limit_reached') {
+    if (typeof toast === 'function') {
+      toast('Free Plan Limit Reached: Maximum 2 identity cards allowed. Upgrade to Commander for unlimited cards.');
+    }
+    const banner = document.getElementById('limitBanner');
+    if (banner) {
+      banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      banner.style.boxShadow = '0 0 35px rgba(239, 68, 68, 0.65)';
+      setTimeout(() => {
+        banner.style.boxShadow = '0 0 24px rgba(239, 68, 68, 0.12)';
+      }, 2500);
+    }
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }
+
+  const identityForm = document.getElementById('identityForm');
+  if (identityForm) {
+    identityForm.addEventListener('submit', function(e) {
+      if (this.getAttribute('data-limit-reached') === 'true') {
+        e.preventDefault();
+        showLimitWarning();
+        return false;
+      }
+    });
+  }
+
   updateExpiryBadges();
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {

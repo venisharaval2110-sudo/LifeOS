@@ -1147,9 +1147,20 @@ public class MainController {
         Boolean isFake = (Boolean) session.getAttribute("isFakeVault");
         if (isFake != null && isFake) {
             model.addAttribute("cards", Collections.emptyList());
+            model.addAttribute("cardCount", 0);
+            model.addAttribute("isPaidCommander", false);
+            model.addAttribute("limitReached", false);
             return "identity";
         }
-        model.addAttribute("cards", cardRepo.findByUserId(user.getId()));
+        User dbUser = userRepo.findById(user.getId()).orElse(user);
+        boolean isPaidCommander = dbUser.getSubscriptionTier() != null && dbUser.getSubscriptionTier().meetsRequirement(SubscriptionTier.COMMANDER);
+        List<IdentityCard> cards = cardRepo.findByUserId(dbUser.getId());
+        int cardCount = cards.size();
+        boolean limitReached = !isPaidCommander && cardCount >= 2;
+        model.addAttribute("cards", cards);
+        model.addAttribute("cardCount", cardCount);
+        model.addAttribute("isPaidCommander", isPaidCommander);
+        model.addAttribute("limitReached", limitReached);
         return "identity";
     }
 
@@ -1157,13 +1168,19 @@ public class MainController {
     public String addCard(@RequestParam String cardName, @RequestParam String cardHolder, @RequestParam String cardNumber, @RequestParam String expiryDate, @RequestParam String colorTheme, HttpSession session) {
         User user = (User) session.getAttribute("loggedInUser");
         if (user != null) {
+            User dbUser = userRepo.findById(user.getId()).orElse(user);
+            boolean isPaidCommander = dbUser.getSubscriptionTier() != null && dbUser.getSubscriptionTier().meetsRequirement(SubscriptionTier.COMMANDER);
+            long cardCount = cardRepo.findByUserId(dbUser.getId()).size();
+            if (!isPaidCommander && cardCount >= 2) {
+                return "redirect:/digital/identity?error=limit_reached";
+            }
             IdentityCard card = new IdentityCard();
             card.setCardName(cardName);
             card.setCardHolder(cardHolder);
             card.setCardNumber(cardNumber);
             card.setExpiryDate(expiryDate);
             card.setColorTheme(colorTheme);
-            card.setUser(user);
+            card.setUser(dbUser);
             cardRepo.save(card);
         }
         return "redirect:/digital/identity";
@@ -1216,9 +1233,20 @@ public class MainController {
         Boolean isFake = (Boolean) session.getAttribute("isFakeVault");
         if (isFake != null && isFake) {
             model.addAttribute("secrets", Collections.emptyList());
+            model.addAttribute("secretCount", 0);
+            model.addAttribute("isPaidCommander", false);
+            model.addAttribute("limitReached", false);
             return "secrets";
         }
-        model.addAttribute("secrets", credRepo.findByUserId(user.getId()));
+        User dbUser = userRepo.findById(user.getId()).orElse(user);
+        boolean isPaidCommander = dbUser.getSubscriptionTier() != null && dbUser.getSubscriptionTier().meetsRequirement(SubscriptionTier.COMMANDER);
+        List<Credential> secrets = credRepo.findByUserId(dbUser.getId());
+        int secretCount = secrets.size();
+        boolean limitReached = !isPaidCommander && secretCount >= 5;
+        model.addAttribute("secrets", secrets);
+        model.addAttribute("secretCount", secretCount);
+        model.addAttribute("isPaidCommander", isPaidCommander);
+        model.addAttribute("limitReached", limitReached);
         return "secrets";
     }
 
@@ -1226,12 +1254,18 @@ public class MainController {
     public String addSecret(@RequestParam String title, @RequestParam(required=false) String username, @RequestParam String secretValue, @RequestParam String category, HttpSession session) {
         User user = (User) session.getAttribute("loggedInUser");
         if (user != null) {
+            User dbUser = userRepo.findById(user.getId()).orElse(user);
+            boolean isPaidCommander = dbUser.getSubscriptionTier() != null && dbUser.getSubscriptionTier().meetsRequirement(SubscriptionTier.COMMANDER);
+            long secretCount = credRepo.findByUserId(dbUser.getId()).size();
+            if (!isPaidCommander && secretCount >= 5) {
+                return "redirect:/digital/secrets?error=limit_reached";
+            }
             Credential c = new Credential();
             c.setTitle(title);
             c.setUsername(username);
             c.setSecretValue(secretValue);
             c.setCategory(category);
-            c.setUser(user);
+            c.setUser(dbUser);
             credRepo.save(c);
         }
         return "redirect:/digital/secrets";

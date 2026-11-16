@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
@@ -36,6 +37,10 @@ public class SubscriptionSecurityTest {
 
     @Autowired
     private UserRepository userRepo;
+    @Autowired
+    private IdentityCardRepository cardRepo;
+    @Autowired
+    private CredentialRepository credRepo;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -390,5 +395,153 @@ public class SubscriptionSecurityTest {
 
         // Challenge destroyed from session
         assertNull(session.getAttribute("CHECKOUT_OTP"));
+    }
+
+    @Test
+    @DisplayName("Free tier user is strictly limited to 2 Identity Cards; 3rd card is blocked with error=limit_reached")
+    public void testFreeTierIdentityCardLimitEnforcement() throws Exception {
+        testUser.setSubscriptionTier(SubscriptionTier.FREE);
+        testUser = userRepo.save(testUser);
+        session.setAttribute("loggedInUser", testUser);
+        session.setAttribute("vaultUnlocked", true);
+        session.setAttribute("vault_unlocked", true);
+
+        // Clean up any existing cards for this user
+        cardRepo.deleteAll(cardRepo.findByUserId(testUser.getId()));
+
+        // Add 1st card -> SUCCESS
+        mockMvc.perform(post("/addCard")
+                        .param("cardName", "Passport")
+                        .param("cardHolder", "Test User")
+                        .param("cardNumber", "1111-2222-3333")
+                        .param("expiryDate", "2028-12-31")
+                        .param("colorTheme", "gold")
+                        .session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/digital/identity"));
+
+        assertEquals(1, cardRepo.findByUserId(testUser.getId()).size());
+
+        // Add 2nd card -> SUCCESS
+        mockMvc.perform(post("/addCard")
+                        .param("cardName", "Driving License")
+                        .param("cardHolder", "Test User")
+                        .param("cardNumber", "4444-5555-6666")
+                        .param("expiryDate", "2029-05-15")
+                        .param("colorTheme", "blue")
+                        .session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/digital/identity"));
+
+        assertEquals(2, cardRepo.findByUserId(testUser.getId()).size());
+
+        // Add 3rd card -> BLOCKED with error=limit_reached
+        mockMvc.perform(post("/addCard")
+                        .param("cardName", "National ID")
+                        .param("cardHolder", "Test User")
+                        .param("cardNumber", "7777-8888-9999")
+                        .param("expiryDate", "2030-01-01")
+                        .param("colorTheme", "pink")
+                        .session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/digital/identity?error=limit_reached"));
+
+        // Verify count remains strictly 2!
+        assertEquals(2, cardRepo.findByUserId(testUser.getId()).size(), "Free user must NOT be able to save more than 2 identity cards");
+
+        // View identity page has limitReached=true in model
+        mockMvc.perform(get("/digital/identity").session(session))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("limitReached", true))
+                .andExpect(model().attribute("cardCount", 2));
+    }
+
+    @Test
+    @DisplayName("Free tier user is strictly limited to 5 Credentials; 6th credential is blocked with error=limit_reached")
+    public void testFreeTierCredentialLockerLimitEnforcement() throws Exception {
+        testUser.setSubscriptionTier(SubscriptionTier.FREE);
+        testUser = userRepo.save(testUser);
+        session.setAttribute("loggedInUser", testUser);
+        session.setAttribute("vaultUnlocked", true);
+        session.setAttribute("vault_unlocked", true);
+
+        // Clean up any existing credentials
+        credRepo.deleteAll(credRepo.findByUserId(testUser.getId()));
+
+        // Add 5 credentials
+        for (int i = 1; i <= 5; i++) {
+            mockMvc.perform(post("/addSecret")
+                            .param("title", "Key " + i)
+                            .param("username", "user" + i)
+                            .param("secretValue", "secret_" + i)
+                            .param("category", "API")
+                            .session(session))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/digital/secrets"));
+        }
+
+        assertEquals(5, credRepo.findByUserId(testUser.getId()).size());
+
+        // Add 6th credential -> BLOCKED with error=limit_reached
+        mockMvc.perform(post("/addSecret")
+                        .param("title", "Key 6")
+                        .param("username", "user6")
+                        .param("secretValue", "secret_6")
+                        .param("category", "API")
+                        .session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/digital/secrets?error=limit_reached"));
+
+        // Verify count remains strictly 5!
+        assertEquals(5, credRepo.findByUserId(testUser.getId()).size(), "Free user must NOT be able to save more than 5 credentials");
+
+        // View secrets page has limitReached=true in model
+        mockMvc.perform(get("/digital/secrets").session(session))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("limitReached", true))
+                .andExpect(model().attribute("secretCount", 5));
+    }
+
+    @Test
+    @DisplayName("Commander tier user has unlimited Identity Cards and Credentials")
+    public void testCommanderUnlimitedAccess() throws Exception {
+        testUser.setSubscriptionTier(SubscriptionTier.COMMANDER);
+        testUser = userRepo.save(testUser);
+        session.setAttribute("loggedInUser", testUser);
+        session.setAttribute("vaultUnlocked", true);
+        session.setAttribute("vault_unlocked", true);
+
+        // Clean up
+        cardRepo.deleteAll(cardRepo.findByUserId(testUser.getId()));
+
+        // Add 2 cards
+        for (int i = 1; i <= 2; i++) {
+            IdentityCard ic = new IdentityCard();
+            ic.setCardName("ID " + i);
+            ic.setCardHolder("Commander");
+            ic.setCardNumber("1234-5678-901" + i);
+            ic.setExpiryDate("2030-01-01");
+            ic.setColorTheme("gold");
+            ic.setUser(testUser);
+            cardRepo.save(ic);
+        }
+
+        // Add 3rd card -> Allowed for Commander
+        mockMvc.perform(post("/addCard")
+                        .param("cardName", "Commander Extra Card")
+                        .param("cardHolder", "Commander User")
+                        .param("cardNumber", "9999-8888-7777")
+                        .param("expiryDate", "2032-01-01")
+                        .param("colorTheme", "gold")
+                        .session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/digital/identity"));
+
+        assertEquals(3, cardRepo.findByUserId(testUser.getId()).size());
+
+        mockMvc.perform(get("/digital/identity").session(session))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("limitReached", false))
+                .andExpect(model().attribute("isPaidCommander", true));
     }
 }
