@@ -925,8 +925,7 @@ a{text-decoration:none;color:inherit}
           <label><i data-lucide="user"></i> Full Name</label>
           <div class="input-shell">
             <i data-lucide="user-round"></i>
-            <!-- Pre-fill with session user name -->
-            <input name="cardHolder" id="fullName" th:value="${session.loggedInUser != null and session.loggedInUser.firstName != null ? session.loggedInUser.firstName + ' ' + session.loggedInUser.lastName : 'SACHIN RAVAL'}" placeholder="FULL NAME" required />
+            <input name="cardHolder" id="fullName" value="" placeholder="Full Name" required />
           </div>
         </div>
 
@@ -942,7 +941,7 @@ a{text-decoration:none;color:inherit}
           <label><i data-lucide="hash"></i> ID Number (12 Digits Only)</label>
           <div class="input-shell">
             <i data-lucide="hash"></i>
-            <input name="cardNumber" id="idNumber" class="id-format" value="1234-5678-2345" inputmode="numeric" maxlength="14" placeholder="XXXX-XXXX-XXXX" required />
+            <input name="cardNumber" id="idNumber" class="id-format" value="" inputmode="numeric" maxlength="14" placeholder="1234-5678-2345" required />
           </div>
         </div>
 
@@ -976,7 +975,7 @@ a{text-decoration:none;color:inherit}
             <div class="passport-sub">SECURE ID STORAGE</div>
             <div class="globe-seal"><i data-lucide="globe-2" style="width:39px;height:39px"></i></div>
             <div class="preview-meta">
-              <div><span>HOLDER</span><b id="previewName" th:text="${session.loggedInUser != null and session.loggedInUser.firstName != null ? session.loggedInUser.firstName + ' ' + session.loggedInUser.lastName : 'SACHIN RAVAL'}">SACHIN RAVAL</b></div>
+              <div><span>HOLDER</span><b id="previewName" th:text="${session.loggedInUser != null and session.loggedInUser.fullName != null and !session.loggedInUser.fullName.isEmpty() ? session.loggedInUser.fullName : 'FULL NAME'}" th:data-default="${session.loggedInUser != null and session.loggedInUser.fullName != null and !session.loggedInUser.fullName.isEmpty() ? session.loggedInUser.fullName : 'FULL NAME'}">FULL NAME</b></div>
               <div style="text-align:right"><span>VALID THRU</span><b id="previewExpiry">2026-07-28</b></div>
             </div>
           </div>
@@ -993,7 +992,7 @@ a{text-decoration:none;color:inherit}
               <span>AES-256 ENCRYPTED</span>
             </div>
             <div class="preview-meta back-meta">
-              <div><span>HOLDER</span><b id="previewBackName" th:text="${session.loggedInUser != null and session.loggedInUser.firstName != null ? session.loggedInUser.firstName + ' ' + session.loggedInUser.lastName : 'SACHIN RAVAL'}">SACHIN RAVAL</b></div>
+              <div><span>HOLDER</span><b id="previewBackName" th:text="${session.loggedInUser != null and session.loggedInUser.fullName != null and !session.loggedInUser.fullName.isEmpty() ? session.loggedInUser.fullName : 'FULL NAME'}" th:data-default="${session.loggedInUser != null and session.loggedInUser.fullName != null and !session.loggedInUser.fullName.isEmpty() ? session.loggedInUser.fullName : 'FULL NAME'}">FULL NAME</b></div>
               <div style="text-align:right"><span>VALID THRU</span><b id="previewBackExpiry">2026-07-28</b></div>
             </div>
           </div>
@@ -2335,9 +2334,13 @@ $('#idNumber').addEventListener('input', (e)=>{
 /* Live preview */
 function updatePreview(){
     const type = document.getElementById('cardType').value.trim() || 'Passport';
-    const name = document.getElementById('fullName').value.trim() || 'SACHIN RAVAL';
+    const pnEl = document.getElementById('previewName');
+    const defaultHolder = pnEl ? (pnEl.getAttribute('data-default') || 'FULL NAME') : 'FULL NAME';
+    const nameInput = document.getElementById('fullName').value.trim();
+    const name = nameInput || defaultHolder;
     const exp = document.getElementById('expires').value || '2026-07-28';
-    const number = document.getElementById('idNumber').value || '1234-5678-2345';
+    const numInput = document.getElementById('idNumber').value.trim();
+    const number = numInput || '1234-5678-2345';
     const theme = document.getElementById('themeColor').value || 'gold';
 
     const pt = document.getElementById('previewType');
