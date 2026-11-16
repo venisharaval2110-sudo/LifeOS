@@ -58,12 +58,15 @@ public class AdminTemplateTest {
                 Collections.singletonList(new SimpleGrantedAuthority("ROLE_ADMIN")))
         );
 
-        mockMvc.perform(get("/admin")
+        var res = mockMvc.perform(get("/admin")
                 .sessionAttr("SPRING_SECURITY_CONTEXT", securityContext)
                 .sessionAttr("adminUnlocked", true)
                 .sessionAttr("loggedInUser", admin))
                 .andExpect(status().isOk())
-                .andExpect(view().name("admin"));
+                .andExpect(view().name("admin"))
+                .andExpect(content().string(containsString("SECURITY MATRIX")))
+                .andExpect(content().string(containsString("threatFilterToggle")))
+                .andExpect(content().string(containsString("logContainer")));
     }
 
     @Test

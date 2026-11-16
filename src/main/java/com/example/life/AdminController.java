@@ -175,6 +175,9 @@ public class AdminController {
                 recentLogs.addAll(List.of(l1, l2, l3, l4, l5, l6, l7));
             }
         }
+        if (recentLogs != null && recentLogs.size() > 30) {
+            recentLogs = recentLogs.subList(0, 30);
+        }
         model.addAttribute("logs", recentLogs);
         model.addAttribute("currentBroadcast", broadcastService.getCurrentBroadcastMessage());
         model.addAttribute("lockdownActive", isSystemLockdownActive);
