@@ -241,8 +241,16 @@ public class User {
         return subscriptionTier != null && subscriptionTier.meetsRequirement(SubscriptionTier.COMMANDER);
     }
 
+    public boolean isPaidProCommander() {
+        return subscriptionTier != null && subscriptionTier.meetsRequirement(SubscriptionTier.PRO_COMMANDER);
+    }
+
     public boolean hasDeadmanAccess() {
         return isPaidCommander();
+    }
+
+    public boolean hasProAccess() {
+        return isPaidProCommander();
     }
 
     public boolean isFailsafeEnabled() { return failsafeEnabled; }

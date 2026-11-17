@@ -107,28 +107,31 @@ public class SubscriptionSecurityTest {
     }
 
     @Test
-    @DisplayName("Active trial: User on FREE tier has all-access to Commander (Scanner) and Pro (Lawyer) endpoints")
-    public void testActiveTrialAllowsFullAccess() throws Exception {
+    @DisplayName("FREE tier user is strictly blocked from Commander (Scanner) and Pro (Lawyer) endpoints")
+    public void testFreeTierUserBlockedFromPaidFeatures() throws Exception {
         testUser.setSubscriptionTier(SubscriptionTier.FREE);
         testUser.setTrialExpirationDate(LocalDateTime.now().plusDays(6));
         testUser = userRepo.save(testUser);
         session.setAttribute("loggedInUser", testUser);
 
-        // 1. Access Pocket Lawyer contract library
+        // 1. Access Pocket Lawyer contract library is forbidden
         mockMvc.perform(get("/api/legal/contracts").session(session))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("UPGRADE_REQUIRED"))
+                .andExpect(jsonPath("$.requiredTier").value("PRO_COMMANDER"));
 
-        // 2. Access Pocket Lawyer gateway
+        // 2. Access Pocket Lawyer gateway redirects with subscription required
         mockMvc.perform(get("/pocket-lawyer").session(session))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/digital-vault?audit=true"));
+                .andExpect(redirectedUrl("/subscription?error=upgrade_required&feature=lawyer"));
 
-        // 3. Access Bill Scanner
+        // 3. Access Bill Scanner is forbidden
         MockMultipartFile scanFile = new MockMultipartFile(
                 "file", "bill.png", "image/png", "sample dummy bill".getBytes(StandardCharsets.UTF_8));
         mockMvc.perform(multipart("/api/scanner/bill").file(scanFile).session(session))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("success"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("UPGRADE_REQUIRED"))
+                .andExpect(jsonPath("$.requiredTier").value("COMMANDER"));
     }
 
     @Test

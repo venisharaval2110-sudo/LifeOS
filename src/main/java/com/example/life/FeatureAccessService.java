@@ -6,35 +6,35 @@ import org.springframework.stereotype.Service;
 public class FeatureAccessService {
 
     /**
-     * Check if user has at least COMMANDER tier access (or active 7-day all-access trial).
+     * Check if user has at least COMMANDER tier access.
      * Required for Automated Bill Scanning.
      */
     public boolean hasCommanderAccess(User user) {
         if (user == null) {
             return false;
         }
-        return user.hasPremiumAccess(SubscriptionTier.COMMANDER);
+        return user.isPaidCommander();
     }
 
     /**
-     * Check if user has at least PRO_COMMANDER status (or active 7-day all-access trial).
+     * Check if user has at least PRO_COMMANDER status.
      * Required for Pocket Lawyer AI and Advanced Audit Logs.
      */
     public boolean hasProAccess(User user) {
         if (user == null) {
             return false;
         }
-        return user.hasPremiumAccess(SubscriptionTier.PRO_COMMANDER);
+        return user.hasProAccess();
     }
 
     /**
-     * Check if user has Enterprise status (or active 7-day all-access trial).
+     * Check if user has Enterprise status.
      */
     public boolean hasEnterpriseAccess(User user) {
         if (user == null) {
             return false;
         }
-        return user.hasPremiumAccess(SubscriptionTier.ENTERPRISE_NEXUS);
+        return user.getSubscriptionTier() != null && user.getSubscriptionTier().meetsRequirement(SubscriptionTier.ENTERPRISE_NEXUS);
     }
 
     /**

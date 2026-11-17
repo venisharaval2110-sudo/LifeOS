@@ -1260,6 +1260,7 @@
             <path d="M6 6 2 15a4.5 4.5 0 0 0 8 0L6 6ZM24 6l-4 9a4.5 4.5 0 0 0 8 0L24 6Z"/>
           </svg>
           <span>AUTONOMOUS LEGAL AI AGENT</span>
+          <span th:if="${!hasProAccess}" style="font-size: 11px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.4); color: #c084fc; padding: 2px 8px; border-radius: 6px; font-weight: 600; margin-left: 8px;">🔒 PRO COMMANDER</span>
         </h2>
         <p>Upload a contract, lease, or agreement to scan for hidden financial traps and generate automated defense letters instantly.</p>
       </div>
@@ -1753,7 +1754,7 @@
                 </div>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-                <button class="btn-lib-action" onclick="closeContractLibraryModal(); document.getElementById('contractFileInput').click();" title="Audit a new contract"><i class="fa-solid fa-file-arrow-up"></i> Upload New</button>
+                <button class="btn-lib-action" onclick="closeContractLibraryModal(); triggerContractAudit();" title="Audit a new contract"><i class="fa-solid fa-file-arrow-up"></i> Upload New</button>
                 <button class="close-btn" onclick="closeContractLibraryModal()"><i class="fa-solid fa-xmark"></i></button>
             </div>
         </div>
@@ -2966,6 +2967,11 @@ async function saveTelemetrySeedDirect(event) {
   window._legalChatHistory = [];
 
   function handleContractUpload(input, overrideJurisdiction) {
+      if (!window._hasProAccess) {
+          if (input) input.value = '';
+          showUpgradeModal('Pro Commander', 'Pocket Lawyer AI');
+          return;
+      }
       let file = null;
       if (input && input.files && input.files.length > 0) {
           file = input.files[0];
@@ -2985,8 +2991,13 @@ async function saveTelemetrySeedDirect(event) {
       showCustomAlert(legalShimmer, "info");
 
       fetch('/api/legal/analyze', { method: 'POST', body: formData })
-      .then(response => {
-          if (response.status === 403) throw new Error("Upgrade required to PRO Commander tier for Legal AI Agent access.");
+      .then(async response => {
+          if (response.status === 403) {
+              document.getElementById('customAlertModal').classList.remove('show');
+              setTimeout(()=>document.getElementById('customAlertModal').style.display='none',300);
+              showUpgradeModal('Pro Commander', 'Pocket Lawyer AI');
+              throw new Error("Upgrade required to PRO Commander tier for Legal AI Agent access.");
+          }
           return response.json();
       })
       .then(data => {
@@ -3453,7 +3464,7 @@ async function saveTelemetrySeedDirect(event) {
                   <p style="color:var(--text-2); font-size:12.5px; max-width:440px; margin:0 auto 18px auto; line-height:1.5;">
                       You have not audited or uploaded any contracts yet. Audit a contract to build your permanent legal intelligence library.
                   </p>
-                  <button class="btn-audit" style="margin:0 auto;" onclick="closeContractLibraryModal(); document.getElementById('contractFileInput').click();">
+                  <button class="btn-audit" style="margin:0 auto;" onclick="closeContractLibraryModal(); triggerContractAudit();">
                       <i class="fa-solid fa-file-arrow-up" style="margin-right:8px;"></i> Upload & Audit Contract
                   </button>
               </div>
@@ -4512,8 +4523,8 @@ async function saveTelemetrySeedDirect(event) {
       if (params.get('error') === 'upgrade_required' || params.get('error') === 'subscription_required') {
         const feat = params.get('feature') || 'Commander';
         const tier = (feat === 'scanner' || feat === 'bill' || feat === 'project') ? 'Commander' : 'Pro Commander';
-        const featName = feat === 'bill' ? 'Bills & Invoices' : (feat === 'project' ? 'Code & Projects' : feat);
-        showUpgradeModal(tier, feat, `The <strong>${featName}</strong> feature requires a Commander tier subscription. Upgrade to unlock it.`);
+        const featName = feat === 'bill' ? 'Bills & Invoices' : (feat === 'project' ? 'Code & Projects' : (feat === 'lawyer' ? 'Pocket Lawyer AI' : feat));
+        showUpgradeModal(tier, featName, `The <strong>${featName}</strong> feature requires a <strong style="color: var(--cyan);">${tier}</strong> subscription. Upgrade your plan to unlock full access.`);
       }
       if (params.get('audit') === 'true') {
         if (!window._hasProAccess) {

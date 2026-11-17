@@ -263,7 +263,8 @@ public class VaultController {
     public String pocketLawyer(HttpSession session) {
         User user = (User) session.getAttribute("loggedInUser");
         if (user == null) return "redirect:/login";
-        if (!user.hasPremiumAccess(SubscriptionTier.PRO_COMMANDER)) {
+        User dbUser = userRepo.findById(user.getId()).orElse(user);
+        if (!dbUser.hasProAccess()) {
             return "redirect:/subscription?error=upgrade_required&feature=lawyer";
         }
         boolean isUnlocked = Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));

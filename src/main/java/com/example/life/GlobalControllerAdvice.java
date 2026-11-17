@@ -127,12 +127,16 @@ public class GlobalControllerAdvice {
     @ModelAttribute("hasProAccess")
     public boolean hasProAccess(HttpServletRequest request, HttpSession session) {
         User user = getCurrentUser(request, session);
-        return user != null && user.hasPremiumAccess(SubscriptionTier.PRO_COMMANDER);
+        if (user == null) return false;
+        User dbUser = userRepository.findById(user.getId()).orElse(user);
+        return dbUser.hasProAccess();
     }
 
     @ModelAttribute("hasEnterpriseAccess")
     public boolean hasEnterpriseAccess(HttpServletRequest request, HttpSession session) {
         User user = getCurrentUser(request, session);
-        return user != null && user.hasPremiumAccess(SubscriptionTier.ENTERPRISE_NEXUS);
+        if (user == null) return false;
+        User dbUser = userRepository.findById(user.getId()).orElse(user);
+        return dbUser.getSubscriptionTier() != null && dbUser.getSubscriptionTier().meetsRequirement(SubscriptionTier.ENTERPRISE_NEXUS);
     }
 }

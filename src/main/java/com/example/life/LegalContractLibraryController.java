@@ -24,7 +24,7 @@ public class LegalContractLibraryController {
         if (user == null) {
             return ResponseEntity.status(403).body(Collections.singletonMap("error", "Unauthorized"));
         }
-        if (!user.hasPremiumAccess(SubscriptionTier.PRO_COMMANDER)) {
+        if (!user.hasProAccess()) {
             Map<String, Object> err = new LinkedHashMap<>();
             err.put("error", "UPGRADE_REQUIRED");
             err.put("message", "Pocket Lawyer AI requires Pro Commander tier.");
