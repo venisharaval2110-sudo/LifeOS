@@ -193,7 +193,7 @@ public class MainController {
             isEnabled = "true".equalsIgnoreCase(val) || "on".equalsIgnoreCase(val) || "1".equals(val);
         }
 
-        if (isEnabled && !dbUser.hasPremiumAccess(SubscriptionTier.COMMANDER)) {
+        if (!dbUser.hasDeadmanAccess()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                 "success", false,
                 "error", "You do not have an active subscription to use this feature. Please subscribe to use this functionality.",
@@ -249,7 +249,7 @@ public class MainController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("success", false, "error", "User not found."));
         }
 
-        if (!dbUser.hasPremiumAccess(SubscriptionTier.COMMANDER)) {
+        if (!dbUser.hasDeadmanAccess()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                 "success", false,
                 "error", "You do not have an active subscription to use this feature. Please subscribe to use this functionality.",
@@ -731,11 +731,16 @@ public class MainController {
         session.removeAttribute("isFakeVault");
 
         User dbUser = userRepo.findById(u.getId()).orElse(null);
+        boolean hasDeadmanAccess = dbUser != null && dbUser.hasDeadmanAccess();
         if (dbUser != null) {
             dbUser.setLastActiveDate(LocalDateTime.now());
+            if (!hasDeadmanAccess && dbUser.isFailsafeEnabled()) {
+                dbUser.setFailsafeEnabled(false);
+            }
             userRepo.save(dbUser);
             session.setAttribute("loggedInUser", dbUser);
         }
+        model.addAttribute("hasDeadmanAccess", hasDeadmanAccess);
 
         List<IdentityCard> cards = cardRepo.findByUserId(u.getId());
         List<Subscription> subs = subRepo.findByUserId(u.getId());
@@ -1702,7 +1707,7 @@ public class MainController {
             User dbUser = userRepo.findById(u.getId()).orElse(null);
             if (dbUser != null) {
                 boolean isEnabled = "on".equals(failsafeEnabled);
-                if (isEnabled && !dbUser.hasPremiumAccess(SubscriptionTier.COMMANDER)) {
+                if (isEnabled && !dbUser.hasDeadmanAccess()) {
                     return "redirect:/dashboard?error=subscription_required";
                 }
                 dbUser.setFailsafeEnabled(isEnabled);
@@ -1729,7 +1734,7 @@ public class MainController {
 
         User dbUser = userRepo.findById(u.getId()).orElse(null);
         if (dbUser != null) {
-            if (!dbUser.hasPremiumAccess(SubscriptionTier.COMMANDER)) {
+            if (!dbUser.hasDeadmanAccess()) {
                 return "redirect:/dashboard?error=subscription_required";
             }
             dbUser.setLastActiveDate(LocalDateTime.now().minusDays(daysOffline));

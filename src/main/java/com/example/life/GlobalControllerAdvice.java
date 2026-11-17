@@ -108,6 +108,14 @@ public class GlobalControllerAdvice {
         return user != null && user.hasPremiumAccess(SubscriptionTier.COMMANDER);
     }
 
+    @ModelAttribute("hasDeadmanAccess")
+    public boolean hasDeadmanAccess(HttpServletRequest request, HttpSession session) {
+        User user = getCurrentUser(request, session);
+        if (user == null) return false;
+        User dbUser = userRepository.findById(user.getId()).orElse(user);
+        return dbUser.hasDeadmanAccess();
+    }
+
     @ModelAttribute("hasProAccess")
     public boolean hasProAccess(HttpServletRequest request, HttpSession session) {
         User user = getCurrentUser(request, session);

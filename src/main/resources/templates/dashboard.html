@@ -295,6 +295,81 @@
   }
 
   /* Deadman Switch Modal Styles */
+  .deadman-limit-banner {
+    width: 100%;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.16), rgba(245, 158, 11, 0.08));
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    box-shadow: 0 0 24px rgba(239, 68, 68, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-sizing: border-box;
+    transition: all 0.3s ease;
+  }
+  .deadman-limit-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .deadman-limit-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.2);
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    color: #f87171;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .deadman-limit-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .deadman-limit-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fecaca;
+    letter-spacing: 0.4px;
+  }
+  .deadman-limit-desc {
+    font-size: 11px;
+    color: #cbd5e1;
+    line-height: 1.35;
+  }
+  .deadman-limit-desc strong {
+    color: #fff;
+  }
+  .deadman-upgrade-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ef4444, #f97316);
+    color: #ffffff !important;
+    font-weight: 700;
+    font-size: 11.5px;
+    text-decoration: none !important;
+    border: none;
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.4);
+    white-space: nowrap;
+    transition: all 0.25s ease;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .deadman-upgrade-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 22px rgba(239, 68, 68, 0.65);
+    color: #fff !important;
+  }
   .deadman-modal-box {
     width: 90%;
     max-width: 480px;
@@ -1051,8 +1126,8 @@
           </span>
           <span class="deadman-label">DEADMAN SWITCH:</span>
           <span id="deadmanHeaderBadge" class="deadman-status-badge"
-                th:classappend="${hasCommanderAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))} ? 'armed' : 'standby'"
-                th:text="${(hasCommanderAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))) ? 'ARMED' : 'STANDBY'}">
+                th:classappend="${hasDeadmanAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))} ? 'armed' : 'standby'"
+                th:text="${(hasDeadmanAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))) ? 'ARMED' : 'STANDBY'}">
             STANDBY
           </span>
         </button>
@@ -2001,7 +2076,7 @@ async function saveTelemetrySeedDirect(event) {
 </script>
 
   <!-- ============ DEADMAN SWITCH MODAL ============ -->
-  <div id="deadmanModal" class="modal-overlay" th:attr="data-subscribed=${hasCommanderAccess}">
+  <div id="deadmanModal" class="modal-overlay" th:attr="data-subscribed=${hasDeadmanAccess}">
     <div class="deadman-modal-box">
       <!-- Header -->
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
@@ -2024,6 +2099,32 @@ async function saveTelemetrySeedDirect(event) {
       <!-- Alert / Toast -->
       <div id="deadmanAlert" style="display:none; padding:10px 14px; border-radius:10px; font-size:12px; margin-bottom:16px; font-family:'Inter', sans-serif;"></div>
 
+      <!-- Free Plan Restriction Warning Banner -->
+      <div class="deadman-limit-banner" id="deadmanWarningBanner"
+           th:style="${!hasDeadmanAccess} ? 'display:flex;' : 'display:none;'">
+        <div class="deadman-limit-content">
+          <div class="deadman-limit-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+          </div>
+          <div class="deadman-limit-text">
+            <div class="deadman-limit-title">SUBSCRIPTION REQUIRED &bull; FREE PLAN RESTRICTION</div>
+            <div class="deadman-limit-desc">
+              Dead Man's Switch is not available on the <strong>Free Plan</strong>. Upgrade to <strong>Commander</strong> or <strong>Pro Commander</strong> to enable automated digital fail-safe protocol.
+            </div>
+          </div>
+        </div>
+        <a th:href="@{/subscription}" class="deadman-upgrade-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          Upgrade Plan
+        </a>
+      </div>
+
       <form id="deadmanConfigForm" onsubmit="handleDeadmanSave(event)" style="display:flex; flex-direction:column; gap:16px;">
         <!-- Toggle Card: Arm / Disarm -->
         <div class="deadman-toggle-card">
@@ -2031,16 +2132,16 @@ async function saveTelemetrySeedDirect(event) {
             <div style="font-size:13px; font-weight:600; color:#fff; display:flex; align-items:center; gap:8px;">
               Arm Legacy Protocol
               <span id="modalStatusBadge" class="deadman-status-badge"
-                    th:classappend="${hasCommanderAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))} ? 'armed' : 'standby'"
-                    th:text="${(hasCommanderAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))) ? 'ARMED' : 'STANDBY'}">
+                    th:classappend="${hasDeadmanAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))} ? 'armed' : 'standby'"
+                    th:text="${(hasDeadmanAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))) ? 'ARMED' : 'STANDBY'}">
                 STANDBY
               </span>
             </div>
             <div style="font-size:11px; color:var(--txt-3); margin-top:2px;">Dispatches vault credentials if inactivity threshold is reached</div>
           </div>
-          <label class="deadman-switch-toggle" for="deadmanSwitchInput">
+          <label class="deadman-switch-toggle" for="deadmanSwitchInput" id="deadmanSwitchToggleLabel">
             <input type="checkbox" id="deadmanSwitchInput" name="failsafeEnabled"
-                   th:checked="${hasCommanderAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))}"
+                   th:checked="${hasDeadmanAccess and ((currentUser != null and currentUser.failsafeEnabled) or (session.loggedInUser != null and session.loggedInUser.failsafeEnabled))}"
                    onchange="updateModalSwitchState(this.checked)">
             <span class="deadman-slider"></span>
           </label>
@@ -2430,7 +2531,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 <script th:inline="javascript">
 /* ============ DEADMAN SWITCH MODAL CONTROLS ============ */
-const isDeadmanSubscribed = /*[[${hasCommanderAccess}]]*/ false;
+const isDeadmanSubscribed = /*[[${hasDeadmanAccess}]]*/ false;
 
 function checkDeadmanSubscribed() {
   if (typeof isDeadmanSubscribed === 'boolean') {
@@ -2441,6 +2542,40 @@ function checkDeadmanSubscribed() {
     return true;
   }
   return false;
+}
+
+function showDeadmanSubscriptionWarning() {
+  const switchInput = document.getElementById('deadmanSwitchInput');
+  const badge = document.getElementById('modalStatusBadge');
+
+  if (switchInput) {
+    switchInput.checked = false;
+  }
+  if (badge) {
+    badge.textContent = 'STANDBY';
+    badge.classList.remove('armed');
+    badge.classList.add('standby');
+  }
+
+  // Toast notification
+  if (typeof toast === 'function') {
+    toast('Subscription Required: Dead Man\'s Switch is not available on the Free Plan. Upgrade to Commander to enable.');
+  }
+
+  // Display & highlight the warning banner
+  const banner = document.getElementById('deadmanWarningBanner');
+  if (banner) {
+    banner.style.display = 'flex';
+    banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    banner.style.boxShadow = '0 0 35px rgba(239, 68, 68, 0.75)';
+    banner.style.borderColor = 'rgba(239, 68, 68, 0.9)';
+    setTimeout(() => {
+      banner.style.boxShadow = '0 0 24px rgba(239, 68, 68, 0.15)';
+      banner.style.borderColor = 'rgba(239, 68, 68, 0.45)';
+    }, 2500);
+  }
+
+  showDeadmanAlert("Subscription Required: Dead Man's Switch is not available on the Free Plan. Please upgrade to Commander or Pro Commander to arm this protocol.", false);
 }
 
 function openDeadmanModal() {
@@ -2464,15 +2599,7 @@ function updateModalSwitchState(checked) {
   const badge = document.getElementById('modalStatusBadge');
 
   if (checked && !checkDeadmanSubscribed()) {
-    if (switchInput) {
-      switchInput.checked = false;
-    }
-    if (badge) {
-      badge.textContent = 'STANDBY';
-      badge.classList.remove('armed');
-      badge.classList.add('standby');
-    }
-    showDeadmanAlert("You do not have an active subscription to use this feature. Please subscribe to use this functionality.", false);
+    showDeadmanSubscriptionWarning();
     return;
   }
 
@@ -2514,11 +2641,11 @@ async function handleDeadmanSave(e) {
   const heirEmail = document.getElementById('deadmanHeirEmail').value.trim();
   const triggerDays = document.getElementById('deadmanTriggerDays').value;
 
-  if (isArmed && !checkDeadmanSubscribed()) {
+  if (!checkDeadmanSubscribed()) {
     const switchInput = document.getElementById('deadmanSwitchInput');
     if (switchInput) switchInput.checked = false;
     updateModalSwitchState(false);
-    showDeadmanAlert("You do not have an active subscription to use this feature. Please subscribe to use this functionality.", false);
+    showDeadmanSubscriptionWarning();
     return;
   }
 
@@ -2568,11 +2695,10 @@ async function handleDeadmanSave(e) {
       }, 1200);
     } else {
       if (data && (data.subscriptionRequired || res.status === 403)) {
-        const switchInput = document.getElementById('deadmanSwitchInput');
-        if (switchInput) switchInput.checked = false;
-        updateModalSwitchState(false);
+        showDeadmanSubscriptionWarning();
+      } else {
+        showDeadmanAlert(data.error || 'Failed to update Deadman Switch settings.', false);
       }
-      showDeadmanAlert(data.error || 'Failed to update Deadman Switch settings.', false);
     }
   } catch (err) {
     showDeadmanAlert('Network error occurred while saving configuration.', false);
@@ -2584,7 +2710,7 @@ async function handleDeadmanSave(e) {
 
 async function handleDeadmanTestTrigger() {
   if (!checkDeadmanSubscribed()) {
-    showDeadmanAlert("You do not have an active subscription to use this feature. Please subscribe to use this functionality.", false);
+    showDeadmanSubscriptionWarning();
     return;
   }
 
@@ -2627,8 +2753,12 @@ async function handleDeadmanTestTrigger() {
     if (res.ok && data && (data.success === true || !data.error)) {
       showDeadmanAlert(data.message || 'Simulated test breach transmission sent successfully!', true);
     } else {
-      const errorMsg = (data && data.error) ? data.error : (data && data.message) ? data.message : 'Transmission failed. Check SMTP App Password.';
-      showDeadmanAlert(errorMsg, false);
+      if (data && (data.subscriptionRequired || res.status === 403)) {
+        showDeadmanSubscriptionWarning();
+      } else {
+        const errorMsg = (data && data.error) ? data.error : (data && data.message) ? data.message : 'Transmission failed. Check SMTP App Password.';
+        showDeadmanAlert(errorMsg, false);
+      }
     }
   } catch (err) {
     showDeadmanAlert(err.message || 'Network error while executing test trigger transmission.', false);
@@ -2648,14 +2778,33 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  const switchLabel = document.getElementById('deadmanSwitchToggleLabel');
+  if (switchLabel) {
+    switchLabel.addEventListener('click', function(e) {
+      if (!checkDeadmanSubscribed()) {
+        e.preventDefault();
+        e.stopPropagation();
+        showDeadmanSubscriptionWarning();
+        return false;
+      }
+    });
+  }
+
   const switchInput = document.getElementById('deadmanSwitchInput');
   if (switchInput) {
     switchInput.addEventListener('click', function(e) {
-      if (this.checked && !checkDeadmanSubscribed()) {
+      if (!checkDeadmanSubscribed()) {
         e.preventDefault();
+        e.stopPropagation();
         this.checked = false;
-        updateModalSwitchState(false);
-        showDeadmanAlert("You do not have an active subscription to use this feature. Please subscribe to use this functionality.", false);
+        showDeadmanSubscriptionWarning();
+        return false;
+      }
+    });
+    switchInput.addEventListener('change', function(e) {
+      if (this.checked && !checkDeadmanSubscribed()) {
+        this.checked = false;
+        showDeadmanSubscriptionWarning();
       }
     });
   }

@@ -154,4 +154,33 @@ public class DeadmanSwitchSubscriptionTest {
         });
         assertEquals(EXPECTED_SUBSCRIPTION_ERROR, ex.getMessage());
     }
+
+    @Test
+    @DisplayName("Free tier user even with active 7-day registration trial is strictly blocked from Dead Man's Switch")
+    public void testFreeTierUserWithTrialCannotArmDeadmanSwitch() throws Exception {
+        testUser.setSubscriptionTier(SubscriptionTier.FREE);
+        testUser.setTrialExpirationDate(LocalDateTime.now().plusDays(7)); // New user trial
+        testUser = userRepo.save(testUser);
+        session.setAttribute("loggedInUser", testUser);
+
+        // Attempting to arm switch via API
+        mockMvc.perform(post("/api/vault/deadman-config")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("failsafeEnabled", "true")
+                        .param("heirEmail", "heir@example.com")
+                        .param("triggerDays", "90"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.subscriptionRequired").value(true))
+                .andExpect(jsonPath("$.error").value(EXPECTED_SUBSCRIPTION_ERROR));
+
+        User refreshed = userRepo.findById(testUser.getId()).orElseThrow();
+        assertFalse(refreshed.isFailsafeEnabled(), "Dead Man's Switch must remain disarmed in DB for Free user");
+
+        // Visiting dashboard has hasDeadmanAccess=false in model
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/dashboard").session(session))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("hasDeadmanAccess", false));
+    }
 }

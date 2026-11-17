@@ -237,6 +237,10 @@ public class User {
     public void setWorkspace(Workspace workspace) { this.workspace = workspace; }
 
     // --- DEAD MAN'S SWITCH GETTERS AND SETTERS ---
+    public boolean hasDeadmanAccess() {
+        return subscriptionTier != null && subscriptionTier.meetsRequirement(SubscriptionTier.COMMANDER);
+    }
+
     public boolean isFailsafeEnabled() { return failsafeEnabled; }
     public void setFailsafeEnabled(boolean failsafeEnabled) { this.failsafeEnabled = failsafeEnabled; }
 

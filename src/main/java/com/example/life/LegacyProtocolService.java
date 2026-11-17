@@ -37,7 +37,7 @@ public class LegacyProtocolService {
 
         for (User user : allUsers) {
             // Only check users who have the switch turned ON and possess active subscription access
-            if (user.isFailsafeEnabled() && user.hasPremiumAccess(SubscriptionTier.COMMANDER) && user.getLastActiveDate() != null && user.getHeirEmail() != null) {
+            if (user.isFailsafeEnabled() && user.hasDeadmanAccess() && user.getLastActiveDate() != null && user.getHeirEmail() != null) {
                 
                 long daysOffline = ChronoUnit.DAYS.between(user.getLastActiveDate(), LocalDateTime.now());
                 
@@ -92,7 +92,7 @@ public class LegacyProtocolService {
     }
 
     public void sendTestLegacyEmail(User user, String heirEmail) {
-        if (user != null && !user.hasPremiumAccess(SubscriptionTier.COMMANDER)) {
+        if (user != null && !user.hasDeadmanAccess()) {
             throw new IllegalStateException("You do not have an active subscription to use this feature. Please subscribe to use this functionality.");
         }
 
