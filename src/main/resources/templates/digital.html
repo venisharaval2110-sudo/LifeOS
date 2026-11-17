@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -259,6 +259,35 @@
   .modal-head h3 { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 10px;}
   .close-btn { color: var(--text-2); cursor: pointer; padding: 5px; transition: color 0.2s, transform 0.25s ease; font-size: 18px; }
   .close-btn:hover { color: #fff; transform: rotate(90deg); }
+  
+  .image-modal-close-btn {
+      position: fixed;
+      top: 24px;
+      right: 28px;
+      z-index: 100000;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+      transition: all 0.2s ease;
+  }
+  .image-modal-close-btn:hover {
+      background: rgba(239, 68, 68, 0.9);
+      border-color: rgba(239, 68, 68, 1);
+      color: #ffffff;
+      transform: scale(1.1) rotate(90deg);
+      box-shadow: 0 6px 25px rgba(239, 68, 68, 0.5);
+  }
   
   .modal-input { width: 100%; background: rgba(14, 22, 42, 0.85); border: 1px solid rgba(99, 140, 210, 0.35); padding: 14px 16px; color: #f8fafc; border-radius: 12px; margin-top: 8px; margin-bottom: 20px; outline: none; font-size: 14px; font-weight: 500; transition: all 0.25s ease; box-shadow: inset 0 2px 4px rgba(0,0,0,0.25); }
   .modal-input::placeholder { color: #788da8; opacity: 1; }
@@ -1950,7 +1979,14 @@
 </div>
 
 <!-- Document Viewers -->
-<div id="viewModal" class="modal-overlay"><img id="modalImg" class="modal-box" style="padding: 5px; max-width: 85%; max-height: 85%; object-fit: contain; background: var(--bg-1);"></div>
+<div id="viewModal" class="modal-overlay" style="position: fixed; inset: 0; z-index: 99999;">
+    <button type="button" class="image-modal-close-btn" onclick="closeImageModal()" aria-label="Close" title="Close Preview">
+        <i class="fa-solid fa-xmark"></i>
+    </button>
+    <div style="position: relative; max-width: 90%; max-height: 90%; display: flex; align-items: center; justify-content: center;">
+        <img id="modalImg" class="modal-box" style="padding: 5px; max-width: 85vw; max-height: 85vh; object-fit: contain; background: var(--bg-1); border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+    </div>
+</div>
 
 <div id="docViewerModal" class="modal-overlay">
     <div class="viewer-modal">
@@ -4305,6 +4341,17 @@ async function saveTelemetrySeedDirect(event) {
   }
 
   function closeViewer() { let m=document.getElementById('docViewerModal'); m.classList.remove('show'); setTimeout(()=>{m.style.display = 'none'; document.getElementById('pdfFrame').src = '';},300); }
+  function closeImageModal() {
+      let m = document.getElementById('viewModal');
+      if (m) {
+          m.classList.remove('show');
+          setTimeout(() => {
+              m.style.display = 'none';
+              const img = document.getElementById('modalImg');
+              if (img) img.src = '';
+          }, 300);
+      }
+  }
   function filterGrid() { var filter = document.getElementById('dbSearch').value.toUpperCase(); var items = document.getElementsByClassName('doc-item'); for (var i = 0; i < items.length; i++) { var name = items[i].querySelector('.file-name').innerText; if (name.toUpperCase().indexOf(filter) > -1) items[i].style.display = ""; else items[i].style.display = "none"; } }
   
   function openEdit(id, name, tags) { 
@@ -4329,7 +4376,7 @@ async function saveTelemetrySeedDirect(event) {
   }
 
   window.onclick = function(e) { 
-      if (e.target == document.getElementById('viewModal')) { document.getElementById('viewModal').classList.remove('show'); setTimeout(()=>document.getElementById('viewModal').style.display='none',300); }
+      if (e.target == document.getElementById('viewModal')) closeImageModal();
       if (e.target == document.getElementById('docViewerModal')) closeViewer();
       if (e.target == document.getElementById('editModal')) { document.getElementById('editModal').classList.remove('show'); setTimeout(()=>document.getElementById('editModal').style.display='none',300); }
       if (e.target == document.getElementById('historyModal')) { document.getElementById('historyModal').classList.remove('show'); setTimeout(()=>document.getElementById('historyModal').style.display='none',300); }
@@ -4344,6 +4391,15 @@ async function saveTelemetrySeedDirect(event) {
       if (e.target == document.getElementById('contractPreviewModal')) closeContractPreviewModal();
       if (e.target == document.getElementById('avatarModal')) { document.getElementById('avatarModal').classList.remove('show'); setTimeout(()=>document.getElementById('avatarModal').style.display='none',300); }
   }
+
+  document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+          const vm = document.getElementById('viewModal');
+          if (vm && (vm.style.display === 'flex' || vm.classList.contains('show'))) {
+              closeImageModal();
+          }
+      }
+  });
 
   let idleTime = 0; document.onmousemove = resetTimer; document.onkeypress = resetTimer; document.onclick = resetTimer; document.onscroll = resetTimer;
   function resetTimer() { idleTime = 0; } setInterval(function() { idleTime++; if (idleTime >= 5) { window.location.href = '/logout'; } }, 60000); 
