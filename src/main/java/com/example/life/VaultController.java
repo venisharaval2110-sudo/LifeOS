@@ -108,6 +108,9 @@ public class VaultController {
                 return "redirect:" + redirectUrl.trim();
             }
             if (folderParam != null && !folderParam.trim().isEmpty() && !"ALL".equalsIgnoreCase(folderParam.trim())) {
+                if (!dbUser.isPaidCommander() && ("BILL".equalsIgnoreCase(folderParam.trim()) || "PROJECT".equalsIgnoreCase(folderParam.trim()))) {
+                    return "redirect:/digital-vault-dashboard?error=subscription_required&feature=" + folderParam.trim().toLowerCase();
+                }
                 return "redirect:/digital?folder=" + folderParam.trim();
             }
             return "redirect:/digital-vault-dashboard";
@@ -137,6 +140,9 @@ public class VaultController {
                 return "redirect:" + redirectUrl.trim();
             }
             if (folderParam != null && !folderParam.trim().isEmpty() && !"ALL".equalsIgnoreCase(folderParam.trim())) {
+                if (!dbUser.isPaidCommander() && ("BILL".equalsIgnoreCase(folderParam.trim()) || "PROJECT".equalsIgnoreCase(folderParam.trim()))) {
+                    return "redirect:/digital-vault-dashboard?error=subscription_required&feature=" + folderParam.trim().toLowerCase();
+                }
                 return "redirect:/digital?folder=" + folderParam.trim();
             }
             return "redirect:/digital-vault-dashboard";
@@ -202,8 +208,27 @@ public class VaultController {
             }
         }
 
-        boolean isUnlocked = Boolean.TRUE.equals(session.getAttribute("vaultUnlocked"))
-                || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
+        String targetModule = "FILES";
+        if (redirect != null && !redirect.isBlank()) {
+            if (redirect.contains("/identity")) targetModule = "IDENTITY";
+            else if (redirect.contains("/secrets")) targetModule = "SECRETS";
+            else if (redirect.contains("/subs")) targetModule = "SUBS";
+            else if (redirect.contains("/assets")) targetModule = "ASSETS";
+            else if (redirect.contains("/pocket-lawyer")) targetModule = "LAWYER";
+            else if (redirect.contains("/digital")) targetModule = "FILES";
+        }
+
+        String activeModule = (String) session.getAttribute("active_vault_module");
+        boolean isModuleMismatch = targetModule != null && !targetModule.equals("FILES")
+                && activeModule != null && !activeModule.equals(targetModule);
+
+        boolean isUnlocked = (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked"))
+                || Boolean.TRUE.equals(session.getAttribute("vault_unlocked")))
+                && !isModuleMismatch;
+
+        User dbUser = userRepo.findById(user.getId()).orElse(user);
+        boolean isPaidCommander = dbUser.isPaidCommander();
+        model.addAttribute("isPaidCommander", isPaidCommander);
 
         if (isUnlocked) {
             session.setAttribute("vaultUnlocked", true);
@@ -213,6 +238,10 @@ public class VaultController {
             // If a valid redirect exists to a different sub-module (e.g. /digital/identity), forward there
             if (redirect != null && !redirect.isBlank()) {
                 return "redirect:" + redirect;
+            }
+
+            if (!isPaidCommander && ("BILL".equalsIgnoreCase(folder) || "PROJECT".equalsIgnoreCase(folder))) {
+                return "redirect:/digital-vault-dashboard?error=subscription_required&feature=" + folder.toLowerCase();
             }
 
             mainController.digitalPage(folder, sortBy, null, request, session, model);
@@ -251,6 +280,13 @@ public class VaultController {
     @GetMapping({"/digital-vault/bills", "/digital/bills"})
     public String vaultBills(HttpSession session, Model model, HttpServletRequest request) {
         if (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) {
+            User user = (User) session.getAttribute("loggedInUser");
+            if (user != null) {
+                User dbUser = userRepo.findById(user.getId()).orElse(user);
+                if (!dbUser.isPaidCommander()) {
+                    return "redirect:/digital-vault-dashboard?error=subscription_required&feature=bill";
+                }
+            }
             session.setAttribute("vaultUnlocked", true);
             session.setAttribute("vault_unlocked", true);
             session.setAttribute("active_vault_module", "FILES");
@@ -259,7 +295,7 @@ public class VaultController {
             model.addAttribute("currentFolder", "BILL");
             return "digital-vault-folder-view";
         }
-        return "redirect:/digital-vault?redirect=/digital?folder=BILL";
+        return "redirect:/digital-vault";
     }
 
     @GetMapping({"/digital-vault/images", "/digital/images"})
@@ -273,7 +309,7 @@ public class VaultController {
             model.addAttribute("currentFolder", "IMAGE");
             return "digital-vault-folder-view";
         }
-        return "redirect:/digital-vault?redirect=/digital?folder=IMAGE";
+        return "redirect:/digital-vault";
     }
 
     @GetMapping({"/digital-vault/documents", "/digital/documents"})
@@ -287,12 +323,19 @@ public class VaultController {
             model.addAttribute("currentFolder", "DOCUMENT");
             return "digital-vault-folder-view";
         }
-        return "redirect:/digital-vault?redirect=/digital?folder=DOCUMENT";
+        return "redirect:/digital-vault";
     }
 
     @GetMapping({"/digital-vault/codes", "/digital-vault/code", "/digital/codes", "/digital/code"})
     public String vaultCodes(HttpSession session, Model model, HttpServletRequest request) {
         if (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))) {
+            User user = (User) session.getAttribute("loggedInUser");
+            if (user != null) {
+                User dbUser = userRepo.findById(user.getId()).orElse(user);
+                if (!dbUser.isPaidCommander()) {
+                    return "redirect:/digital-vault-dashboard?error=subscription_required&feature=project";
+                }
+            }
             session.setAttribute("vaultUnlocked", true);
             session.setAttribute("vault_unlocked", true);
             session.setAttribute("active_vault_module", "FILES");
@@ -301,7 +344,7 @@ public class VaultController {
             model.addAttribute("currentFolder", "PROJECT");
             return "digital-vault-folder-view";
         }
-        return "redirect:/digital-vault?redirect=/digital?folder=PROJECT";
+        return "redirect:/digital-vault";
     }
 
     @GetMapping({"/digital-vault/identity-docs", "/digital-vault/id-docs", "/digital/identity-docs", "/digital/id-docs"})
@@ -315,7 +358,7 @@ public class VaultController {
             model.addAttribute("currentFolder", "IDENTITY");
             return "digital-vault-folder-view";
         }
-        return "redirect:/digital-vault?redirect=/digital?folder=IDENTITY";
+        return "redirect:/digital-vault";
     }
 
     @GetMapping({"/digital-vault/all", "/digital/all"})

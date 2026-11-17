@@ -116,6 +116,14 @@ public class GlobalControllerAdvice {
         return dbUser.hasDeadmanAccess();
     }
 
+    @ModelAttribute("isPaidCommander")
+    public boolean isPaidCommander(HttpServletRequest request, HttpSession session) {
+        User user = getCurrentUser(request, session);
+        if (user == null) return false;
+        User dbUser = userRepository.findById(user.getId()).orElse(user);
+        return dbUser.isPaidCommander();
+    }
+
     @ModelAttribute("hasProAccess")
     public boolean hasProAccess(HttpServletRequest request, HttpSession session) {
         User user = getCurrentUser(request, session);

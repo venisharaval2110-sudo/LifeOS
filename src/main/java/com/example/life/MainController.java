@@ -949,12 +949,34 @@ public class MainController {
             model.addAttribute("percentUsed", 0.0);
             return "digital";
         }
+        User dbUser = userRepo.findById(user.getId()).orElse(user);
+        boolean isPaidCommander = dbUser.isPaidCommander();
+        model.addAttribute("isPaidCommander", isPaidCommander);
+
+        if (!isPaidCommander && ("BILL".equalsIgnoreCase(folder) || "PROJECT".equalsIgnoreCase(folder))) {
+            return "redirect:/digital?error=subscription_required&feature=" + folder.toLowerCase();
+        }
+
+        if (!isPaidCommander) {
+            List<Document> invalidBills = docRepo.findByUserIdAndCategory(user.getId(), "BILL");
+            if (invalidBills != null && !invalidBills.isEmpty()) {
+                docRepo.deleteAll(invalidBills);
+            }
+            List<Document> invalidProjects = docRepo.findByUserIdAndCategory(user.getId(), "PROJECT");
+            if (invalidProjects != null && !invalidProjects.isEmpty()) {
+                docRepo.deleteAll(invalidProjects);
+            }
+        }
+
         Long totalSizeBytes = docRepo.getTotalStorageUsed(user.getId());
         if (totalSizeBytes == null) totalSizeBytes = 0L;
         String storageDisplay = String.format("%.2f MB", totalSizeBytes / (1024.0 * 1024.0));
         model.addAttribute("storageDisplay", storageDisplay);
         model.addAttribute("percentUsed", (totalSizeBytes / (1024.0 * 1024.0 * 1024.0) / 10.0) * 100);
         List<Document> docs = (folder!=null && !folder.isEmpty()) ? docRepo.findByUserIdAndCategory(user.getId(), folder) : docRepo.findByUserId(user.getId());
+        if (!isPaidCommander) {
+            docs = docs.stream().filter(d -> !"BILL".equalsIgnoreCase(d.getCategory()) && !"PROJECT".equalsIgnoreCase(d.getCategory())).collect(Collectors.toList());
+        }
         if ("name".equals(sortBy)) docs.sort(Comparator.comparing(Document::getFileName));
         else docs.sort(Comparator.comparing(Document::getUploadTime).reversed());
         model.addAttribute("documents", docs);
@@ -1019,7 +1041,8 @@ public class MainController {
         if (user == null) {
             return ResponseEntity.status(401).body(Collections.singletonMap("error", "Unauthorized"));
         }
-        if (!featureAccessService.hasCommanderAccess(user)) {
+        User dbUser = userRepo.findById(user.getId()).orElse(user);
+        if (!featureAccessService.hasCommanderAccess(dbUser)) {
             Map<String, Object> err = new LinkedHashMap<>();
             err.put("error", "UPGRADE_REQUIRED");
             err.put("message", "Automated Bill Scanning requires Commander or Pro Commander tier.");
@@ -1053,11 +1076,23 @@ public class MainController {
 
         User u = (User) s.getAttribute("loggedInUser");
         if (u != null) {
+            User dbUser = userRepo.findById(u.getId()).orElse(u);
+            boolean isPaidCommander = dbUser.isPaidCommander();
+            if (!featureAccessService.hasCommanderAccess(dbUser) && "BILL".equalsIgnoreCase(category)) {
+                return "redirect:/subscription?error=upgrade_required&feature=scanner";
+            }
+            if (!featureAccessService.hasCommanderAccess(dbUser) && "PROJECT".equalsIgnoreCase(category)) {
+                return "redirect:/subscription?error=upgrade_required&feature=project";
+            }
+            if (!isPaidCommander && ("BILL".equalsIgnoreCase(category) || "PROJECT".equalsIgnoreCase(category))) {
+                return "redirect:/digital?error=subscription_required&feature=" + category.toLowerCase();
+            }
+
             if ("BILL".equals(category)) {
                 Double finalAmount = (amount != null) ? amount : 0.0;
 
                 if (file != null && !file.isEmpty() && finalAmount == 0.0) {
-                    if (!featureAccessService.hasCommanderAccess(u)) {
+                    if (!featureAccessService.hasCommanderAccess(dbUser)) {
                         return "redirect:/subscription?error=upgrade_required&feature=scanner";
                     }
                     System.out.println("[SYSTEM] No amount provided. Routing file to Smart OCR Engine...");
@@ -1122,7 +1157,30 @@ public class MainController {
     @PostMapping("/deleteDoc/{id}") public String dd(@PathVariable Long id, HttpSession s) { User u = (User) s.getAttribute("loggedInUser"); if(u!=null) docService.delete(id, u); return "redirect:/digital"; }
     @GetMapping("/deleteDoc/{id}") public String deleteDocSafeRedirect() { return "redirect:/digital"; }
     @PostMapping("/renameDoc") public String renameDoc(@RequestParam("id") Long id, @RequestParam("newName") String newName, HttpSession s) { User u = (User) s.getAttribute("loggedInUser"); if(u!=null) docService.rename(id, newName, u); return "redirect:/digital"; }
-    @GetMapping("/exportBills") public void exportBills(HttpServletResponse response, HttpSession session) { User user = (User) session.getAttribute("loggedInUser"); if (user != null) { if (!featureAccessService.hasCommanderAccess(user)) { try { response.sendRedirect("/subscription?error=upgrade_required&feature=scanner"); } catch (Exception ignored) {} return; } try { List<Document> bills = docRepo.findByUserIdAndCategory(user.getId(), "BILL"); response.setContentType("text/csv"); response.setHeader("Content-Disposition", "attachment; filename=\"My_Bills.csv\""); PrintWriter writer = response.getWriter(); writer.println("Bill Name,Amount,Status,Due Date"); for (Document bill : bills) { writer.printf("%s,%s,%s,%s%n", bill.getFileName(), bill.getAmount(), bill.getStatus(), bill.getDueDate()); } } catch (Exception e) { e.printStackTrace(); } } }
+    @GetMapping("/exportBills") public void exportBills(HttpServletResponse response, HttpSession session) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user != null) {
+            User dbUser = userRepo.findById(user.getId()).orElse(user);
+            if (!dbUser.isPaidCommander()) {
+                try {
+                    response.sendRedirect("/digital?error=subscription_required&feature=bill");
+                } catch (Exception ignored) {}
+                return;
+            }
+            try {
+                List<Document> bills = docRepo.findByUserIdAndCategory(user.getId(), "BILL");
+                response.setContentType("text/csv");
+                response.setHeader("Content-Disposition", "attachment; filename=\"My_Bills.csv\"");
+                PrintWriter writer = response.getWriter();
+                writer.println("Bill Name,Amount,Status,Due Date");
+                for (Document bill : bills) {
+                    writer.printf("%s,%s,%s,%s%n", bill.getFileName(), bill.getAmount(), bill.getStatus(), bill.getDueDate());
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
     @GetMapping("/digital/identity")
     public String identityPage(HttpSession session, Model model) {
         User user = (User) session.getAttribute("loggedInUser");
@@ -1147,7 +1205,9 @@ public class MainController {
             }
         }
         if (user == null) return "redirect:/";
-        boolean isUnlocked = Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
+        String activeModule = (String) session.getAttribute("active_vault_module");
+        boolean isUnlocked = (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked")))
+                && (activeModule == null || "IDENTITY".equals(activeModule));
         if (!isUnlocked) return "redirect:/digital-vault?redirect=/digital/identity";
         Boolean isFake = (Boolean) session.getAttribute("isFakeVault");
         if (isFake != null && isFake) {
@@ -1233,7 +1293,9 @@ public class MainController {
             }
         }
         if (user == null) return "redirect:/";
-        boolean isUnlocked = Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
+        String activeModule = (String) session.getAttribute("active_vault_module");
+        boolean isUnlocked = (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked")))
+                && (activeModule == null || "SECRETS".equals(activeModule));
         if (!isUnlocked) return "redirect:/digital-vault?redirect=/digital/secrets";
         Boolean isFake = (Boolean) session.getAttribute("isFakeVault");
         if (isFake != null && isFake) {

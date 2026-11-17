@@ -63,12 +63,15 @@ public class VaultRoutingAndSecurityTest {
             testUser.setFirstName("Vault");
             testUser.setLastName("Tester");
             testUser.setRole("ROLE_USER");
-            testUser.setSubscriptionTier(SubscriptionTier.PRO_COMMANDER);
-            testUser.setActive(true);
             testUser.setPassword("SecretPass123!");
             testUser.setVaultPassword("VaultMaster999#");
-            userRepo.save(testUser);
         }
+        testUser.setSubscriptionTier(SubscriptionTier.PRO_COMMANDER);
+        testUser.setActive(true);
+        testUser = userRepo.save(testUser);
+
+        cardRepo.deleteAll(cardRepo.findByUserId(testUser.getId()));
+        credRepo.deleteAll(credRepo.findByUserId(testUser.getId()));
 
         SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
         securityContext.setAuthentication(

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -1109,7 +1109,7 @@
       </p>
 
       <form th:action="@{/api/vault/unlock}" method="POST">
-        <input type="hidden" name="redirectUrl" th:value="${param.redirect != null and param.redirect != '' ? param.redirect : (param.folder != null and param.folder != '' and param.folder != 'ALL' ? '/digital?folder=' + param.folder : (currentFolder != null and currentFolder != '' and currentFolder != 'ALL' ? '/digital?folder=' + currentFolder : ''))}">
+        <input type="hidden" name="redirectUrl" th:value="${param.redirect}">
         <input type="hidden" name="folder" th:value="${currentFolder != null ? currentFolder : param.folder}">
         <div class="lock-input-group">
           <i class="fa-solid fa-key lock-input-icon"></i>
@@ -1267,9 +1267,9 @@
             <select name="category" id="catSelect" onchange="checkFormType(this)">
               <option value="GENERAL">General</option>
               <option value="IMAGE">Image</option>
-              <option value="BILL">Bill / Invoice</option>
+              <option value="BILL" th:text="${isPaidCommander} ? 'Bill / Invoice' : 'Bill / Invoice (🔒 Commander)'">Bill / Invoice</option>
               <option value="IDENTITY">ID Document</option>
-              <option value="PROJECT">Code / Project</option>
+              <option value="PROJECT" th:text="${isPaidCommander} ? 'Code / Project' : 'Code / Project (🔒 Commander)'">Code / Project</option>
             </select>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
           </div>
@@ -1327,12 +1327,18 @@
     <!-- Tabs -->
     <nav class="tabs rise" id="tabs">
       <a th:href="@{/digital}" class="tab" th:classappend="${currentFolder == null or currentFolder == 'ALL'} ? 'active'">ALL</a>
-      <a th:href="@{/digital(folder='BILL')}" class="tab" th:classappend="${currentFolder == 'BILL'} ? 'active'">BILLS</a>
+      <a th:if="${isPaidCommander}" th:href="@{/digital(folder='BILL')}" class="tab" th:classappend="${currentFolder == 'BILL'} ? 'active'">BILLS</a>
+      <a th:unless="${isPaidCommander}" href="javascript:void(0)" onclick="showUpgradeModal('Commander', 'Bills &amp; Invoices', 'Bills &amp; Invoice Tracking is locked on the Free Plan. Upgrade to &lt;strong style=\'color: var(--cyan);\'&gt;Commander&lt;/strong&gt; to unlock.')" class="tab" style="opacity: 0.85;">
+        BILLS <span style="font-size: 11px; margin-left: 4px;">🔒</span>
+      </a>
       <a th:href="@{/digital(folder='IMAGE')}" class="tab" th:classappend="${currentFolder == 'IMAGE'} ? 'active'">IMAGES</a>
-      <a th:href="@{/digital(folder='PROJECT')}" class="tab" th:classappend="${currentFolder == 'PROJECT'} ? 'active'">CODE</a>
+      <a th:if="${isPaidCommander}" th:href="@{/digital(folder='PROJECT')}" class="tab" th:classappend="${currentFolder == 'PROJECT'} ? 'active'">CODE</a>
+      <a th:unless="${isPaidCommander}" href="javascript:void(0)" onclick="showUpgradeModal('Commander', 'Code &amp; Projects', 'Code &amp; Project Vault is locked on the Free Plan. Upgrade to &lt;strong style=\'color: var(--cyan);\'&gt;Commander&lt;/strong&gt; to unlock.')" class="tab" style="opacity: 0.85;">
+        CODE <span style="font-size: 11px; margin-left: 4px;">🔒</span>
+      </a>
       <a th:href="@{/digital(folder='IDENTITY')}" class="tab" th:classappend="${currentFolder == 'IDENTITY'} ? 'active'">ID DOCS</a>
       
-      <a th:if="${currentFolder == 'BILL'}" th:href="@{/exportBills}" style="margin-left:auto; display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:var(--green); background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); padding:8px 16px; border-radius:10px;">
+      <a th:if="${currentFolder == 'BILL' and isPaidCommander}" th:href="@{/exportBills}" style="margin-left:auto; display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:var(--green); background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); padding:8px 16px; border-radius:10px;">
           <i class="fa-solid fa-file-csv"></i> EXPORT CSV
       </a>
     </nav>
@@ -4111,13 +4117,18 @@ async function saveTelemetrySeedDirect(event) {
       var fileInput = document.getElementById('real-file');
       var encryptToggleWrap = document.getElementById('encryptionToggleWrapper');
       
-      if (select.value === 'BILL') {
-          if (typeof window._hasCommanderAccess !== 'undefined' && !window._hasCommanderAccess) {
-              showUpgradeModal('Commander', 'Automated Bill Scanning');
-              select.value = 'GENERAL';
-              checkFormType(select);
-              return;
+      if ((select.value === 'BILL' || select.value === 'PROJECT') && !window._isPaidCommander) {
+          const featName = select.value === 'BILL' ? 'Bills & Invoices' : 'Code & Projects';
+          showUpgradeModal('Commander', featName, `<strong>${featName}</strong> is locked on the Free Plan. Upgrade to <strong style="color: var(--cyan);">Commander</strong> to unlock.`);
+          select.value = 'GENERAL';
+          if (typeof showToast === 'function') {
+              showToast('🔒 Commander Plan required for ' + featName, 'warning');
           }
+          checkFormType(select);
+          return;
+      }
+
+      if (select.value === 'BILL') {
           fileSec.style.display = 'flex'; 
           billSec.style.display = 'flex'; 
           encryptToggleWrap.style.display = 'flex';
@@ -4142,7 +4153,7 @@ async function saveTelemetrySeedDirect(event) {
       var ext = file.name.split('.').pop().toLowerCase();
       
       if(['jpg','png','heic','jpeg','webp'].includes(ext)) { 
-          if(catSelect.value !== 'BILL') { catSelect.value = 'IMAGE'; checkFormType(catSelect); }
+          if(catSelect.value !== 'BILL' || !window._isPaidCommander) { catSelect.value = 'IMAGE'; checkFormType(catSelect); }
       }
       
       if (ext === 'heic') {
@@ -4168,8 +4179,14 @@ async function saveTelemetrySeedDirect(event) {
       const fileInput = document.getElementById('real-file');
       if (!fileInput.files || fileInput.files.length === 0) { HTMLFormElement.prototype.submit.call(this); return; }
 
-      const isEncryptionEnabled = document.getElementById('encryptToggle').checked;
       const category = document.getElementById('catSelect').value;
+      if (!window._isPaidCommander && (category === 'BILL' || category === 'PROJECT')) {
+          const featName = category === 'BILL' ? 'Bills & Invoices' : 'Code & Projects';
+          showUpgradeModal('Commander', featName, `<strong>${featName}</strong> is locked on the Free Plan. Upgrade to <strong style="color: var(--cyan);">Commander</strong> to upload.`);
+          return;
+      }
+
+      const isEncryptionEnabled = document.getElementById('encryptToggle').checked;
       const uploadBtn = document.getElementById('upload-btn');
       const confirmBtn = document.getElementById('confirm-btn');
 
@@ -4365,7 +4382,8 @@ async function saveTelemetrySeedDirect(event) {
   });
 
     window._isTrialActive = /*[[${isTrialActive}]]*/ false;
-    window._hasCommanderAccess = /*[[${hasCommanderAccess}]]*/ false;
+    window._isPaidCommander = /*[[${isPaidCommander}]]*/ false;
+    window._hasCommanderAccess = /*[[${isPaidCommander}]]*/ false;
     window._hasProAccess = /*[[${hasProAccess}]]*/ false;
     window._trialDaysRemaining = /*[[${trialDaysRemaining}]]*/ 0;
 
@@ -4379,14 +4397,14 @@ async function saveTelemetrySeedDirect(event) {
         const msgEl = document.getElementById('upgradeModalMessage');
         const tierEl = document.getElementById('upgradeModalTier');
         
-        const requiredTier = tierName || 'Pro Commander';
+        const requiredTier = tierName || 'Commander';
         if (tierEl) tierEl.innerText = requiredTier;
-        if (titleEl) titleEl.innerText = 'Trial Expired';
+        if (titleEl) titleEl.innerText = 'Subscription Required';
         if (msgEl) {
             if (customMsg) {
                 msgEl.innerHTML = customMsg;
             } else {
-                msgEl.innerHTML = `Trial Expired. Upgrade to <strong style="color: var(--cyan);">${requiredTier}</strong> to unlock this feature.`;
+                msgEl.innerHTML = `This feature requires a <strong style="color: var(--cyan);">${requiredTier}</strong> subscription. Upgrade your plan to unlock full access.`;
             }
         }
         modal.classList.add('show');
@@ -4425,7 +4443,7 @@ async function saveTelemetrySeedDirect(event) {
                     const data = await clone.json();
                     if (data && (data.error === 'UPGRADE_REQUIRED' || data.message === 'UPGRADE_REQUIRED')) {
                         const tier = data.requiredTier === 'COMMANDER' ? 'Commander' : 'Pro Commander';
-                        showUpgradeModal(tier, null, `Trial Expired. Upgrade to <strong style="color: var(--cyan);">${tier}</strong> to unlock this feature.`);
+                        showUpgradeModal(tier, null, `Upgrade to <strong style="color: var(--cyan);">${tier}</strong> to unlock this feature.`);
                     }
                 } catch (e) {}
             }
@@ -4435,10 +4453,11 @@ async function saveTelemetrySeedDirect(event) {
 
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('error') === 'upgrade_required') {
-        const feat = params.get('feature');
-        const tier = (feat === 'scanner' || feat === 'bill') ? 'Commander' : 'Pro Commander';
-        showUpgradeModal(tier, feat);
+      if (params.get('error') === 'upgrade_required' || params.get('error') === 'subscription_required') {
+        const feat = params.get('feature') || 'Commander';
+        const tier = (feat === 'scanner' || feat === 'bill' || feat === 'project') ? 'Commander' : 'Pro Commander';
+        const featName = feat === 'bill' ? 'Bills & Invoices' : (feat === 'project' ? 'Code & Projects' : feat);
+        showUpgradeModal(tier, feat, `The <strong>${featName}</strong> feature requires a Commander tier subscription. Upgrade to unlock it.`);
       }
       if (params.get('audit') === 'true') {
         if (!window._hasProAccess) {
