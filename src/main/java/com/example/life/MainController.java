@@ -1076,6 +1076,11 @@ public class MainController {
 
         User u = (User) s.getAttribute("loggedInUser");
         if (u != null) {
+            // Keep vault session unlocked during file upload
+            s.setAttribute("vaultUnlocked", true);
+            s.setAttribute("vault_unlocked", true);
+            s.setAttribute("active_vault_module", "FILES");
+
             User dbUser = userRepo.findById(u.getId()).orElse(u);
             boolean isPaidCommander = dbUser.isPaidCommander();
             if (!featureAccessService.hasCommanderAccess(dbUser) && "BILL".equalsIgnoreCase(category)) {
@@ -1085,7 +1090,7 @@ public class MainController {
                 return "redirect:/subscription?error=upgrade_required&feature=project";
             }
             if (!isPaidCommander && ("BILL".equalsIgnoreCase(category) || "PROJECT".equalsIgnoreCase(category))) {
-                return "redirect:/digital?error=subscription_required&feature=" + category.toLowerCase();
+                return "redirect:/digital-vault-dashboard?error=subscription_required&feature=" + category.toLowerCase();
             }
 
             if ("BILL".equals(category)) {
@@ -1151,12 +1156,12 @@ public class MainController {
                 docRepo.save(doc);
             }
         }
-        return "redirect:/digital";
+        return "redirect:/digital-vault-dashboard";
     }
 
-    @PostMapping("/deleteDoc/{id}") public String dd(@PathVariable Long id, HttpSession s) { User u = (User) s.getAttribute("loggedInUser"); if(u!=null) docService.delete(id, u); return "redirect:/digital"; }
-    @GetMapping("/deleteDoc/{id}") public String deleteDocSafeRedirect() { return "redirect:/digital"; }
-    @PostMapping("/renameDoc") public String renameDoc(@RequestParam("id") Long id, @RequestParam("newName") String newName, HttpSession s) { User u = (User) s.getAttribute("loggedInUser"); if(u!=null) docService.rename(id, newName, u); return "redirect:/digital"; }
+    @PostMapping("/deleteDoc/{id}") public String dd(@PathVariable Long id, HttpSession s) { User u = (User) s.getAttribute("loggedInUser"); if(u!=null) { s.setAttribute("vaultUnlocked", true); s.setAttribute("vault_unlocked", true); s.setAttribute("active_vault_module", "FILES"); docService.delete(id, u); } return "redirect:/digital-vault-dashboard"; }
+    @GetMapping("/deleteDoc/{id}") public String deleteDocSafeRedirect() { return "redirect:/digital-vault-dashboard"; }
+    @PostMapping("/renameDoc") public String renameDoc(@RequestParam("id") Long id, @RequestParam("newName") String newName, HttpSession s) { User u = (User) s.getAttribute("loggedInUser"); if(u!=null) { s.setAttribute("vaultUnlocked", true); s.setAttribute("vault_unlocked", true); s.setAttribute("active_vault_module", "FILES"); docService.rename(id, newName, u); } return "redirect:/digital-vault-dashboard"; }
     @GetMapping("/exportBills") public void exportBills(HttpServletResponse response, HttpSession session) {
         User user = (User) session.getAttribute("loggedInUser");
         if (user != null) {
@@ -1589,6 +1594,18 @@ public class MainController {
 
         User savedUser = userRepo.save(dbUser);
         session.setAttribute("loggedInUser", savedUser);
+
+        // Preserve unlocked vault state across profile updates
+        Boolean wasVaultUnlocked = Boolean.TRUE.equals(session.getAttribute("vaultUnlocked"))
+                || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"));
+        if (wasVaultUnlocked) {
+            session.setAttribute("vaultUnlocked", true);
+            session.setAttribute("vault_unlocked", true);
+            session.setAttribute("active_vault_module", "FILES");
+            if (redirect != null && (redirect.equals("/digital-vault") || redirect.equals("/digital") || redirect.startsWith("/digital?"))) {
+                return "redirect:/digital-vault-dashboard";
+            }
+        }
 
         if (redirect != null && !redirect.isBlank() && redirect.startsWith("/")) {
             return "redirect:" + redirect;
