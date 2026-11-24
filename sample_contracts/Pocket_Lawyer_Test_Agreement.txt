@@ -1,0 +1,77 @@
+INDEPENDENT FREELANCE WEB DEVELOPMENT & DESIGN AGREEMENT
+
+This Freelance Services Agreement ("Agreement") is made and entered into as of November 25, 2026 ("Effective Date"), by and between:
+
+CLIENT:
+TechnoVibe Media Solutions Pvt. Ltd., a company incorporated under the Companies Act, having its registered office at Cyber Heights, SG Highway, Ahmedabad, Gujarat - 380054, India (hereinafter referred to as the "Client")
+AND
+DEVELOPER:
+Venisha Raval, an independent software developer and web consultant residing at Ahmedabad, Gujarat, India (hereinafter referred to as the "Developer").
+
+--------------------------------------------------------------------------------
+1. SCOPE OF SERVICES
+The Developer agrees to design, develop, and deploy a responsive web portal and customer dashboard as mutually agreed in the initial technical brief. The Developer shall provide weekly code commits and progress demonstrations.
+
+--------------------------------------------------------------------------------
+2. PROJECT TIMELINE & MILESTONES
+The term of this project shall be three (3) months, commencing on November 25, 2026, and concluding on February 25, 2027.
+- Milestone 1: Responsive UI/UX Architecture & Prototype (Due: Dec 15, 2026)
+- Milestone 2: Backend API Integration & Database Setup (Due: Jan 15, 2027)
+- Milestone 3: End-to-End Testing & Production Deployment (Due: Feb 25, 2027)
+
+--------------------------------------------------------------------------------
+3. FEES & COMPENSATION
+The Client agrees to pay the Developer a total project fee of INR 85,000 (Indian Rupees Eighty-Five Thousand only), payable as follows:
+- 30% Advance upon execution of this Agreement (INR 25,500)
+- 40% upon completion of Milestone 2 (INR 34,000)
+- 30% upon final launch and delivery (INR 25,500)
+
+--------------------------------------------------------------------------------
+4. PAYMENT DISBURSEMENT & WITHHOLDING (RISK CLAUSE)
+Invoices submitted by the Developer shall be paid within 30 days. However, the Client reserves the unilateral right to withhold any payment for up to ninety (90) days without interest, and may unilaterally deduct up to 25% of the total invoice value if the Client subjectively determines that the aesthetic visual appearance does not satisfy executive expectations.
+
+--------------------------------------------------------------------------------
+5. CONFIDENTIALITY
+Both parties agree to protect and maintain confidential all trade secrets, client data, server credentials, and proprietary algorithms disclosed during the performance of this Agreement for a period of two (2) years.
+
+--------------------------------------------------------------------------------
+6. INTELLECTUAL PROPERTY & CODE OWNERSHIP (RISK CLAUSE)
+All intellectual property rights, copyrights, patents, source code, database schemas, and visual assets created by the Developer under this Agreement shall vest exclusively and immediately in the Client upon generation, regardless of whether final payment has been disbursed to the Developer.
+
+--------------------------------------------------------------------------------
+7. INDEPENDENT CONTRACTOR STATUS
+The relationship between the Client and the Developer is strictly that of an independent contractor. Nothing in this Agreement shall create any partnership, joint venture, agency, or employee relationship.
+
+--------------------------------------------------------------------------------
+8. UNILATERAL INDEMNIFICATION & UNCAPPED LIABILITY (RISK CLAUSE)
+The Developer agrees to indemnify, defend, and hold harmless the Client, its officers, directors, and affiliates from and against any and all claims, losses, liabilities, costs, and damages (including direct, indirect, special, and consequential damages) arising out of or related to the software deliverables, with no monetary limit or cap on liability. The Client's maximum cumulative liability under this Agreement shall never exceed INR 1,000.
+
+--------------------------------------------------------------------------------
+9. WARRANTIES & DISCLAIMERS
+The Developer warrants that the code delivered shall be original and will not infringe upon third-party intellectual property rights. The software is otherwise delivered "as is" upon final client sign-off.
+
+--------------------------------------------------------------------------------
+10. POST-TERMINATION NON-COMPETE RESTRICTION (RISK CLAUSE)
+The Developer expressly covenants that for a period of twenty-four (24) months following termination or completion of this Agreement, the Developer shall not directly or indirectly engage in, perform web development or consulting services for, or associate with any other entity operating within the information technology, media, or web applications sector anywhere across India.
+
+--------------------------------------------------------------------------------
+11. TERMINATION & CANCELLATION (RISK CLAUSE)
+The Client may terminate this Agreement at any time, with or without cause, immediately upon twenty-four (24) hours written email notice to the Developer, without obligation to compensate for unbilled or work-in-progress hours. The Developer may only terminate this Agreement for material breach upon providing sixty (60) days advance formal written notice.
+
+--------------------------------------------------------------------------------
+12. GOVERNING LAW & JURISDICTION
+This Agreement shall be governed by, construed, and enforced in accordance with the laws of the Republic of India, specifically governed by the Indian Contract Act, 1872. The competent courts in Ahmedabad, Gujarat, India shall have exclusive jurisdiction over all disputes arising under this Agreement.
+
+--------------------------------------------------------------------------------
+IN WITNESS WHEREOF, the parties hereto have executed this Agreement as of the Effective Date.
+
+CLIENT:
+TechnoVibe Media Solutions Pvt. Ltd.
+Authorized Signatory: _________________________
+Date: November 25, 2026
+
+DEVELOPER:
+Venisha Raval
+Independent Software Developer
+Authorized Signatory: _________________________
+Date: November 25, 2026
