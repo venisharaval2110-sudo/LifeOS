@@ -29,7 +29,7 @@ public class LegalContractAgentService {
     @Value("${openai.api.url:https://generativelanguage.googleapis.com/v1beta/openai}")
     private String openAiApiUrl;
 
-    @Value("${openai.model:gemini-3-flash-preview}")
+    @Value("${openai.model:gemini-3.5-flash-lite}")
     private String openAiModel;
 
     private String getApiUrl(String path) {

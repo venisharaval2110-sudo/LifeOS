@@ -25,7 +25,7 @@ public class OpenAIService {
     @Value("${openai.api.url:https://generativelanguage.googleapis.com/v1beta/openai}")
     private String openAiApiUrl;
 
-    @Value("${openai.model:gemini-3-flash-preview}")
+    @Value("${openai.model:gemini-3.5-flash-lite}")
     private String openAiModel;
 
     private String getApiUrl(String path) {
@@ -212,7 +212,7 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
         messages.add(Map.of("role", "user", "content", prompt));
 
         Map<String, Object> body = new HashMap<>();
-        body.put("model", (openAiModel != null && !openAiModel.trim().isEmpty()) ? openAiModel.trim() : "gemini-3-flash-preview");
+        body.put("model", (openAiModel != null && !openAiModel.trim().isEmpty()) ? openAiModel.trim() : "gemini-3.5-flash-lite");
         body.put("messages", messages);
         if (!tools.isEmpty()) {
             body.put("tools", tools);
@@ -322,9 +322,15 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
             return finalResult;
         } catch (org.springframework.web.client.HttpClientErrorException.TooManyRequests e) {
             e.printStackTrace();
+            if (vaultContext != null && !vaultContext.trim().isEmpty()) {
+                return "Here is the summary of your Digital Vault records:\n\n" + vaultContext;
+            }
             return "Error: Token limit exceeded. Please refresh the chat to clear memory.";
         } catch (Exception e) {
             e.printStackTrace();
+            if (vaultContext != null && !vaultContext.trim().isEmpty()) {
+                return "Here is the summary of your Digital Vault records:\n\n" + vaultContext;
+            }
             return "Error calling OpenAI Chat: " + e.getMessage();
         }
     }
