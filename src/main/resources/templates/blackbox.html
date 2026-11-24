@@ -894,11 +894,21 @@
             dot = document.getElementById('consentDot');
             vaultToggleWrapper = document.getElementById('vaultConsentToggleWrapper');
             
-            // Ensure initially OFF on page load
-            if (aiConsentToggle) {
-                aiConsentToggle.checked = false;
-            }
-            updateToggleUI(false);
+            // Check if vault is already unlocked in this session
+            fetch('/api/nexus/vault-status')
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.unlocked) {
+                        if (aiConsentToggle) aiConsentToggle.checked = true;
+                        updateToggleUI(true);
+                    } else {
+                        if (aiConsentToggle) aiConsentToggle.checked = false;
+                        updateToggleUI(false);
+                    }
+                })
+                .catch(() => {
+                    updateToggleUI(false);
+                });
             
             if (vaultToggleWrapper) {
                 vaultToggleWrapper.addEventListener('click', function(e) {
@@ -1628,6 +1638,29 @@
                             window.audioElement = ae;
                             document.getElementById('stopSpeakingButton').style.display = 'inline-flex';
                             ae.onended = () => { document.getElementById('stopSpeakingButton').style.display = 'none'; };
+                        }
+                    } else if (wantsVoice && 'speechSynthesis' in window) {
+                        let spokenText = (data.response || '').replace(/<[^>]*>/g, '').replace(/[*_#`~]/g, '').trim();
+                        if (spokenText.includes('|||TTS|||')) {
+                            spokenText = spokenText.split('|||TTS|||')[1].trim();
+                        }
+                        if (spokenText) {
+                            try {
+                                window.speechSynthesis.cancel();
+                                const utterance = new SpeechSynthesisUtterance(spokenText);
+                                if (/[\u0A80-\u0AFF]/.test(spokenText)) {
+                                    utterance.lang = 'gu-IN';
+                                } else if (/[\u0900-\u097F]/.test(spokenText)) {
+                                    utterance.lang = 'hi-IN';
+                                } else {
+                                    utterance.lang = 'en-US';
+                                }
+                                const stopSpeakingBtn = document.getElementById('stopSpeakingButton');
+                                if (stopSpeakingBtn) stopSpeakingBtn.style.display = 'inline-flex';
+                                utterance.onend = () => { if (stopSpeakingBtn) stopSpeakingBtn.style.display = 'none'; };
+                                utterance.onerror = () => { if (stopSpeakingBtn) stopSpeakingBtn.style.display = 'none'; };
+                                window.speechSynthesis.speak(utterance);
+                            } catch(e) {}
                         }
                     }
                 }

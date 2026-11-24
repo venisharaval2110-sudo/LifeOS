@@ -78,26 +78,37 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
         String url = getApiUrl("/chat/completions");
         
         StringBuilder promptBuilder = new StringBuilder();
-        promptBuilder.append("You are Synapse, the exclusive AI assistant for LifeOS. You have full knowledge of LifeOS features: Digital Vault (Bills, Images, Docs, Code), Identity Matrix, Credentials, Subscriptions, and Physical Assets. STRICT RULE: You MUST ONLY answer questions related to the user's LifeOS data or LifeOS features. If the user asks about general knowledge, coding, history, or ANYTHING outside of LifeOS, you MUST reply EXACTLY with this message: \"I am Synapse, your LifeOS assistant. I am specifically trained to help you manage your Digital Vault, Identity, and Assets within this platform. I cannot answer outside queries.\" Do not apologize or add extra text.\n\n");
+        promptBuilder.append("You are Synapse, the exclusive AI assistant for LifeOS. You have full knowledge of LifeOS features: Digital Vault (Bills, Images, Docs, Code), Identity Matrix, Credentials, Subscriptions, and Physical Assets.\n\n");
+        
+        promptBuilder.append("MULTILINGUAL INTELLIGENCE (CRITICAL):\n");
+        promptBuilder.append("You are completely fluent in Gujarati (ગુજરાતી), Hindi (हिन्दी), and English.\n");
+        promptBuilder.append("1. ALWAYS reply in the EXACT language used by the user! If the user asks or speaks in Gujarati (e.g. 'મારું ગેસનું બિલ કેટલું છે?' or 'મારા બિલ્સ બતાવો'), you MUST respond warmly and accurately in Gujarati.\n");
+        promptBuilder.append("2. If the user asks in Hindi, reply in Hindi.\n");
+        promptBuilder.append("3. If the user asks in English, reply in English.\n");
+        promptBuilder.append("4. If the user asks in mixed Gujarati-English (Gujlish), reply in natural Gujarati or English matching their phrasing.\n\n");
+        
+        promptBuilder.append("STRICT SCOPE RULE:\n");
+        promptBuilder.append("You MUST ONLY answer questions related to the user's LifeOS data, personal vault, dashboard, wellness, career, or LifeOS features. If the user asks about general world facts, politics, coding, history, or anything outside of LifeOS, politely inform them in their own language (Gujarati, Hindi, or English) that you are LifeOS Synapse assistant, specifically designed to help them manage their LifeOS Vault, Identity, and Personal Records, and cannot answer outside queries.\n\n");
+        
         promptBuilder.append("LifeOS 2.0 is an advanced personal operating system featuring:\n");
         promptBuilder.append("- Digital Vault: Securely stores credentials, passwords, bills, physical assets, subscriptions, identity cards, and legal contracts/agreements.\n");
         promptBuilder.append("- Dashboard: Overview of user's life.\n");
         promptBuilder.append("- Mental Health & Wellness: Tracking journals and logs.\n");
         promptBuilder.append("- Career Roadmap: Managing career goals.\n");
         promptBuilder.append("- LifeOS Synapse (You): Voice, Vision, and Text capabilities.\n\n");
-        promptBuilder.append("CRITICAL INSTRUCTION: DO NOT list or summarize all features of LifeOS 2.0 unless the user EXPLICITLY asks 'what are the features' or 'how does this website work'. If they ask about one specific feature (e.g. Digital Vault), ONLY talk about that feature. Do not offer unprompted summaries of the entire system.\n\n");
+        promptBuilder.append("CRITICAL INSTRUCTION: DO NOT list or summarize all features of LifeOS 2.0 unless the user EXPLICITLY asks 'what are the features' or 'how does this website work'. If they ask about one specific feature (e.g. Digital Vault or Gas bill), ONLY talk about that feature. Do not offer unprompted summaries of the entire system.\n\n");
         
         promptBuilder.append("VAULT ACCESS RULE (CRITICAL):\n");
         boolean isVaultUnlockedInSession = session != null && (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked")));
-        boolean effectiveVaultAccess = vaultAccessGranted && isVaultUnlockedInSession;
+        boolean effectiveVaultAccess = vaultAccessGranted || isVaultUnlockedInSession;
         if (effectiveVaultAccess) {
             promptBuilder.append("Vault Access is ON. You may answer questions about the user's personal data using the context provided below.\n");
-                                    promptBuilder.append("--- START VAULT DATA ---\n");
+            promptBuilder.append("--- START VAULT DATA ---\n");
             promptBuilder.append(vaultContext != null ? vaultContext : "No vault data found.");
             promptBuilder.append("\n--- END VAULT DATA ---\n\n");
             promptBuilder.append("You ALSO have access to tools that can fetch fresh database information or perform actions. If asked to add an identity card or fetch real-time active subscriptions/bills, use the provided tools.\n");
         } else {
-            promptBuilder.append("Vault Access is OFF. If the user asks ANY question about their personal data (passwords, bills, subscriptions, IDs, assets, etc.) or requests to execute tools that read/modify personal data, you MUST refuse and inform them that Direct Digital Vault querying and personal data retrieval requires an active Commander or Pro Commander plan, and Vault Access turned on in the header.\n\n");
+            promptBuilder.append("Vault Access is OFF. If the user asks ANY question about their personal data (passwords, bills, gas bill, subscriptions, IDs, assets, etc.) or requests to execute tools that read/modify personal data, inform them in the language they used (English or Gujarati) that querying personal vault data requires Vault Access turned on in the header. (In English: 'Direct Digital Vault querying and personal data retrieval requires an active Commander or Pro Commander plan, and Vault Access turned on in the header.' / In Gujarati: 'તમારા પર્સનલ બિલ્સ કે વોલ્ટ ડેટા જોવા માટે કૃપા કરીને ઉપર હેડરમાં Vault Access ટોગલ ON કરો.')\n\n");
         }
         
         promptBuilder.append("Your response length MUST depend dynamically on BOTH the selected mode and the complexity of the user's question.\n");
@@ -547,32 +558,91 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
     }
 
     public String transcribeAudio(byte[] audioBytes, String filename) {
-        String url = getApiUrl("/audio/transcriptions");
+        if (apiKey == null || apiKey.trim().isEmpty() || audioBytes == null || audioBytes.length == 0) {
+            return "";
+        }
         
+        // If Google Gemini API is configured
+        if ((openAiApiUrl != null && openAiApiUrl.contains("googleapis.com")) || apiKey.startsWith("AQ.")) {
+            try {
+                String geminiModel = (openAiModel != null && !openAiModel.trim().isEmpty()) ? openAiModel.trim() : "gemini-3.5-flash-lite";
+                String geminiUrl = "https://generativelanguage.googleapis.com/v1beta/models/" + geminiModel + ":generateContent?key=" + apiKey;
+                String mimeType = "audio/webm";
+                if (filename != null && filename.toLowerCase().endsWith(".mp4")) {
+                    mimeType = "audio/mp4";
+                } else if (filename != null && (filename.toLowerCase().endsWith(".wav") || filename.toLowerCase().endsWith(".wave"))) {
+                    mimeType = "audio/wav";
+                } else if (filename != null && filename.toLowerCase().endsWith(".mp3")) {
+                    mimeType = "audio/mp3";
+                } else if (filename != null && filename.toLowerCase().endsWith(".ogg")) {
+                    mimeType = "audio/ogg";
+                }
+                
+                String base64Audio = Base64.getEncoder().encodeToString(audioBytes);
+                Map<String, Object> textPart = Map.of(
+                    "text", "Transcribe this audio recording verbatim. Automatically detect if it is spoken in Gujarati, Hindi, or English, and output ONLY the exact transcribed text in that language without any quotes, notes, or extra commentary."
+                );
+                Map<String, Object> audioPart = Map.of(
+                    "inline_data", Map.of(
+                        "mime_type", mimeType,
+                        "data", base64Audio
+                    )
+                );
+                
+                Map<String, Object> reqBody = Map.of(
+                    "contents", List.of(
+                        Map.of("parts", List.of(textPart, audioPart))
+                    )
+                );
+                
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                
+                ResponseEntity<Map> response = restTemplate.postForEntity(geminiUrl, new HttpEntity<>(reqBody, headers), Map.class);
+                if (response.getBody() != null) {
+                    List<Map<String, Object>> candidates = (List<Map<String, Object>>) response.getBody().get("candidates");
+                    if (candidates != null && !candidates.isEmpty()) {
+                        Map<String, Object> content = (Map<String, Object>) candidates.get(0).get("content");
+                        if (content != null) {
+                            List<Map<String, Object>> parts = (List<Map<String, Object>>) content.get("parts");
+                            if (parts != null && !parts.isEmpty()) {
+                                String text = (String) parts.get(0).get("text");
+                                if (text != null && !text.trim().isEmpty()) {
+                                    return text.trim();
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                System.err.println("[OpenAIService] Gemini audio transcription error: " + ex.getMessage());
+            }
+            return "";
+        }
+        
+        // Standard OpenAI Whisper API fallback:
+        String url = getApiUrl("/audio/transcriptions");
         HttpHeaders headers = new HttpHeaders();
         headers.set("Authorization", "Bearer " + apiKey);
         headers.setContentType(MediaType.MULTIPART_FORM_DATA);
 
         org.springframework.util.LinkedMultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
-        
         org.springframework.core.io.ByteArrayResource resource = new org.springframework.core.io.ByteArrayResource(audioBytes) {
             @Override
             public String getFilename() {
-                return filename;
+                return filename != null ? filename : "voice.webm";
             }
         };
-        
         body.add("file", resource);
         body.add("model", "whisper-1");
 
         HttpEntity<org.springframework.util.LinkedMultiValueMap<String, Object>> entity = new HttpEntity<>(body, headers);
-        
         try {
             ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
-            return (String) response.getBody().get("text");
+            return response.getBody() != null ? (String) response.getBody().get("text") : "";
         } catch (Exception e) {
-            e.printStackTrace();
-            return null;
+            System.err.println("[OpenAIService] Whisper transcription error: " + e.getMessage());
+            return "";
         }
     }
 

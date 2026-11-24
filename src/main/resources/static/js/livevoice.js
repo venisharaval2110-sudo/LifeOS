@@ -85,15 +85,24 @@ function startFallbackVoice() {
         
         try {
             const res = await fetch('/api/nexus/voice', { method: 'POST', body: formData });
-            const data = await res.json();
-            
-                                    if (data.transcript) {
-                promptInput.value = data.transcript;
-                // Add flag to indicate next send should receive a voice reply
-                window.voiceReplyExpected = true;
+            if (res.ok) {
+                const data = await res.json();
+                if (data.transcript && data.transcript.trim().length > 0) {
+                    promptInput.value = data.transcript.trim();
+                    window.voiceReplyExpected = true;
+                } else if (promptInput.value && promptInput.value.trim().length > 0) {
+                    window.voiceReplyExpected = true;
+                }
+            } else {
+                if (promptInput.value && promptInput.value.trim().length > 0) {
+                    window.voiceReplyExpected = true;
+                }
             }
         } catch (err) {
-            console.error("Fallback processing failed:", err);
+            console.error("Voice processing fallback:", err);
+            if (promptInput.value && promptInput.value.trim().length > 0) {
+                window.voiceReplyExpected = true;
+            }
         } finally {
             promptInput.placeholder = "Ask anything...";
         }

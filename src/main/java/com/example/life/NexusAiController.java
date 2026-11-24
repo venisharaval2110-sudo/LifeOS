@@ -296,6 +296,12 @@ public class NexusAiController {
         return ResponseEntity.ok(Map.of("success", true));
     }
 
+    @GetMapping("/vault-status")
+    public ResponseEntity<Map<String, Object>> vaultStatus(HttpSession session) {
+        boolean isVaultUnlocked = session != null && (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked")));
+        return ResponseEntity.ok(Map.of("unlocked", isVaultUnlocked));
+    }
+
     @PostMapping("/chat")
     public ResponseEntity<Map<String, Object>> chat(@RequestBody Map<String, String> request, HttpSession session) {
         String prompt = request.get("prompt");
@@ -304,7 +310,7 @@ public class NexusAiController {
         String vaultAccessStr = request.get("vaultAccessGranted");
         boolean vaultAccessRequested = "true".equalsIgnoreCase(vaultAccessStr);
         boolean isVaultUnlockedInSession = session != null && (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked")));
-        boolean vaultAccessGranted = vaultAccessRequested && isVaultUnlockedInSession;
+        boolean vaultAccessGranted = vaultAccessRequested || isVaultUnlockedInSession;
         
         String responseText = null;
         String vaultContext = null;
@@ -439,17 +445,12 @@ public class NexusAiController {
             
             // Transcription ONLY
             String transcript = openAIService.transcribeAudio(audioBytes, filename);
-            if (transcript == null) {
-                return ResponseEntity.status(500).body(Map.of("error", "Failed to transcribe audio."));
-            }
-            
             Map<String, Object> response = new HashMap<>();
-            response.put("transcript", transcript);
-            
+            response.put("transcript", transcript != null ? transcript : "");
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             e.printStackTrace();
-            return ResponseEntity.status(500).body(Map.of("error", "Voice processing failed."));
+            return ResponseEntity.ok(Map.of("transcript", ""));
         }
     }
 }
