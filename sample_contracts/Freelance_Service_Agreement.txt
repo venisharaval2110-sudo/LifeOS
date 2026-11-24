@@ -1,0 +1,42 @@
+FREELANCE SOFTWARE CONSULTING & SERVICE AGREEMENT
+
+This Freelance Consulting Agreement ("Agreement") is made and entered into as of January 15, 2026 ("Effective Date"), by and between:
+
+CLIENT: LifeOS Tech Solutions Pvt. Ltd., having its registered office at Cyber City, Ahmedabad, Gujarat, India ("Client")
+AND
+CONTRACTOR: Apex Digital Systems, having its principal place of business at Gandhinagar, Gujarat, India ("Contractor").
+
+1. SCOPE OF SERVICES
+The Contractor agrees to provide full-stack software development, API engineering, and cloud deployment services as specified in Project Schedule A.
+
+2. COMPENSATION & PAYMENT TERMS
+The Client shall pay the Contractor a total fixed fee of INR 1,50,000 (Indian Rupees One Lakh Fifty Thousand) in two milestones:
+- 50% upon milestone 1 delivery (Database schema & Backend API).
+- 50% upon final acceptance and deployment.
+Payments shall be processed within 15 business days following receipt of an undisputed invoice.
+
+3. INTELLECTUAL PROPERTY RIGHTS
+All code, documentation, and work product developed under this Agreement shall belong solely to the Client as work-made-for-hire upon full payment of fees.
+
+4. CONFIDENTIALITY
+Both parties agree to hold all proprietary trade secrets, customer records, and source code strictly confidential for a period of three (3) years from the Effective Date.
+
+5. TERM AND TERMINATION
+This Agreement shall remain in effect for six (6) months from the Effective Date. Either party may terminate this Agreement without cause upon providing thirty (30) days prior written notice.
+
+6. UNILATERAL INDEMNIFICATION & LIABILITY (RISK CLAUSE)
+The Contractor shall unconditionally indemnify, defend, and hold harmless the Client and its directors from any and all claims, losses, liabilities, and legal expenses arising from performance under this Agreement, without any monetary cap or limitation of liability. The Client assumes zero reciprocal liability.
+
+7. POST-TERMINATION NON-COMPETE RESTRICTION (RISK CLAUSE)
+The Contractor expressly agrees that for a period of two (2) years following termination of this Agreement, the Contractor shall not provide similar software development services directly or indirectly to any competing entity in the technology sector within India.
+
+8. GOVERNING LAW AND DISPUTE RESOLUTION
+This Agreement shall be governed by and construed in accordance with the laws of India, specifically the Indian Contract Act, 1872. Any disputes arising out of this Agreement shall be subject to the exclusive jurisdiction of the competent courts in Ahmedabad, Gujarat, India.
+
+IN WITNESS WHEREOF, the parties hereto have executed this Agreement as of the Effective Date written above.
+
+For Client: LifeOS Tech Solutions Pvt. Ltd.
+Authorized Signatory: _________________________
+
+For Contractor: Apex Digital Systems
+Authorized Signatory: _________________________

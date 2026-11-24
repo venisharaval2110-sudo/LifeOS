@@ -87,6 +87,10 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
         promptBuilder.append("3. If the user asks in English, reply in English.\n");
         promptBuilder.append("4. If the user asks in mixed Gujarati-English (Gujlish), reply in natural Gujarati or English matching their phrasing.\n\n");
         
+        promptBuilder.append("NATURAL HUMAN CONVERSATION & PRONUNCIATION RULE (CRITICAL):\n");
+        promptBuilder.append("- NEVER write duplicate words or bilingual translations in parentheses! For example, NEVER write 'Passport (पासपोर्ट)' or 'Passport (પાસપોર્ટ)' or 'Licence (लाइसेंस)' or 'College ID (कॉलेज आईडी)'. Choose ONE clean word in the user's language (e.g. just write 'Passport' or 'પાસપોર્ટ' or 'Licence'), so text-to-speech speaks smoothly without repeating words.\n");
+        promptBuilder.append("- When reading ID cards, bills, or numbers, format them like a natural human speaking (e.g. 'Sachin Raval: Passport number 1234-5678-2345, Expiry date 28 July 2026') with clear spacing.\n\n");
+        
         promptBuilder.append("STRICT SCOPE RULE:\n");
         promptBuilder.append("You MUST ONLY answer questions related to the user's LifeOS data, personal vault, dashboard, wellness, career, or LifeOS features. If the user asks about general world facts, politics, coding, history, or anything outside of LifeOS, politely inform them in their own language (Gujarati, Hindi, or English) that you are LifeOS Synapse assistant, specifically designed to help them manage their LifeOS Vault, Identity, and Personal Records, and cannot answer outside queries.\n\n");
         

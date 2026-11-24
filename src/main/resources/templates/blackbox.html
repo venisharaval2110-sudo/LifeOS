@@ -1647,7 +1647,20 @@
                         if (spokenText) {
                             try {
                                 window.speechSynthesis.cancel();
+                                // 1. Remove duplicate bilingual translations in brackets, e.g. "Passport (पासपोर्ट)" or "Passport (પાસપોર્ટ)"
+                                spokenText = spokenText.replace(/([A-Za-z]+)\s*\([\u0900-\u0DFF\s]+\)/g, '$1');
+                                spokenText = spokenText.replace(/([\u0900-\u0DFF]+)\s*\([A-Za-z\s]+\)/g, '$1');
+                                // 2. Replace pipe separators with commas for human-like breathing pauses
+                                spokenText = spokenText.replace(/\s*\|\s*/g, ', ');
+                                // 3. Replace colons after headers with commas for natural pause before reading numbers
+                                spokenText = spokenText.replace(/:\s*/g, ', ');
+                                // 4. Clean leading bullet markers
+                                spokenText = spokenText.replace(/^[\s*-]+/gm, '');
+
                                 const utterance = new SpeechSynthesisUtterance(spokenText);
+                                utterance.rate = 0.92; // Natural, relaxed conversational pace
+                                utterance.pitch = 1.0;
+
                                 if (/[\u0A80-\u0AFF]/.test(spokenText)) {
                                     utterance.lang = 'gu-IN';
                                 } else if (/[\u0900-\u097F]/.test(spokenText)) {
