@@ -22,6 +22,20 @@ public class OpenAIService {
     @Value("${openai.api.key}")
     private String apiKey;
 
+    @Value("${openai.api.url:https://api.openai.com/v1}")
+    private String openAiApiUrl;
+
+    @Value("${openai.model:gpt-4o}")
+    private String openAiModel;
+
+    private String getApiUrl(String path) {
+        String base = (openAiApiUrl != null && !openAiApiUrl.trim().isEmpty()) ? openAiApiUrl.trim() : "https://api.openai.com/v1";
+        if (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        return base + (path.startsWith("/") ? path : "/" + path);
+    }
+
     private final RestTemplate restTemplate;
 
     public OpenAIService() {
@@ -61,7 +75,7 @@ public class OpenAIService {
         return sb.toString();
     }
 public String chatCompletion(String prompt, String mode, boolean isVoiceReply, String vaultContext, boolean vaultAccessGranted, Long userId, List<Map<String, String>> history, HttpSession session) {
-        String url = "https://api.openai.com/v1/chat/completions";
+        String url = getApiUrl("/chat/completions");
         
         StringBuilder promptBuilder = new StringBuilder();
         promptBuilder.append("You are Synapse, the exclusive AI assistant for LifeOS. You have full knowledge of LifeOS features: Digital Vault (Bills, Images, Docs, Code), Identity Matrix, Credentials, Subscriptions, and Physical Assets. STRICT RULE: You MUST ONLY answer questions related to the user's LifeOS data or LifeOS features. If the user asks about general knowledge, coding, history, or ANYTHING outside of LifeOS, you MUST reply EXACTLY with this message: \"I am Synapse, your LifeOS assistant. I am specifically trained to help you manage your Digital Vault, Identity, and Assets within this platform. I cannot answer outside queries.\" Do not apologize or add extra text.\n\n");
@@ -190,7 +204,7 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
         messages.add(Map.of("role", "user", "content", prompt));
 
         Map<String, Object> body = new HashMap<>();
-        body.put("model", "gpt-4o");
+        body.put("model", (openAiModel != null && !openAiModel.trim().isEmpty()) ? openAiModel.trim() : "gpt-4o");
         body.put("messages", messages);
         body.put("tools", tools);
 
@@ -406,7 +420,7 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
     }
 
         public String analyzeImage(String text, String base64Image) {
-        String url = "https://api.openai.com/v1/chat/completions";
+        String url = getApiUrl("/chat/completions");
         
         String imageUrl = base64Image.startsWith("data:image") ? base64Image : "data:image/jpeg;base64," + base64Image;
         
@@ -414,7 +428,7 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
         Map<String, Object> messageContent2 = Map.of("type", "image_url", "image_url", Map.of("url", imageUrl));
         
         Map<String, Object> body = new HashMap<>();
-        body.put("model", "gpt-4o");
+        body.put("model", (openAiModel != null && !openAiModel.trim().isEmpty()) ? openAiModel.trim() : "gpt-4o");
         body.put("messages", List.of(
             Map.of("role", "user", "content", List.of(messageContent1, messageContent2))
         ));
@@ -432,7 +446,7 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
         }
     }
     public String generateImage(String prompt) {
-        String url = "https://api.openai.com/v1/images/generations";
+        String url = getApiUrl("/images/generations");
 
         System.out.println("[IMAGE-GEN] Requesting image generation for prompt: " + prompt);
 
@@ -492,7 +506,7 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
     }
 
     public String transcribeAudio(byte[] audioBytes, String filename) {
-        String url = "https://api.openai.com/v1/audio/transcriptions";
+        String url = getApiUrl("/audio/transcriptions");
         
         HttpHeaders headers = new HttpHeaders();
         headers.set("Authorization", "Bearer " + apiKey);
@@ -522,7 +536,7 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
     }
 
         public Map<String, Object> createRealtimeSession() {
-        String url = "https://api.openai.com/v1/realtime/sessions";
+        String url = getApiUrl("/realtime/sessions");
         
         Map<String, Object> body = new HashMap<>();
         // Note: Using the standard realtime model per OpenAI docs
@@ -733,7 +747,7 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
     }
 
     public byte[] generateSpeech(String text) {
-        String url = "https://api.openai.com/v1/audio/speech";
+        String url = getApiUrl("/audio/speech");
         
         Map<String, Object> body = new HashMap<>();
         body.put("model", "tts-1");

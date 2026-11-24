@@ -26,6 +26,20 @@ public class LegalContractAgentService {
     @Value("${openai.api.key:#{null}}")
     private String apiKey;
 
+    @Value("${openai.api.url:https://api.openai.com/v1}")
+    private String openAiApiUrl;
+
+    @Value("${openai.model:gpt-4o}")
+    private String openAiModel;
+
+    private String getApiUrl(String path) {
+        String base = (openAiApiUrl != null && !openAiApiUrl.trim().isEmpty()) ? openAiApiUrl.trim() : "https://api.openai.com/v1";
+        if (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        return base + (path.startsWith("/") ? path : "/" + path);
+    }
+
     @Autowired
     private LegalDocumentParserService parserService;
 
@@ -337,7 +351,7 @@ public class LegalContractAgentService {
                 + "}";
 
         Map<String, Object> requestBody = new HashMap<>();
-        requestBody.put("model", "gpt-4o");
+        requestBody.put("model", (openAiModel != null && !openAiModel.trim().isEmpty()) ? openAiModel.trim() : "gpt-4o");
         requestBody.put("messages", List.of(
                 Map.of("role", "system", "content", systemPrompt),
                 Map.of("role", "user", "content", userPrompt)
@@ -350,7 +364,7 @@ public class LegalContractAgentService {
         headers.setContentType(MediaType.APPLICATION_JSON);
 
         ResponseEntity<Map> response = restTemplate.postForEntity(
-                "https://api.openai.com/v1/chat/completions",
+                getApiUrl("/chat/completions"),
                 new HttpEntity<>(requestBody, headers),
                 Map.class
         );
@@ -969,7 +983,7 @@ public class LegalContractAgentService {
                 messages.add(Map.of("role", "user", "content", question));
 
                 Map<String, Object> body = Map.of(
-                        "model", "gpt-4o",
+                        "model", (openAiModel != null && !openAiModel.trim().isEmpty()) ? openAiModel.trim() : "gpt-4o",
                         "messages", messages,
                         "temperature", 0.2
                 );
@@ -979,7 +993,7 @@ public class LegalContractAgentService {
                 headers.setContentType(MediaType.APPLICATION_JSON);
 
                 ResponseEntity<Map> resp = restTemplate.postForEntity(
-                        "https://api.openai.com/v1/chat/completions",
+                        getApiUrl("/chat/completions"),
                         new HttpEntity<>(body, headers),
                         Map.class
                 );
