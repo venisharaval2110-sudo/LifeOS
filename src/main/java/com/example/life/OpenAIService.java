@@ -183,6 +183,11 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
                 )
             )));
             tools.add(Map.of("type", "function", "function", Map.of(
+                "name", "get_unpaid_bills",
+                "description", "Retrieve all user bills, amounts, due dates, paid status, and total sum of bills from the Digital Vault.",
+                "parameters", Map.of("type", "object", "properties", Map.of())
+            )));
+            tools.add(Map.of("type", "function", "function", Map.of(
                 "name", "generate_bill_pdf",
                 "description", "Generate a PDF report of all bills for the user and return a download link. CRITICAL: You MUST output the exact HTML string returned by this tool to the user without modifying it. Do NOT use markdown links.",
                 "parameters", Map.of("type", "object", "properties", Map.of())
@@ -288,10 +293,16 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
                 }
                 body.put("messages", messages);
                 body.remove("tools");
-                ResponseEntity<Map> secondResponse = restTemplate.postForEntity(url, new HttpEntity<>(body, getHeaders()), Map.class);
-                choices = (List<Map<String, Object>>) secondResponse.getBody().get("choices");
-                message = (Map<String, Object>) choices.get(0).get("message");
-                if (lastImageTag != null) {
+                try {
+                    ResponseEntity<Map> secondResponse = restTemplate.postForEntity(url, new HttpEntity<>(body, getHeaders()), Map.class);
+                    choices = (List<Map<String, Object>>) secondResponse.getBody().get("choices");
+                    if (choices != null && !choices.isEmpty()) {
+                        message = (Map<String, Object>) choices.get(0).get("message");
+                    }
+                } catch (Exception ex) {
+                    System.err.println("[OpenAIService] Second response error: " + ex.getMessage());
+                }
+                if (lastImageTag != null && message != null) {
                     String finalContent = (String) message.get("content");
                     if (finalContent != null && !finalContent.contains("<img")) {
                         message = new HashMap<>(message);
@@ -300,7 +311,15 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
                 }
             }
 
-            return (String) message.get("content");
+            String finalResult = message != null ? (String) message.get("content") : null;
+            if (finalResult == null || finalResult.trim().isEmpty()) {
+                if (vaultContext != null && !vaultContext.trim().isEmpty()) {
+                    finalResult = "Here is the summary of your Digital Vault records:\n\n" + vaultContext;
+                } else {
+                    finalResult = "I have retrieved your Digital Vault data. Please check your vault dashboard for full records.";
+                }
+            }
+            return finalResult;
         } catch (org.springframework.web.client.HttpClientErrorException.TooManyRequests e) {
             e.printStackTrace();
             return "Error: Token limit exceeded. Please refresh the chat to clear memory.";
@@ -327,6 +346,9 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
                 case "get_image":
                     return handleGetVaultFiles(userId, args);
                 case "get_unpaid_bills":
+                case "get_bills":
+                case "list_bills":
+                case "total_bills":
                     return handleGetUnpaidBills(userId);
                 case "get_active_subscriptions":
                     return handleGetActiveSubscriptions(userId);
@@ -343,6 +365,7 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
                 case "search_physical_assets":
                     return handleSearchPhysicalAssets(userId, args);
                 case "count_records":
+                case "list_records":
                     return handleCountRecords(userId, args);
                 case "generate_bill_pdf":
                     try {
@@ -364,22 +387,29 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
     private String handleGetUnpaidBills(Long userId) throws Exception {
         List<Document> bills = documentRepository.findByUserIdAndCategory(userId, "BILL");
         List<Map<String, Object>> unpaidBills = new ArrayList<>();
-        double total = 0.0;
+        List<Map<String, Object>> allBillsList = new ArrayList<>();
+        double totalUnpaid = 0.0;
+        double totalAll = 0.0;
         for (Document doc : bills) {
+            double amt = doc.getAmount() != null ? doc.getAmount() : 0.0;
+            totalAll += amt;
+            Map<String, Object> map = new HashMap<>();
+            map.put("name", doc.getFileName());
+            map.put("amount", amt);
+            map.put("status", doc.getStatus() != null ? doc.getStatus() : "UNPAID");
+            map.put("dueDate", doc.getDueDate() != null ? doc.getDueDate().toString() : "N/A");
+            allBillsList.add(map);
             if ("UNPAID".equalsIgnoreCase(doc.getStatus())) {
-                Map<String, Object> map = new HashMap<>();
-                map.put("name", doc.getFileName());
-                map.put("amount", doc.getAmount());
-                map.put("dueDate", doc.getDueDate() != null ? doc.getDueDate().toString() : "N/A");
                 unpaidBills.add(map);
-                if (doc.getAmount() != null) {
-                    total += doc.getAmount();
-                }
+                totalUnpaid += amt;
             }
         }
         Map<String, Object> result = new HashMap<>();
+        result.put("all_bills", allBillsList);
+        result.put("total_all_bills_amount", totalAll);
         result.put("unpaid_bills", unpaidBills);
-        result.put("total_unpaid_amount", total);
+        result.put("total_unpaid_amount", totalUnpaid);
+        result.put("total_bills_count", bills.size());
         return new ObjectMapper().writeValueAsString(result);
     }
 

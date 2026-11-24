@@ -356,6 +356,10 @@ public class NexusAiController {
              session.setAttribute("chatHistory", history);
         }
 
+        if (responseText == null || responseText.trim().isEmpty()) {
+            responseText = "I apologize, but I could not retrieve the information at this moment. Please verify your query and try again.";
+        }
+
         String displayText = responseText;
         String ttsText = responseText;
         if (wantVoiceReply && responseText.contains("|||TTS|||")) {

@@ -103,7 +103,7 @@ public class VaultSearchService {
             "4. If the requested data is not found in the raw data, politely state that it's not in the databank.\n" +
             "5. Be concise, highly professional, and format the output beautifully.";
 
-        return "Vault Search AI engine has been successfully removed as per your request. The raw data would normally be analyzed here.";
+        return context.toString();
     }
 }
 
