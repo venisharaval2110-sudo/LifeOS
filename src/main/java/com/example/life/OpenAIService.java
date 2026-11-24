@@ -22,10 +22,10 @@ public class OpenAIService {
     @Value("${openai.api.key}")
     private String apiKey;
 
-    @Value("${openai.api.url:https://api.openai.com/v1}")
+    @Value("${openai.api.url:https://generativelanguage.googleapis.com/v1beta/openai}")
     private String openAiApiUrl;
 
-    @Value("${openai.model:gpt-4o}")
+    @Value("${openai.model:gemini-3-flash-preview}")
     private String openAiModel;
 
     private String getApiUrl(String path) {
@@ -204,9 +204,11 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
         messages.add(Map.of("role", "user", "content", prompt));
 
         Map<String, Object> body = new HashMap<>();
-        body.put("model", (openAiModel != null && !openAiModel.trim().isEmpty()) ? openAiModel.trim() : "gpt-4o");
+        body.put("model", (openAiModel != null && !openAiModel.trim().isEmpty()) ? openAiModel.trim() : "gemini-3-flash-preview");
         body.put("messages", messages);
-        body.put("tools", tools);
+        if (!tools.isEmpty()) {
+            body.put("tools", tools);
+        }
 
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, getHeaders());try {
                         ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
