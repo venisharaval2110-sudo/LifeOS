@@ -176,8 +176,11 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
             tools.add(Map.of("type", "function", "function", Map.of(
                 "name", "get_image",
                 "description", "Fetch an existing stored image by filename and return its HTML tag.",
-                "parameters", Map.of("type", "object", "properties", Map.of("filename", Map.of("type", "string"))),
-                "required", List.of("filename")
+                "parameters", Map.of(
+                    "type", "object",
+                    "properties", Map.of("filename", Map.of("type", "string")),
+                    "required", List.of("filename")
+                )
             )));
             tools.add(Map.of("type", "function", "function", Map.of(
                 "name", "generate_bill_pdf",
