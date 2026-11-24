@@ -835,6 +835,15 @@
 
     <script th:inline="none">
 
+        // --- PRELOAD AND CACHE SPEECH SYNTHESIS VOICES ---
+        window.availableVoices = [];
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                window.availableVoices = window.speechSynthesis.getVoices();
+            };
+            window.availableVoices = window.speechSynthesis.getVoices();
+        }
+
         // --- 1. MOUSE TRACKING DOT GRID & AURORA EFFECT ---
         document.addEventListener('mousemove', (e) => {
             document.body.style.setProperty('--mouse-x', `${e.clientX}px`);
@@ -1524,6 +1533,9 @@
                   audioElement.pause();
                   audioElement.currentTime = 0;
               }
+              if ('speechSynthesis' in window) {
+                  try { window.speechSynthesis.cancel(); } catch(e) {}
+              }
               const stopBtn = document.getElementById('stopSpeakingButton');
               if (stopBtn) stopBtn.style.display = 'none';
           }
@@ -1640,34 +1652,81 @@
                             ae.onended = () => { document.getElementById('stopSpeakingButton').style.display = 'none'; };
                         }
                     } else if (wantsVoice && 'speechSynthesis' in window) {
-                        let spokenText = (data.response || '').replace(/<[^>]*>/g, '').replace(/[*_#`~]/g, '').trim();
-                        if (spokenText.includes('|||TTS|||')) {
-                            spokenText = spokenText.split('|||TTS|||')[1].trim();
+                        let rawText = (data.ttsText || data.response || '');
+                        if (rawText.includes('|||TTS|||')) {
+                            rawText = rawText.split('|||TTS|||')[1].trim();
                         }
+                        let spokenText = rawText.replace(/<[^>]*>/g, '').replace(/[*_#`~]/g, '').trim();
                         if (spokenText) {
                             try {
                                 window.speechSynthesis.cancel();
-                                // 1. Remove duplicate bilingual translations in brackets, e.g. "Passport (पासपोर्ट)" or "Passport (પાસપોર્ટ)"
+                                // 1. Remove duplicate bilingual translations in brackets, e.g. "Passport (પાસપોર્ટ)"
                                 spokenText = spokenText.replace(/([A-Za-z]+)\s*\([\u0900-\u0DFF\s]+\)/g, '$1');
                                 spokenText = spokenText.replace(/([\u0900-\u0DFF]+)\s*\([A-Za-z\s]+\)/g, '$1');
                                 // 2. Replace pipe separators with commas for human-like breathing pauses
                                 spokenText = spokenText.replace(/\s*\|\s*/g, ', ');
-                                // 3. Replace colons after headers with commas for natural pause before reading numbers
-                                spokenText = spokenText.replace(/:\s*/g, ', ');
+                                // 3. Replace colons after letters with commas for natural pause before reading numbers
+                                spokenText = spokenText.replace(/([A-Za-z\u0900-\u0DFF]):\s*/g, '$1, ');
                                 // 4. Clean leading bullet markers
                                 spokenText = spokenText.replace(/^[\s*-]+/gm, '');
+
+                                const isGujarati = /[\u0A80-\u0AFF]/.test(spokenText);
+                                const isHindi = /[\u0900-\u097F]/.test(spokenText);
+
+                                const voices = (window.availableVoices && window.availableVoices.length) ? window.availableVoices : (window.speechSynthesis.getVoices() || []);
+                                let selectedVoice = null;
+                                let voiceLang = 'en-US';
+
+                                if (isGujarati) {
+                                    // 1. Check for dedicated Gujarati voice
+                                    selectedVoice = voices.find(v => v.lang && (v.lang.toLowerCase().startsWith('gu') || v.lang.toLowerCase().replace('_', '-').startsWith('gu-in')));
+                                    if (!selectedVoice) {
+                                        selectedVoice = voices.find(v => v.name && (v.name.toLowerCase().includes('gujarati') || v.name.includes('ગુજરાતી')));
+                                    }
+
+                                    if (selectedVoice) {
+                                        voiceLang = selectedVoice.lang || 'gu-IN';
+                                    } else {
+                                        // 2. If no dedicated Gujarati voice installed on OS/Browser:
+                                        // Hindi voices (Google हिन्दी, Microsoft Swara, Hemant, etc.) share the identical phonetic structure with Gujarati.
+                                        // Transliterate Gujarati unicode (0x0A81 - 0x0AFD) to Devanagari (0x0901 - 0x097D) by subtracting 0x0180 (384).
+                                        selectedVoice = voices.find(v => v.lang && (v.lang.toLowerCase().startsWith('hi') || v.lang.toLowerCase().replace('_', '-').startsWith('hi-in')));
+                                        if (!selectedVoice) {
+                                            selectedVoice = voices.find(v => v.name && (v.name.toLowerCase().includes('hindi') || v.name.includes('हिन्दी') || v.name.toLowerCase().includes('swara') || v.name.toLowerCase().includes('hemant') || v.name.toLowerCase().includes('kalpana')));
+                                        }
+                                        if (!selectedVoice) {
+                                            selectedVoice = voices.find(v => v.lang === 'en-IN' || (v.name && v.name.includes('India')));
+                                        }
+
+                                        if (selectedVoice && (selectedVoice.lang.toLowerCase().startsWith('hi') || (selectedVoice.name && (selectedVoice.name.toLowerCase().includes('hindi') || selectedVoice.name.includes('हिन्दी'))))) {
+                                            voiceLang = selectedVoice.lang || 'hi-IN';
+                                            spokenText = Array.from(spokenText).map(c => {
+                                                const code = c.charCodeAt(0);
+                                                return (code >= 0x0A81 && code <= 0x0AFD) ? String.fromCharCode(code - 0x0180) : c;
+                                            }).join('');
+                                        } else {
+                                            voiceLang = 'gu-IN';
+                                        }
+                                    }
+                                } else if (isHindi) {
+                                    selectedVoice = voices.find(v => v.lang && (v.lang.toLowerCase().startsWith('hi') || v.lang.toLowerCase().replace('_', '-').startsWith('hi-in')));
+                                    if (!selectedVoice) {
+                                        selectedVoice = voices.find(v => v.name && (v.name.toLowerCase().includes('hindi') || v.name.includes('हिन्दी') || v.name.toLowerCase().includes('swara') || v.name.toLowerCase().includes('hemant')));
+                                    }
+                                    voiceLang = selectedVoice ? (selectedVoice.lang || 'hi-IN') : 'hi-IN';
+                                } else {
+                                    selectedVoice = voices.find(v => v.lang === 'en-IN' || (v.name && (v.name.includes('Natural') || v.name.includes('Online'))));
+                                    voiceLang = selectedVoice ? (selectedVoice.lang || 'en-US') : 'en-US';
+                                }
 
                                 const utterance = new SpeechSynthesisUtterance(spokenText);
                                 utterance.rate = 0.92; // Natural, relaxed conversational pace
                                 utterance.pitch = 1.0;
-
-                                if (/[\u0A80-\u0AFF]/.test(spokenText)) {
-                                    utterance.lang = 'gu-IN';
-                                } else if (/[\u0900-\u097F]/.test(spokenText)) {
-                                    utterance.lang = 'hi-IN';
-                                } else {
-                                    utterance.lang = 'en-US';
+                                utterance.lang = voiceLang;
+                                if (selectedVoice) {
+                                    utterance.voice = selectedVoice;
                                 }
+
                                 const stopSpeakingBtn = document.getElementById('stopSpeakingButton');
                                 if (stopSpeakingBtn) stopSpeakingBtn.style.display = 'inline-flex';
                                 utterance.onend = () => { if (stopSpeakingBtn) stopSpeakingBtn.style.display = 'none'; };

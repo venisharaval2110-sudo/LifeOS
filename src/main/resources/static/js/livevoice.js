@@ -15,6 +15,11 @@ async function startLiveVoiceSession() {
         const stopBtn = document.getElementById('stopSpeakingButton');
         if (stopBtn) stopBtn.style.display = 'none';
     }
+    if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch(e) {}
+    }
+    const stopBtn = document.getElementById('stopSpeakingButton');
+    if (stopBtn) stopBtn.style.display = 'none';
     const micBtn = document.getElementById('micBtn');
     const promptInput = document.getElementById('promptInput');
     

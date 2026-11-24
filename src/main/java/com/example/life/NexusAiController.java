@@ -379,6 +379,7 @@ public class NexusAiController {
         
         Map<String, Object> responseBody = new HashMap<>();
         responseBody.put("response", displayText);
+        responseBody.put("ttsText", ttsText);
         
         if (wantVoiceReply) {
             // Remove HTML tags for TTS if it's an image response, or just speak a generic success.
