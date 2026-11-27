@@ -2,6 +2,7 @@ package com.example.life;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
@@ -13,11 +14,13 @@ import java.util.regex.Pattern;
 import java.util.*;
 
 import javax.imageio.ImageIO;
-import java.awt.*;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.Base64;
+import java.util.List;
 
 @Service
 public class OcrService {
@@ -25,7 +28,32 @@ public class OcrService {
     private final String API_KEY = "K89080384588957"; 
     private final String API_URL = "https://api.ocr.space/parse/image";
 
+    @Value("${openai.api.key:}")
+    private String openAiApiKey;
+
+    @Value("${openai.api.url:https://generativelanguage.googleapis.com/v1beta/openai}")
+    private String openAiApiUrl;
+
+    @Value("${openai.model:gemini-3.5-flash-lite}")
+    private String openAiModel;
+
     public Double extractAmountFromImage(MultipartFile file) {
+        if (file == null || file.isEmpty()) return 0.0;
+
+        // 1. Primary High-Precision AI Vision Extraction
+        if (openAiApiKey != null && !openAiApiKey.trim().isEmpty()) {
+            try {
+                Double aiAmount = extractAmountWithAiVision(file);
+                if (aiAmount != null && aiAmount > 0.0) {
+                    System.out.println("[SMART OCR] AI Vision successfully identified exact bill amount: ₹" + aiAmount);
+                    return aiAmount;
+                }
+            } catch (Exception e) {
+                System.out.println("[SMART OCR] AI Vision fallback to OCR Space: " + e.getMessage());
+            }
+        }
+
+        // 2. Fallback to Cloud OCR + Robust Rule Engine
         System.out.println("[OCR ENGINE] Intercepted document. Checking file size...");
         try {
             byte[] imageBytes = compressImageDynamically(file);
@@ -62,6 +90,110 @@ public class OcrService {
         return 0.0; 
     }
 
+    public Double extractAmountWithAiVision(MultipartFile file) throws Exception {
+        if (openAiApiKey == null || openAiApiKey.trim().isEmpty()) {
+            return null;
+        }
+
+        byte[] fileBytes = file.getBytes();
+        if (fileBytes == null || fileBytes.length == 0) return null;
+
+        String base64Image = Base64.getEncoder().encodeToString(fileBytes);
+        String contentType = file.getContentType();
+        String mimeType = (contentType != null && !contentType.isEmpty()) ? contentType : "image/jpeg";
+        if (mimeType.toLowerCase().contains("pdf")) {
+            mimeType = "application/pdf";
+        }
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        // 1. Google Gemini native Multimodal API
+        if ((openAiApiUrl != null && openAiApiUrl.contains("googleapis.com")) || openAiApiKey.startsWith("AQ.")) {
+            String geminiModel = (openAiModel != null && !openAiModel.trim().isEmpty()) ? openAiModel.trim() : "gemini-3.5-flash-lite";
+            String geminiUrl = "https://generativelanguage.googleapis.com/v1beta/models/" + geminiModel + ":generateContent?key=" + openAiApiKey;
+
+            Map<String, Object> textPart = Map.of(
+                "text", "You are an expert document OCR and financial parser. Look at this utility bill, electricity bill, gas bill, or invoice image carefully. " +
+                        "Identify the final net total bill amount payable by the consumer (look for 'Net Bill Amount', 'Total Amount Due', 'Amount Payable', 'Net Payable', 'Grand Total', or circled/highlighted payment total). " +
+                        "Return ONLY the numeric value as a clean decimal number (e.g. 269.53). Do not output currency symbols, words, units, or explanations. If multiple amounts exist, return the final net payable amount."
+            );
+            Map<String, Object> inlineData = Map.of(
+                "inline_data", Map.of(
+                    "mime_type", mimeType,
+                    "data", base64Image
+                )
+            );
+            Map<String, Object> reqBody = Map.of(
+                "contents", List.of(
+                    Map.of("parts", List.of(textPart, inlineData))
+                )
+            );
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            ResponseEntity<Map> response = restTemplate.postForEntity(geminiUrl, new HttpEntity<>(reqBody, headers), Map.class);
+            if (response.getBody() != null) {
+                List<Map<String, Object>> candidates = (List<Map<String, Object>>) response.getBody().get("candidates");
+                if (candidates != null && !candidates.isEmpty()) {
+                    Map<String, Object> content = (Map<String, Object>) candidates.get(0).get("content");
+                    if (content != null) {
+                        List<Map<String, Object>> parts = (List<Map<String, Object>>) content.get("parts");
+                        if (parts != null && !parts.isEmpty()) {
+                            String rawText = (String) parts.get(0).get("text");
+                            Double parsed = parseAmountString(rawText);
+                            if (parsed != null && parsed > 0.0) return parsed;
+                        }
+                    }
+                }
+            }
+        } else {
+            // 2. OpenAI chat/completions compatible vision API
+            String completionsUrl = openAiApiUrl.endsWith("/") ? openAiApiUrl + "chat/completions" : openAiApiUrl + "/chat/completions";
+            String dataUrl = "data:" + mimeType + ";base64," + base64Image;
+
+            Map<String, Object> messageContent1 = Map.of("type", "text", "text", "Extract the final net bill amount payable from this bill image. Return ONLY the numeric value as a decimal (e.g. 269.53). No words or symbols.");
+            Map<String, Object> messageContent2 = Map.of("type", "image_url", "image_url", Map.of("url", dataUrl));
+
+            Map<String, Object> body = new HashMap<>();
+            body.put("model", (openAiModel != null && !openAiModel.trim().isEmpty()) ? openAiModel.trim() : "gpt-4o");
+            body.put("messages", List.of(
+                Map.of("role", "user", "content", List.of(messageContent1, messageContent2))
+            ));
+            body.put("max_tokens", 100);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.setBearerAuth(openAiApiKey);
+
+            ResponseEntity<Map> response = restTemplate.postForEntity(completionsUrl, new HttpEntity<>(body, headers), Map.class);
+            if (response.getBody() != null) {
+                List<Map<String, Object>> choices = (List<Map<String, Object>>) response.getBody().get("choices");
+                if (choices != null && !choices.isEmpty()) {
+                    Map<String, Object> message = (Map<String, Object>) choices.get(0).get("message");
+                    if (message != null) {
+                        String rawContent = (String) message.get("content");
+                        Double parsed = parseAmountString(rawContent);
+                        if (parsed != null && parsed > 0.0) return parsed;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private Double parseAmountString(String raw) {
+        if (raw == null) return null;
+        String cleaned = raw.replace(",", "").trim();
+        Matcher m = Pattern.compile("([0-9]+(?:\\.[0-9]{1,2})?)").matcher(cleaned);
+        if (m.find()) {
+            try {
+                return Double.parseDouble(m.group(1));
+            } catch (Exception ignored) {}
+        }
+        return null;
+    }
+
     private byte[] compressImageDynamically(MultipartFile file) throws Exception {
         byte[] currentBytes = file.getBytes();
         long sizeInKB = currentBytes.length / 1024;
@@ -95,9 +227,9 @@ public class OcrService {
         Map<Double, Integer> scoreMap = new HashMap<>();
         Set<Double> blacklistedAmounts = new HashSet<>();
         
-        Pattern pattern = Pattern.compile("\\b(?:rs\\.?|inr|\\$)?\\s*([0-9]{1,3}(?:,[0-9]{2,3})*|[0-9]+)(?:\\.([0-9]{1,2}))?\\b(?:\\s*/-)?", Pattern.CASE_INSENSITIVE);
+        Pattern pattern = Pattern.compile("(?:rs\\.?|inr|₹|\\$)?\\s*([0-9]{1,3}(?:,[0-9]{2,3})*|[0-9]+)(?:\\.([0-9]{1,2}))?\\b(?:\\s*/-)?", Pattern.CASE_INSENSITIVE);
         
-        String[] ultimateKeywords = {"total amount", "net payable", "amount due", "due amount", "amount payable", "payable amount", "grand total", "total due", "net amount", "please pay", "current charges", "bill amount", "total involce", "invoice amount", "total bill"};
+        String[] ultimateKeywords = {"net bill amount", "total amount", "net payable", "amount due", "due amount", "amount payable", "payable amount", "grand total", "total due", "net amount", "please pay", "current charges", "bill amount", "total invoice", "total involce", "invoice amount", "total bill"};
         
         for (String line : lines) {
             String lowerLine = line.toLowerCase();
@@ -119,15 +251,21 @@ public class OcrService {
         double maxValidAmount = 0.0;
 
         for (String line : lines) {
-            String lowerLine = line.toLowerCase();
+            String lowerLine = line.toLowerCase().trim();
             
-            if (lowerLine.contains("previous") || lowerLine.contains("arrears") || lowerLine.contains("account no") || lowerLine.contains("meter no") || lowerLine.contains("customer no")) {
+            // Strip leading table row serial numbers (e.g. "1. ", "16 ", "23 ")
+            String sanitizedLine = lowerLine.replaceFirst("^\\s*\\d{1,2}\\s*[:.)|-]\\s*", "")
+                                            .replaceFirst("^\\s*\\d{1,2}\\s+(?=[a-z])", "");
+            // Strip formula expressions like "(10 ± 11)" or "(16-17)" or "(12 ± 13-14-15)"
+            sanitizedLine = sanitizedLine.replaceAll("\\([0-9\\s±+\\-\\*/]+\\)", "");
+            
+            if (sanitizedLine.contains("previous") || sanitizedLine.contains("arrears") || sanitizedLine.contains("account no") || sanitizedLine.contains("meter no") || sanitizedLine.contains("customer no")) {
                 continue; 
             }
 
             boolean foundUltimateKeyword = false;
             for (String keyword : ultimateKeywords) {
-                if (lowerLine.contains(keyword)) {
+                if (sanitizedLine.contains(keyword)) {
                     foundUltimateKeyword = true;
                     break;
                 }
@@ -135,12 +273,12 @@ public class OcrService {
             if (foundUltimateKeyword) recentUltimateKeyword = true;
             
             boolean foundMinorKeyword = false;
-            if (!foundUltimateKeyword && (lowerLine.contains("total") || lowerLine.contains("payable") || lowerLine.contains("due"))) {
+            if (!foundUltimateKeyword && (sanitizedLine.contains("total") || sanitizedLine.contains("payable") || sanitizedLine.contains("due"))) {
                 foundMinorKeyword = true;
                 recentMinorKeyword = true;
             }
 
-            Matcher matcher = pattern.matcher(lowerLine);
+            Matcher matcher = pattern.matcher(sanitizedLine);
             boolean foundNumberOnLine = false;
 
             while (matcher.find()) {
@@ -154,7 +292,7 @@ public class OcrService {
                     
                     boolean hasDecimal = decimalPart != null;
                     boolean hasComma = rawMatch.contains(",");
-                    boolean hasCurrency = rawMatch.contains("rs") || rawMatch.contains("inr") || rawMatch.contains("/-") || rawMatch.contains("$");
+                    boolean hasCurrency = rawMatch.contains("rs") || rawMatch.contains("inr") || rawMatch.contains("₹") || rawMatch.contains("/-") || rawMatch.contains("$");
                     
                     if (amount >= 10000 && !hasDecimal && !hasComma && !hasCurrency) continue; 
                     if (amount < 1.0 || amount > 500000.0) continue; 
@@ -162,16 +300,18 @@ public class OcrService {
                     
                     int score = 0;
                     if (rawMatch.contains("/-")) score += 20; 
-                    if (hasCurrency) score += 10;
+                    if (hasCurrency) score += 50;
+                    if (hasDecimal) score += 30;
                     
-                    if (recentUltimateKeyword) {
+                    if (recentUltimateKeyword || foundUltimateKeyword) {
                         score += 500;
-                    } else if (recentMinorKeyword) {
-                        score += 30;
-                    } else if (foundUltimateKeyword) {
-                         score += 500;
-                    } else if (foundMinorKeyword) {
-                         score += 30;
+                    } else if (recentMinorKeyword || foundMinorKeyword) {
+                        score += 50;
+                    }
+
+                    // Penalize standalone small integers (< 50) without decimals/currency so row numbers don't win
+                    if (amount < 50.0 && !hasDecimal && !hasCurrency) {
+                        score -= 200;
                     }
 
                     if (hasDecimal || hasCurrency || hasComma) {
