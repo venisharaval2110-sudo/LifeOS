@@ -69,9 +69,10 @@ public class OpenAIService {
         sb.append("CRITICAL RULES:\n");
         sb.append("1. ALWAYS use the provided backend tools to search and retrieve the authenticated user's actual data.\n");
         sb.append("2. NEVER guess, hallucinate, or fabricate information.\n");
-        sb.append("3. If multiple records match, list them and ask the user to clarify.\n");
-        sb.append("4. If you need to return an image, use the get_image tool and output the exact HTML it provides.\n");
-        sb.append("5. For dates like 'this week', calculate them based on the current context.\n");
+        sb.append("3. When asked for the 'latest', 'last', 'newest', or 'most recent' record, amount, or ID, ALWAYS return ONLY that single newest record (marked [LATEST] or newest upload date/time). NEVER dump all records or summarize all items when asked for the latest/last one!\n");
+        sb.append("4. Only list multiple records when the user explicitly asks for 'all', 'everything', or a list of items.\n");
+        sb.append("5. If you need to return an image, use the get_image tool and output the exact HTML it provides.\n");
+        sb.append("6. For dates like 'this week', calculate them based on the current context.\n");
         return sb.toString();
     }
 public String chatCompletion(String prompt, String mode, boolean isVoiceReply, String vaultContext, boolean vaultAccessGranted, Long userId, List<Map<String, String>> history, HttpSession session) {
@@ -111,6 +112,16 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
         promptBuilder.append("- Career Roadmap: Managing career goals.\n");
         promptBuilder.append("- LifeOS Synapse (You): Voice, Vision, and Text capabilities.\n\n");
         promptBuilder.append("CRITICAL INSTRUCTION: DO NOT list or summarize all features of LifeOS 2.0 unless the user EXPLICITLY asks 'what are the features' or 'how does this website work'. If they ask about one specific feature (e.g. Digital Vault or Gas bill), ONLY talk about that feature. Do not offer unprompted summaries of the entire system.\n\n");
+        
+        promptBuilder.append("RECENCY & SPECIFICITY DIRECTIVE (CRITICAL - DO NOT DUMP ALL RECORDS):\n");
+        promptBuilder.append("When the user asks about the 'latest', 'last', 'newest', or 'most recent' record, bill, ID card, or document (e.g. 'મેં છેલ્લું બિલ કયું એડ કર્યું છે?', 'છેલ્લું લાયસન્સ કયું એડ કર્યું?', 'છેલ્લા બિલની અમાઉન્ટ શું છે?', 'છેલ્લા લાયસન્સનો નંબર શું છે?', 'what is my latest bill?'):\n");
+        promptBuilder.append("1. You MUST identify ONLY the single most recently added/uploaded record (check the [MOST RECENT / LATEST ADDED ...] section, upload timestamps, or [LATEST] tag in the vault data).\n");
+        promptBuilder.append("2. STRICT NEGATIVE RULE: DO NOT dump or list all bills or summarize all documents when asked for the latest/last one! NEVER say 'તમારી પાસે આટલા બિલ્સ છે' or list out multiple unrelated records.\n");
+        promptBuilder.append("3. Formulate a polite, direct, complete full sentence specifically about THAT SINGLE requested record in the user's language.\n");
+        promptBuilder.append("   - If asked 'મેં છેલ્લું બિલ કયું એડ કર્યું છે?': Reply with that specific bill, its amount and upload date (e.g. 'તમે છેલ્લે [તારીખ] ના રોજ [નામ] બિલ એડ કર્યું છે, જેની રકમ ₹[અમાઉન્ટ] છે.').\n");
+        promptBuilder.append("   - If asked 'છેલ્લા બિલની અમાઉન્ટ શું છે?': Reply specifically with that single bill's amount (e.g. 'તમારા છેલ્લા એડ કરેલા [નામ] બિલની રકમ ₹[અમાઉન્ટ] છે.').\n");
+        promptBuilder.append("   - If asked 'છેલ્લું લાયસન્સ કયું એડ કર્યું છે કે એનો શું નંબર છે?': Reply specifically with that single driving license (e.g. 'તમે છેલ્લે એડ કરેલું ડ્રાઇવિંગ લાયસન્સ [નામ] ના નામે છે અને તેનો નંબર [નંબર] છે, જેની એક્સપાયરી તારીખ [તારીખ] છે.').\n");
+        promptBuilder.append("4. ONLY list or summarize all records when the user EXPLICITLY asks for 'all bills', 'બધા બિલ્સ', 'કુલ બિલ્સ કેટલા છે?', 'total of all bills', or asks for a full summary/list.\n\n");
         
         promptBuilder.append("VAULT ACCESS RULE (CRITICAL):\n");
         boolean isVaultUnlockedInSession = session != null && (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked")));
@@ -170,12 +181,12 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
             )));
             tools.add(Map.of("type", "function", "function", Map.of(
                 "name", "search_asset_files",
-                "description", "Search user Asset Files. Categories: BILL, IMAGE, GENERAL, PROJECT, OTHER.",
+                "description", "Search user Asset Files sorted newest first. Categories: BILL, IMAGE, GENERAL, PROJECT, OTHER.",
                 "parameters", Map.of("type", "object", "properties", Map.of("category", Map.of("type", "string"), "query", Map.of("type", "string")))
             )));
             tools.add(Map.of("type", "function", "function", Map.of(
                 "name", "search_identity",
-                "description", "Search Identity Matrix for Passports, DL, College IDs.",
+                "description", "Search Identity Matrix for Passports, DL / Driving Licence, College IDs, sorted newest first.",
                 "parameters", Map.of("type", "object", "properties", Map.of("documentType", Map.of("type", "string"), "personName", Map.of("type", "string")))
             )));
             tools.add(Map.of("type", "function", "function", Map.of(
@@ -209,7 +220,7 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
             )));
             tools.add(Map.of("type", "function", "function", Map.of(
                 "name", "get_unpaid_bills",
-                "description", "Retrieve all user bills, amounts, due dates, paid status, and total sum of bills from the Digital Vault.",
+                "description", "Retrieve user bills from the Digital Vault, including the single most recently added bill (latest_bill), all bills sorted newest first, amounts, due dates, and total sum.",
                 "parameters", Map.of("type", "object", "properties", Map.of())
             )));
             tools.add(Map.of("type", "function", "function", Map.of(
@@ -251,10 +262,14 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
             Map<String, Object> message = (Map<String, Object>) choice.get("message");
             String finishReason = (String) choice.get("finish_reason");
 
-            if ("tool_calls".equals(finishReason)) {
-                String lastImageTag = null;
+            int maxToolTurns = 3;
+            String lastImageTag = null;
+            while ("tool_calls".equals(finishReason) && maxToolTurns-- > 0) {
                 messages.add(message);
                 List<Map<String, Object>> toolCalls = (List<Map<String, Object>>) message.get("tool_calls");
+                if (toolCalls == null || toolCalls.isEmpty()) {
+                    break;
+                }
                 for (Map<String, Object> toolCall : toolCalls) {
                     Map<String, Object> function = (Map<String, Object>) toolCall.get("function");
                     String name = (String) function.get("name");
@@ -269,16 +284,16 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
                         args = new HashMap<>();
                     }
 
-                    String toolResult = executeTool(name, args, userId, session);
+                    String toolResult = executeTool(name, args, userId, session, effectiveVaultAccess);
                     if (("get_vault_files".equals(name) || "get_image".equals(name)) && toolResult != null && (toolResult.contains("<img") || toolResult.contains("<a href="))) {
                         lastImageTag = toolResult;
                     }
 
                     messages.add(Map.of(
                         "role", "tool",
-                        "tool_call_id", toolCallId,
+                        "tool_call_id", toolCallId != null ? toolCallId : "call_1",
                         "name", name,
-                        "content", toolResult
+                        "content", toolResult != null ? toolResult : "{}"
                     ));
                 }
 
@@ -300,69 +315,82 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
                     }
                 }
 
-                for (int i = 0; i < messages.size(); i++) {
-                    Map<String, Object> msg = messages.get(i);
-                    Object contentObj = msg.get("content");
-                    if (contentObj instanceof String) {
-                        String content = (String) contentObj;
-                        if (content.contains("data:image")) {
-                            content = content.replaceAll("data:image/[a-zA-Z]+;base64,[A-Za-z0-9+/=]+", "[Image attached]");
-                        }
-                        if (content.length() > 4000) {
-                            content = content.substring(0, 4000) + "... [Truncated]";
-                        }
-                        Map<String, Object> cleanMsg = new HashMap<>(msg);
-                        cleanMsg.put("content", content);
-                        messages.set(i, cleanMsg);
-                    }
-                }
                 body.put("messages", messages);
-                body.remove("tools");
+                if (maxToolTurns <= 0) {
+                    body.remove("tools");
+                }
                 try {
-                    ResponseEntity<Map> secondResponse = restTemplate.postForEntity(url, new HttpEntity<>(body, getHeaders()), Map.class);
-                    choices = (List<Map<String, Object>>) secondResponse.getBody().get("choices");
-                    if (choices != null && !choices.isEmpty()) {
-                        message = (Map<String, Object>) choices.get(0).get("message");
+                    ResponseEntity<Map> nextResponse = restTemplate.postForEntity(url, new HttpEntity<>(body, getHeaders()), Map.class);
+                    Map<String, Object> nextResponseBody = nextResponse != null ? nextResponse.getBody() : null;
+                    List<Map<String, Object>> nextChoices = nextResponseBody != null ? (List<Map<String, Object>>) nextResponseBody.get("choices") : null;
+                    if (nextChoices != null && !nextChoices.isEmpty()) {
+                        choice = nextChoices.get(0);
+                        message = (Map<String, Object>) choice.get("message");
+                        finishReason = (String) choice.get("finish_reason");
+                    } else {
+                        break;
                     }
                 } catch (Exception ex) {
-                    System.err.println("[OpenAIService] Second response error: " + ex.getMessage());
+                    System.err.println("[OpenAIService] Tool response error: " + ex.getMessage());
+                    break;
                 }
-                if (lastImageTag != null && message != null) {
-                    String finalContent = (String) message.get("content");
-                    if (finalContent != null && !finalContent.contains("<img")) {
-                        message = new HashMap<>(message);
-                        message.put("content", finalContent + "\n" + lastImageTag);
-                    }
+            }
+
+            if (lastImageTag != null && message != null) {
+                String finalContent = (String) message.get("content");
+                if (finalContent != null && !finalContent.contains("<img")) {
+                    message = new HashMap<>(message);
+                    message.put("content", finalContent + "\n" + lastImageTag);
                 }
             }
 
             String finalResult = message != null ? (String) message.get("content") : null;
             if (finalResult == null || finalResult.trim().isEmpty()) {
-                if (vaultContext != null && !vaultContext.trim().isEmpty()) {
-                    finalResult = "Here is the summary of your Digital Vault records:\n\n" + vaultContext;
-                } else {
-                    finalResult = "I have retrieved your Digital Vault data. Please check your vault dashboard for full records.";
+                if (prompt != null && (prompt.contains("છેલ્લું") || prompt.contains("છેલ્લા") || prompt.toLowerCase().contains("latest") || prompt.toLowerCase().contains("last"))) {
+                    if (prompt.contains("બિલ") || prompt.toLowerCase().contains("bill")) {
+                        List<Document> bills = documentRepository.findByUserIdAndCategory(userId, "BILL");
+                        if (bills != null && !bills.isEmpty()) {
+                            bills.sort((a, b) -> {
+                                if (b.getUploadTime() != null && a.getUploadTime() != null) return b.getUploadTime().compareTo(a.getUploadTime());
+                                return Long.compare(b.getId() != null ? b.getId() : 0, a.getId() != null ? a.getId() : 0);
+                            });
+                            Document lb = bills.get(0);
+                            finalResult = "તમે છેલ્લે એડ કરેલું બિલ " + getCleanFileName(lb.getFileName()) + " છે, જેની રકમ ₹" + (lb.getAmount() != null ? lb.getAmount() : 0.0) + " છે.";
+                        }
+                    } else if (prompt.contains("લાયસન્સ") || prompt.toLowerCase().contains("licen")) {
+                        List<IdentityCard> cards = identityCardRepository.findByUserId(userId);
+                        if (cards != null) {
+                            cards.sort((a, b) -> Long.compare(b.getId() != null ? b.getId() : 0, a.getId() != null ? a.getId() : 0));
+                            for (IdentityCard c : cards) {
+                                if (c.getCardName() != null && c.getCardName().toLowerCase().contains("licen")) {
+                                    finalResult = "તમે છેલ્લે એડ કરેલું ડ્રાઇવિંગ લાયસન્સ " + (c.getCardHolder() != null ? c.getCardHolder().trim() : "") + " ના નામે છે અને તેનો નંબર " + c.getCardNumber() + " છે, જેની એક્સપાયરી તારીખ " + c.getExpiryDate() + " છે.";
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                if (finalResult == null || finalResult.trim().isEmpty()) {
+                    if (vaultContext != null && !vaultContext.trim().isEmpty()) {
+                        finalResult = "હું તમારા વોલ્ટ ડેટામાંથી માહિતી ચકાસી રહ્યો છું. કૃપા કરીને ચોક્કસ વિગતો જણાવો.";
+                    } else {
+                        finalResult = "I have retrieved your Digital Vault data. Please check your vault dashboard for full records.";
+                    }
                 }
             }
             return finalResult;
         } catch (org.springframework.web.client.HttpClientErrorException.TooManyRequests e) {
             e.printStackTrace();
-            if (vaultContext != null && !vaultContext.trim().isEmpty()) {
-                return "Here is the summary of your Digital Vault records:\n\n" + vaultContext;
-            }
             return "Error: Token limit exceeded. Please refresh the chat to clear memory.";
         } catch (Exception e) {
             e.printStackTrace();
-            if (vaultContext != null && !vaultContext.trim().isEmpty()) {
-                return "Here is the summary of your Digital Vault records:\n\n" + vaultContext;
-            }
-            return "Error calling OpenAI Chat: " + e.getMessage();
+            return "Error calling Synapse AI: " + e.getMessage();
         }
     }
 
-    private String executeTool(String name, Map<String, Object> args, Long userId, HttpSession session) {
+    private String executeTool(String name, Map<String, Object> args, Long userId, HttpSession session, boolean effectiveVaultAccess) {
         if (!"generate_image".equals(name)) {
-            boolean vaultUnlocked = session != null && (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked")));
+            boolean vaultUnlocked = effectiveVaultAccess || (session != null && (Boolean.TRUE.equals(session.getAttribute("vaultUnlocked")) || Boolean.TRUE.equals(session.getAttribute("vault_unlocked"))));
             if (!vaultUnlocked) {
                 return "{\"error\": \"Vault Access is OFF. Instruct the user to turn on Vault Access to proceed.\"}";
             }
@@ -415,20 +443,53 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
         }
     }
 
+    public static String getCleanFileName(String raw) {
+        if (raw == null || raw.isBlank()) return "N/A";
+        String clean = raw.trim();
+        if (clean.endsWith(".locked")) {
+            clean = clean.substring(0, clean.length() - ".locked".length());
+        }
+        if (clean.matches("^[a-fA-F0-9]{8}_.*")) {
+            clean = clean.substring(9);
+        } else if (clean.matches("^[a-fA-F0-9-]{36}_.*")) {
+            clean = clean.substring(37);
+        }
+        int dotIdx = clean.lastIndexOf('.');
+        if (dotIdx > 0) {
+            clean = clean.substring(0, dotIdx);
+        }
+        return clean.replace('_', ' ').trim();
+    }
+
     private String handleGetUnpaidBills(Long userId) throws Exception {
         List<Document> bills = documentRepository.findByUserIdAndCategory(userId, "BILL");
+        if (bills != null) {
+            bills.sort((a, b) -> {
+                if (b.getUploadTime() != null && a.getUploadTime() != null) {
+                    return b.getUploadTime().compareTo(a.getUploadTime());
+                }
+                return Long.compare(b.getId() != null ? b.getId() : 0, a.getId() != null ? a.getId() : 0);
+            });
+        } else {
+            bills = new ArrayList<>();
+        }
+
         List<Map<String, Object>> unpaidBills = new ArrayList<>();
         List<Map<String, Object>> allBillsList = new ArrayList<>();
         double totalUnpaid = 0.0;
         double totalAll = 0.0;
-        for (Document doc : bills) {
+        for (int i = 0; i < bills.size(); i++) {
+            Document doc = bills.get(i);
             double amt = doc.getAmount() != null ? doc.getAmount() : 0.0;
             totalAll += amt;
             Map<String, Object> map = new HashMap<>();
             map.put("name", doc.getFileName());
+            map.put("cleanName", getCleanFileName(doc.getFileName()));
             map.put("amount", amt);
             map.put("status", doc.getStatus() != null ? doc.getStatus() : "UNPAID");
             map.put("dueDate", doc.getDueDate() != null ? doc.getDueDate().toString() : "N/A");
+            map.put("uploadTime", doc.getUploadTime() != null ? doc.getUploadTime().toString() : "N/A");
+            map.put("isLatest", (i == 0));
             allBillsList.add(map);
             if ("UNPAID".equalsIgnoreCase(doc.getStatus())) {
                 unpaidBills.add(map);
@@ -436,6 +497,16 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
             }
         }
         Map<String, Object> result = new HashMap<>();
+        if (!bills.isEmpty()) {
+            Document latest = bills.get(0);
+            result.put("latest_bill", Map.of(
+                "name", latest.getFileName(),
+                "cleanName", getCleanFileName(latest.getFileName()),
+                "amount", latest.getAmount() != null ? latest.getAmount() : 0.0,
+                "status", latest.getStatus() != null ? latest.getStatus() : "UNPAID",
+                "uploadTime", latest.getUploadTime() != null ? latest.getUploadTime().toString() : "N/A"
+            ));
+        }
         result.put("all_bills", allBillsList);
         result.put("total_all_bills_amount", totalAll);
         result.put("unpaid_bills", unpaidBills);
@@ -682,16 +753,31 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
         String category = (String) args.get("category");
         String query = (String) args.get("query");
         List<Document> docs = documentRepository.findByUserId(userId);
+        if (docs != null) {
+            docs.sort((a, b) -> {
+                if (b.getUploadTime() != null && a.getUploadTime() != null) {
+                    return b.getUploadTime().compareTo(a.getUploadTime());
+                }
+                return Long.compare(b.getId() != null ? b.getId() : 0, a.getId() != null ? a.getId() : 0);
+            });
+        } else {
+            docs = new ArrayList<>();
+        }
         List<Map<String, Object>> results = new ArrayList<>();
+        boolean firstMatch = true;
         for (Document d : docs) {
             if (category != null && !category.isEmpty() && !category.equalsIgnoreCase(d.getCategory())) continue;
             if (query != null && !query.isEmpty() && d.getFileName() != null && !d.getFileName().toLowerCase().contains(query.toLowerCase())) continue;
             Map<String, Object> map = new HashMap<>();
             map.put("fileName", d.getFileName());
+            map.put("cleanName", getCleanFileName(d.getFileName()));
             map.put("category", d.getCategory());
             map.put("amount", d.getAmount());
             map.put("status", d.getStatus());
             map.put("dueDate", d.getDueDate() != null ? d.getDueDate().toString() : "N/A");
+            map.put("uploadTime", d.getUploadTime() != null ? d.getUploadTime().toString() : "N/A");
+            map.put("isLatest", firstMatch);
+            firstMatch = false;
             results.add(map);
         }
         return new ObjectMapper().writeValueAsString(results);
@@ -699,17 +785,39 @@ public String chatCompletion(String prompt, String mode, boolean isVoiceReply, S
 
     private String handleSearchIdentity(Long userId, Map<String, Object> args) throws Exception {
         String type = (String) args.get("documentType");
+        if (type == null) type = (String) args.get("query");
+        if (type == null) type = (String) args.get("type");
+        if (type == null) type = (String) args.get("search_keyword");
+
         String name = (String) args.get("personName");
+        if (name == null) name = (String) args.get("name");
+
         List<IdentityCard> cards = identityCardRepository.findByUserId(userId);
+        if (cards != null) {
+            cards.sort((a, b) -> Long.compare(b.getId() != null ? b.getId() : 0, a.getId() != null ? a.getId() : 0));
+        } else {
+            cards = new ArrayList<>();
+        }
         List<Map<String, Object>> results = new ArrayList<>();
+        boolean firstMatch = true;
         for (IdentityCard c : cards) {
-            if (type != null && !type.isEmpty() && c.getCardName() != null && !c.getCardName().toLowerCase().contains(type.toLowerCase())) continue;
+            if (type != null && !type.isEmpty()) {
+                String cName = c.getCardName() != null ? c.getCardName().toLowerCase() : "";
+                String tLower = type.toLowerCase();
+                if (tLower.contains("license") || tLower.contains("licen") || tLower.contains("dl") || tLower.contains("driving")) {
+                    if (!cName.contains("licen") && !cName.contains("dl") && !cName.contains("driving")) continue;
+                } else if (!cName.contains(tLower)) {
+                    continue;
+                }
+            }
             if (name != null && !name.isEmpty() && c.getCardHolder() != null && !c.getCardHolder().toLowerCase().contains(name.toLowerCase())) continue;
             Map<String, Object> map = new HashMap<>();
             map.put("documentType", c.getCardName());
             map.put("personName", c.getCardHolder());
             map.put("documentNumber", c.getCardNumber());
             map.put("expiryDate", c.getExpiryDate());
+            map.put("isLatest", firstMatch);
+            firstMatch = false;
             results.add(map);
         }
         return new ObjectMapper().writeValueAsString(results);
